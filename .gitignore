@@ -12,6 +12,11 @@
 
 # testing
 /coverage
+/test-results
+/playwright-report
+/blob-report
+/playwright/.cache
+/qa-screenshots
 
 # next.js
 /.next/
@@ -19,6 +24,7 @@
 
 # production
 /build
+dist/
 
 # misc
 .DS_Store
@@ -32,6 +38,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +46,18 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/lib/generated/prisma
+
+# local sqlite database (DATABASE_URL="file:./dev.db" resolves relative to cwd, i.e.
+# the repo root, not relative to prisma/schema.prisma)
+/dev.db
+/dev.db-journal
+
+# kaggle-amazon-import worker: never commit credentials or downloaded dataset content
+workers/kaggle-amazon-import/kaggle.json
+workers/kaggle-amazon-import/.kagglehub-cache/
+workers/kaggle-amazon-import/__pycache__/
+workers/kaggle-amazon-import/.pytest_cache/
+workers/kaggle-amazon-import/*.csv
+workers/kaggle-amazon-import/*.csv.gz

@@ -1,0 +1,48 @@
+{
+  "category": "gaming_toys_hobbies",
+  "label": "Gaming, toys & hobbies",
+  "priorities": [
+    {
+      "key": "build_quality",
+      "label": "Build quality",
+      "attribute": "build_quality",
+      "contextBoost": ["frequent_user"],
+      "synonyms": ["build quality", "cheaply made", "sturdy", "flimsy", "well made"]
+    },
+    {
+      "key": "fun_factor",
+      "label": "Fun factor",
+      "attribute": "fun_factor",
+      "contextBoost": ["gift_buyer"],
+      "synonyms": ["fun", "engaging", "boring", "replay value", "addictive"]
+    },
+    {
+      "key": "ease_of_use",
+      "label": "Ease of use",
+      "attribute": "ease_of_use",
+      "contextBoost": ["beginner"],
+      "synonyms": ["easy to use", "setup", "instructions", "confusing", "intuitive"]
+    },
+    {
+      "key": "price",
+      "label": "Price",
+      "attribute": "price",
+      "contextBoost": ["budget_conscious"],
+      "synonyms": ["price", "cost", "value", "expensive", "cheap", "worth it"]
+    },
+    {
+      "key": "durability",
+      "label": "Durability",
+      "attribute": "durability",
+      "contextBoost": ["kids_use"],
+      "synonyms": ["durability", "broke", "held up", "fell apart"]
+    }
+  ],
+  "contextTagLabels": {
+    "frequent_user": "Frequent user",
+    "gift_buyer": "Gift buyer",
+    "beginner": "Beginner",
+    "budget_conscious": "Budget conscious",
+    "kids_use": "Bought for a kid"
+  }
+}

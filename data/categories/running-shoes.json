@@ -1,0 +1,70 @@
+{
+  "category": "running_shoes",
+  "label": "Running shoes",
+  "priorities": [
+    {
+      "key": "cushioning",
+      "label": "Cushioning",
+      "attribute": "cushioning",
+      "contextBoost": ["long_distance", "road_runner"],
+      "synonyms": ["cushioning", "cushioned", "soft", "plush", "impact", "shock"]
+    },
+    {
+      "key": "fit",
+      "label": "Fit",
+      "attribute": "fit",
+      "contextBoost": ["wide_feet", "narrow_feet"],
+      "synonyms": ["fit", "narrow", "wide", "true to size", "snug", "roomy", "toe box"]
+    },
+    {
+      "key": "breathability",
+      "label": "Breathability",
+      "attribute": "breathability",
+      "contextBoost": ["hot_climate", "summer_runner"],
+      "synonyms": ["breathability", "breathable", "mesh", "sweaty", "ventilation", "hot"]
+    },
+    {
+      "key": "traction",
+      "label": "Traction",
+      "attribute": "traction",
+      "contextBoost": ["trail_runner", "rainy_climate"],
+      "synonyms": ["traction", "grip", "slip", "outsole", "wet", "trail"]
+    },
+    {
+      "key": "durability",
+      "label": "Durability",
+      "attribute": "durability",
+      "contextBoost": ["high_mileage", "trail_runner"],
+      "synonyms": ["durability", "wore out", "sole wear", "miles", "broke down", "tread"]
+    },
+    {
+      "key": "price",
+      "label": "Price",
+      "attribute": "price",
+      "contextBoost": ["budget_conscious"],
+      "synonyms": ["price", "cost", "value", "expensive", "cheap", "worth it"]
+    },
+    {
+      "key": "long_distance",
+      "label": "Long distance",
+      "attribute": "cushioning",
+      "contextBoost": ["marathoner", "long_distance"],
+      "synonyms": ["marathon", "half marathon", "long run", "distance", "20 miles", "endurance"]
+    }
+  ],
+  "contextTagLabels": {
+    "marathoner": "Marathoner",
+    "trail_runner": "Trail runner",
+    "road_runner": "Road runner",
+    "wide_feet": "Wide feet",
+    "narrow_feet": "Narrow feet",
+    "hot_climate": "Hot climate",
+    "summer_runner": "Summer runner",
+    "rainy_climate": "Rainy climate",
+    "high_mileage": "High mileage",
+    "long_distance": "Long distance runner",
+    "budget_conscious": "Budget conscious",
+    "beginner_runner": "Beginner runner",
+    "sprinter": "Sprinter"
+  }
+}

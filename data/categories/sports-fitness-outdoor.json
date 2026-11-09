@@ -1,0 +1,49 @@
+{
+  "category": "sports_fitness_outdoor",
+  "label": "Sports, fitness & outdoor",
+  "priorities": [
+    {
+      "key": "durability",
+      "label": "Durability",
+      "attribute": "durability",
+      "contextBoost": ["frequent_user"],
+      "synonyms": ["durability", "broke", "held up", "sturdy", "wore out"]
+    },
+    {
+      "key": "comfort",
+      "label": "Comfort",
+      "attribute": "comfort",
+      "contextBoost": ["long_sessions"],
+      "synonyms": ["comfort", "comfortable", "pinches", "chafe", "ergonomic"]
+    },
+    {
+      "key": "performance",
+      "label": "Performance",
+      "attribute": "performance",
+      "contextBoost": ["competitive_athlete"],
+      "synonyms": ["performance", "grip", "stability", "responsive"]
+    },
+    {
+      "key": "weather_resistance",
+      "label": "Weather resistance",
+      "attribute": "weather_resistance",
+      "contextBoost": ["outdoor_user"],
+      "synonyms": ["waterproof", "weather", "rain", "wind", "rust"]
+    },
+    {
+      "key": "price",
+      "label": "Price",
+      "attribute": "price",
+      "contextBoost": ["budget_conscious"],
+      "synonyms": ["price", "cost", "value", "expensive", "cheap", "worth it"]
+    }
+  ],
+  "contextTagLabels": {
+    "frequent_user": "Frequent user",
+    "long_sessions": "Long sessions",
+    "competitive_athlete": "Competitive athlete",
+    "outdoor_user": "Outdoor user",
+    "budget_conscious": "Budget conscious",
+    "beginner": "Beginner"
+  }
+}

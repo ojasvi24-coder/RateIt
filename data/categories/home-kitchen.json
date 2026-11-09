@@ -1,0 +1,49 @@
+{
+  "category": "home_kitchen",
+  "label": "Home, kitchen & appliances",
+  "priorities": [
+    {
+      "key": "capacity",
+      "label": "Capacity",
+      "attribute": "capacity",
+      "contextBoost": ["large_household"],
+      "synonyms": ["capacity", "size", "fits", "too small", "holds"]
+    },
+    {
+      "key": "noise",
+      "label": "Noise level",
+      "attribute": "noise",
+      "contextBoost": ["small_apartment"],
+      "synonyms": ["noise", "loud", "quiet", "rattle", "hum"]
+    },
+    {
+      "key": "ease_of_cleaning",
+      "label": "Ease of cleaning",
+      "attribute": "ease_of_cleaning",
+      "contextBoost": ["busy_household"],
+      "synonyms": ["cleaning", "dishwasher safe", "wipe down", "stains", "scrub"]
+    },
+    {
+      "key": "price",
+      "label": "Price",
+      "attribute": "price",
+      "contextBoost": ["budget_conscious"],
+      "synonyms": ["price", "cost", "value", "expensive", "cheap", "worth it"]
+    },
+    {
+      "key": "durability",
+      "label": "Durability",
+      "attribute": "durability",
+      "contextBoost": ["daily_use"],
+      "synonyms": ["durability", "broke", "build quality", "sturdy", "stopped working"]
+    }
+  ],
+  "contextTagLabels": {
+    "large_household": "Large household",
+    "small_apartment": "Small apartment",
+    "busy_household": "Busy household",
+    "budget_conscious": "Budget conscious",
+    "daily_use": "Daily use",
+    "first_time_buyer": "First-time buyer"
+  }
+}

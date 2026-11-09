@@ -1,26 +1,266 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --color-bg: #fdf7ef;
+  --color-bg-raised: #ffffff;
+  --color-bg-sunken: #f6ecf6;
+  --color-text: #221c35;
+  --color-text-muted: #665f7a;
+  --color-border: #ecdfe8;
+  --color-border-strong: #d9c3da;
+
+  --color-primary: #7c3aed;
+  --color-primary-dark: #5b21b6;
+  --color-primary-bg: #ede4fb;
+
+  --color-blue: #4338ca;
+  --color-blue-bg: #e5e4fb;
+
+  --color-gold: #7a5712;
+  --color-gold-bg: #f6ecd4;
+
+  --color-good: #2f6b4f;
+  --color-good-bg: #e2efe6;
+
+  /* Supporting accents: used for badges, tiles and mascot moments, deliberately, not as
+     the primary brand color (that stays purple). */
+  --color-coral: #ff6f59;
+  --color-coral-bg: #ffe5de;
+  --color-sunshine: #e3a200;
+  --color-sunshine-bg: #fff2cf;
+  --color-mint: #1f9d82;
+  --color-mint-bg: #d9f3ec;
+
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-fraunces);
+
+  --shadow-card: 0 1px 2px rgba(34, 28, 53, 0.05), 0 10px 26px -12px rgba(34, 28, 53, 0.14);
+  --shadow-raised: 0 2px 4px rgba(34, 28, 53, 0.06), 0 18px 44px -16px rgba(91, 33, 182, 0.2);
+  --radius-card: 1.25rem;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-text);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+* {
+  border-color: var(--color-border);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+.font-serif-heading {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+.card {
+  background: var(--color-bg-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.card-interactive {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.card-interactive:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-raised);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-interactive:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  padding: 0.3rem 0.8rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary-dark);
+}
+
+/* Colorful badges: used deliberately, not everywhere, to keep the page readable. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.badge-purple {
+  background: var(--color-primary-bg);
+  color: var(--color-primary-dark);
+}
+.badge-coral {
+  background: var(--color-coral-bg);
+  color: #ad3321;
+}
+.badge-sunshine {
+  background: var(--color-sunshine-bg);
+  color: #7a5700;
+}
+.badge-mint {
+  background: var(--color-mint-bg);
+  color: #126650;
+}
+
+@keyframes float-gentle {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(3deg);
+  }
+}
+
+.animate-float {
+  animation: float-gentle 5s ease-in-out infinite;
+}
+
+/* --- Star mascot --- */
+
+@keyframes mascot-jump {
+  0%,
+  88%,
+  100% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  90% {
+    transform: translateY(0) scaleX(1.15) scaleY(0.82);
+  }
+  94% {
+    transform: translateY(-14px) scaleX(0.95) scaleY(1.05);
+  }
+  97% {
+    transform: translateY(0) scaleX(1.1) scaleY(0.9);
+  }
+}
+
+.mascot-jump {
+  display: inline-block;
+  animation: mascot-jump 6s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+@keyframes mascot-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+
+.mascot-wave {
+  display: inline-block;
+  animation: mascot-wave 1.4s ease-in-out infinite;
+  transform-origin: 50% 85%;
+}
+
+@keyframes mascot-bounce-save {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-10px) scale(1.1, 0.9);
+  }
+  55% {
+    transform: translateY(0) scale(0.95, 1.08);
+  }
+  75% {
+    transform: translateY(-4px) scale(1.03, 0.98);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mascot-bounce-save {
+  display: inline-block;
+  animation: mascot-bounce-save 0.7s ease-out 1;
+}
+
+@keyframes sparkle-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.animate-sparkle {
+  animation: sparkle-pulse 1.3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .mascot-jump,
+  .mascot-wave,
+  .mascot-bounce-save,
+  .animate-sparkle {
+    animation: none !important;
+  }
 }

@@ -1,0 +1,47 @@
+{
+  "category": "tools_automotive_pet",
+  "label": "Tools, automotive & pet supplies",
+  "priorities": [
+    {
+      "key": "durability",
+      "label": "Durability",
+      "attribute": "durability",
+      "contextBoost": ["heavy_use"],
+      "synonyms": ["durability", "broke", "held up", "sturdy", "rusted"]
+    },
+    {
+      "key": "ease_of_use",
+      "label": "Ease of use",
+      "attribute": "ease_of_use",
+      "contextBoost": ["first_time_buyer"],
+      "synonyms": ["easy to use", "setup", "instructions", "confusing", "simple"]
+    },
+    {
+      "key": "performance",
+      "label": "Performance",
+      "attribute": "performance",
+      "contextBoost": ["heavy_use"],
+      "synonyms": ["performance", "power", "effective", "weak", "works well"]
+    },
+    {
+      "key": "safety",
+      "label": "Safety",
+      "attribute": "safety",
+      "contextBoost": ["pet_owner"],
+      "synonyms": ["safe", "safety", "sharp edge", "secure", "hazard"]
+    },
+    {
+      "key": "price",
+      "label": "Price",
+      "attribute": "price",
+      "contextBoost": ["budget_conscious"],
+      "synonyms": ["price", "cost", "value", "expensive", "cheap", "worth it"]
+    }
+  ],
+  "contextTagLabels": {
+    "heavy_use": "Heavy use",
+    "first_time_buyer": "First-time buyer",
+    "pet_owner": "Pet owner",
+    "budget_conscious": "Budget conscious"
+  }
+}

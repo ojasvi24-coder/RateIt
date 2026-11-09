@@ -1,36 +1,270 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RateIt
 
-## Getting Started
+An AI-powered product discovery and review research MVP, grown from a UC Berkeley ENGIN
+183C (Connected Life Challenge Lab, Fall 2026) class project. See `CLAUDE.md` for the
+product rules this repo follows, and `DECISIONS.md` for every default chosen and
+everything that is faked, stubbed, or still needs real credentials to finish.
 
-First, run the development server:
+The seed data spans 9 categories (headphones, running shoes, electronics, home and
+kitchen, beauty and personal care, clothing and accessories, sports/fitness/outdoor,
+gaming/toys/hobbies, and tools/automotive/pet supplies) and is fictional, illustrative
+sample data, labeled as such everywhere it appears. Real review data can be added through
+the ingestion pipeline (`/admin/import`); see "Ingestion" below.
+
+**Readiness**: this is a working MVP, not production-ready. No production database is
+provisioned (SQLite here is dev-only), no real auth provider is wired up, no real product
+photography exists, and Amazon and Google review sources are honest stubs, not live
+integrations. Reddit has a real, working collector against Reddit's own API, but it also
+needs credentials not currently configured. Each of these needs an account, credentials,
+or approval only the project owner can obtain; see `DECISIONS.md` for exactly what each
+one requires.
+
+## Stack
+
+Next.js 16 (App Router) with TypeScript and Tailwind CSS v4. Prisma 7 + SQLite for local
+persistence (driver adapter `@prisma/adapter-better-sqlite3`), with a documented path to
+hosted Postgres for production. Core matching (`/find`, `/products/[id]`, `/compare`) is
+simple, explainable rule-based logic in `/lib/matching`, not a machine learning model. AI
+(Claude, via the Anthropic API) is layered on top for natural-language search (`/ask`,
+also reachable from the Home search bar) and a grounded per-product summary, both optional
+and both degrading cleanly without an API key.
+
+Visual identity: warm off-white background, purple as the primary brand color, with coral,
+sunshine, and mint as supporting accent colors for category badges (`app/globals.css`). A
+small original SVG star mascot (`components/mascot/`) animates with plain CSS: a brief jump
+beside the Home headline, a wave while `/ask` is thinking, and a celebratory bounce toast
+when a product is saved. All mascot and loading/empty-state animation is original CSS/SVG,
+not a sourced GIF, and is disabled under `prefers-reduced-motion: reduce`.
+
+## Run it locally
 
 ```bash
+npm install
+cp .env.example .env         # DATABASE_URL, already set to a local SQLite file
+npx prisma migrate dev       # creates prisma's local SQLite database and applies the schema
+npx prisma db seed           # loads the fictional headphones/running-shoes fixture data
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). `npx prisma studio` opens a local
+data browser against the same database if you want to inspect it directly.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Enabling the AI assistant (`/ask`, product-page summaries), optional
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Everything else works with zero configuration. To enable the AI features:
 
-## Learn More
+```bash
+cp .env.example .env.local
+# edit .env.local and set ANTHROPIC_API_KEY=sk-ant-...
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Without a key, `/ask` shows a plain "not configured" message and the product-page AI
+summary section simply does not render, instead of either one erroring. Each query or
+summary that does run is a real, metered call to the Anthropic API (`claude-opus-5-5`),
+grounded only in reviews actually stored in the database and filtered server-side so it
+can never cite a product or review id that does not actually exist there. Product-page
+summaries are cached per product and only regenerated when that product's review count
+changes.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Enabling admin (`/admin`, ingestion status and the import form), optional
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+# in .env.local
+ADMIN_ACCESS_TOKEN=any-random-string-you-choose
+```
 
-## Deploy on Vercel
+Without this set, `/admin` shows a plain "not configured" page. With it set, `/admin`
+redirects to a login form that accepts that token and sets a cookie. This is a single
+shared secret, not a real account or role system; see `DECISIONS.md`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Enabling the real Reddit collector (`/admin/import`, "Import from Reddit"), optional
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This pulls real review content through Reddit's own official Data API (OAuth2), never by
+scraping pages or running a browser. Without credentials it reports "not configured" and
+imports nothing; nothing falls back to fake data.
+
+1. Go to [reddit.com/prefs/apps](https://www.reddit.com/prefs/apps) and create an app.
+   Choose type **script**. Any name works; for "redirect uri" use `http://localhost`.
+2. After creating it, copy the string under the app's name (the client id) and the
+   "secret" field (the client secret).
+3. In `.env.local`:
+   ```bash
+   REDDIT_CLIENT_ID=the-client-id-from-step-2
+   REDDIT_CLIENT_SECRET=the-secret-from-step-2
+   REDDIT_USER_AGENT="rateit:research-import:v1 (by /u/your-reddit-username)"
+   ```
+   `REDDIT_USER_AGENT` must be unique and descriptive per Reddit's API rules; generic
+   defaults get throttled. Verify Reddit's current Developer Terms and Data API Terms at
+   redditinc.com before relying on this beyond personal or research use; access and
+   pricing for anything commercial have reportedly tightened and may need a separate
+   agreement with Reddit.
+4. Run an import, either from `/admin/import` (post URL + the RateIt product slug it
+   belongs to) or from the command line:
+   ```bash
+   npm run import:reddit -- "https://www.reddit.com/r/headphones/comments/abc123/..." nimbus-anc
+   ```
+   Reddit has no product identifiers, so you must name the right product slug yourself;
+   this never guesses. Re-running the same post is safe: already-imported comments are
+   skipped as duplicates, so only new ones get added. A second import for the same post
+   while one is still running is rejected rather than racing it.
+
+Per-provider permission rules (storage, display, AI processing, retention/refresh/
+deletion) live in the `SourceRule` table, seeded by `prisma/seed.ts`, and are actually
+enforced: the ingestion engine refuses to store content for a provider marked
+`storageAllowed: false`, and the AI assistant, product summaries, and compare
+recommendation all exclude any provider marked `aiProcessingAllowed: false`. See
+`DECISIONS.md` for the exact seeded values and the honest uncertainty noted for Reddit's
+commercial-use terms specifically. Any URL an adapter is given is checked against
+`lib/security/ssrf.ts` (allowlist plus a resolved-address check against private, loopback,
+link-local, and cloud-metadata ranges) before it can drive a network call.
+
+### Streaming dataset importer (`npm run dataset --`), optional
+
+Reads external research datasets in bounded, streamed pages (never a full download, never
+the whole dataset in memory) via Hugging Face's datasets-server REST API, in Node/
+TypeScript, no Python required:
+
+```bash
+npm run dataset -- inspect --source imdb_dataset
+npm run dataset -- import --source imdb_dataset --limit 1000 --dry-run
+npm run dataset -- import --source imdb_dataset --limit 10000 --batch-size 500
+npm run dataset -- import --source imdb_dataset --resume
+npm run dataset -- status --source imdb_dataset
+```
+
+Supported `--source` values: `amazon_dataset`, `yelp`, `google_local`, `imdb_dataset`.
+Only `imdb_dataset` is actually streamable right now; the other three are real, researched,
+and intentionally disabled (see `DECISIONS.md` for exactly why each one is blocked: no
+Parquet/datasets-server support, or no rights-clear source). `inspect` explains each one.
+`--limit` defaults to 50 and is capped at 5000 unless you also pass
+`--confirm-large-import`. Imported rows never touch product pages, `/ask`, or `/compare`:
+every source's `SourceRule` (same table and enforcement the Reddit collector uses) has
+`displayAllowed: false` and `aiProcessingAllowed: false` today, by design, since none of
+these four sources have confirmed permission for that. IMDb rows preserve their original
+`"neg"`/`"pos"` sentiment label; nothing is ever converted into a star rating.
+
+### Kaggle Amazon reviews cloud worker (`workers/kaggle-amazon-import/`), optional, cloud-only
+
+A separate Python worker (kagglehub is Python-only) that downloads from
+`cynthiarempel/amazon-us-customer-reviews-dataset` and POSTs normalized batches to
+`/api/admin/import/amazon-kaggle`, which stages them into `DatasetImportRecord` using the
+same `SourceRule` gate as everything else above. This is deliberately **not** a dependency
+of this Next.js app: it lives entirely in `workers/kaggle-amazon-import/`, with its own
+`requirements.txt`, so the main app's dependency tree stays Node-only.
+
+This worker must run in a real cloud job (a GitHub Actions workflow is included,
+`.github/workflows/kaggle-amazon-import.yml`), never on a contributor's own machine — see
+`workers/kaggle-amazon-import/README.md` for exact setup, deployment, and running
+instructions, and for why. **Storage is disabled as shipped**: this project could not
+locate the named Kaggle dataset's own license, and the official dataset this kind of
+mirror typically derives from has a Hugging Face copy marked withdrawn by the data
+provider's own decision (see `DECISIONS.md`). Only `--dry-run` (which persists nothing) is
+currently permitted; a real import gets a clear 403 explaining why until a human confirms
+rights and updates the `amazon_kaggle` `SourceRule` row.
+
+## Checks
+
+```bash
+npm run lint        # ESLint
+npm run typecheck   # tsc --noEmit
+npm test            # Vitest integration tests (matching logic, traceability, conflicts)
+                     # these run against the real seeded database; seed it first
+npm run build       # Next.js production build
+npm run test:e2e    # Playwright: core flow, accessibility (axe), admin, saved items
+```
+
+`workers/kaggle-amazon-import/` has its own, separate test suite (`pytest`, 17 tests, all
+mocked, no real Kaggle/network calls) — run it from inside that directory after
+`pip install -r requirements.txt`. It is not part of `npm test` since it is a different
+language's dependency tree entirely, kept out of the main app on purpose.
+
+All five should pass clean before shipping a change. `npm run test:e2e` builds and starts
+a production server on port 4321 automatically; it also writes screenshots to
+`qa-screenshots/` (gitignored) for Home, `/find`, and a product page at 375px and 1280px.
+
+## Project structure
+
+```
+/app                      routes: /, /find, /products/[id], /compare, /how-it-works,
+                           /trust, /about, /feedback, /ask, /saved, /admin, /admin/import
+/app/api/insights          POST: priorities + productId(s) -> ranked insight objects.
+                           Source-agnostic: this is the seam a browser extension could
+                           call later instead of this website's own pages.
+/app/api/products          GET: published products in a category, with a real computed
+                           rating.
+/app/api/products/[slug]   GET: one product by slug, for the saved-items page.
+/app/api/feedback          POST: saves a feedback form submission to the database.
+/app/api/assistant         POST: free-text need -> grounded LLM recommendation, reading
+                           the live database. Needs ANTHROPIC_API_KEY.
+/app/api/admin/import      POST: runs the manual_import ingestion adapter. Token-gated.
+/app/api/admin/import/reddit POST: runs the real Reddit Data API collector for one post
+                           URL + product slug. Token-gated.
+/app/api/admin/import/amazon-kaggle  POST/GET: receives already-downloaded batches from
+                           workers/kaggle-amazon-import/ and reports status/resume offset.
+                           Token-gated. Never downloads anything itself.
+/app/api/assistant/compare POST: AI-assisted comparison recommendation for 2 to 4
+                           selected products, grounded only in their relevant reviews.
+/app/api/health            GET: database connectivity and AI/admin configuration state.
+/components                shared UI: PriorityChips, FitBadge, ReviewCard, ConflictPanel,
+                           CompareView, SourceChip, SaveButton, EmptyState, CompareTray,
+                           HeroSearch, and more
+/components/illustrations  custom animated SVG placeholder art (no stock or AI photos of
+                           products without a real, verified photo; see DECISIONS.md)
+/lib/matching               server-only, DB-backed, category-aware matching functions
+/lib/matching/categories.ts pure category config, safe to import from client components
+/lib/ingestion               SourceAdapter interface, the ingestion engine (validate,
+                           dedupe, match-or-create, persist), manual_import and reddit
+                           (both real) and Amazon/Google (typed stubs) adapters
+/scripts/import-reddit.ts    CLI alternative to the admin UI for a Reddit import
+/lib/datasets                 streaming importer for external research datasets (Hugging
+                           Face datasets-server client, per-source registry with
+                           researched license/availability, checkpointed import engine)
+/scripts/dataset-cli.ts       `npm run dataset --` inspect/import/status commands
+/lib/datasets/kaggleAmazon.ts validates and stages batches from the Kaggle cloud worker;
+                           never calls kagglehub or any Kaggle endpoint itself
+/workers/kaggle-amazon-import/  separate Python cloud worker: the only place allowed to
+                           call kagglehub for real; its own requirements.txt, Dockerfile,
+                           and pytest suite, kept out of the main app's dependency tree
+/.github/workflows/kaggle-amazon-import.yml  manual-trigger-only cloud job definition for
+                           the worker above; never executed by this project itself
+/lib/assistant               grounding context builder, the per-product AI summary, and
+                           the compare-view AI recommendation
+/lib/ratings.ts              honest rating aggregation from this app's own stored reviews
+/lib/catalogStats.ts          real, live counts (products, reviews, by source type) used
+                           on the homepage; never a fabricated coverage number
+/lib/savedItems.ts           localStorage-based saved items (no account system yet)
+/lib/compareSelection.ts      localStorage-based "add to compare" tray (no account system)
+/lib/security/ssrf.ts         domain allowlist + resolved-address guard against private,
+                           loopback, link-local, and cloud-metadata ranges
+/lib/db.ts                   the shared Prisma client
+/lib/types.ts                 shared data model
+/prisma/schema.prisma         the real data model: Product, Review, ingestion run/issue
+                           tracking, the AI summary cache, feedback
+/prisma/seed.ts                migrates the fictional fixture data into the database
+/data/categories/              one category config per file, 9 today: priorities,
+                           synonyms, tags (config, not data; stays as code, loaded by
+                           lib/matching/categories.ts). CategoryId is a plain string, not
+                           a fixed union, so this list is the real source of truth.
+/data/products.json             original fictional fixture data, consumed by the seed
+/data/reviews.json               script, not read by the app directly anymore
+/e2e                       Playwright smoke, accessibility, admin/saved, and screenshot
+                           specs
+/reference                 drop prototype screenshots and slide exports here
+proxy.ts                   gates /admin and /api/admin behind ADMIN_ACCESS_TOKEN
+```
+
+Adding another product category is a data and config task (a new file under
+`data/categories/`, plus product and review data), not a rewrite of the matching logic;
+the catalog expansion to 9 categories in this pass added no new matching code, only config
+and seed data. Subcategories (e.g. "phones" under electronics) are not modeled yet: each of
+the 9 categories is flat.
+
+## Deploy
+
+Not deployed yet, and not production-ready as-is; see "Readiness" above. This is a
+Vercel-ready Next.js app once `DATABASE_URL` points at a hosted Postgres instead of the
+local SQLite file (same Prisma schema, just a different connection string and a
+`prisma migrate deploy` run against it). `ANTHROPIC_API_KEY` and `ADMIN_ACCESS_TOKEN` are
+optional environment variables for the AI and admin features respectively. Do not deploy
+without checking with the team first.

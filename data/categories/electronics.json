@@ -1,0 +1,50 @@
+{
+  "category": "electronics",
+  "label": "Electronics & computers",
+  "priorities": [
+    {
+      "key": "performance",
+      "label": "Performance",
+      "attribute": "performance",
+      "contextBoost": ["gamer", "power_user"],
+      "synonyms": ["performance", "fast", "slow", "lag", "speed", "snappy", "stutter"]
+    },
+    {
+      "key": "battery",
+      "label": "Battery life",
+      "attribute": "battery",
+      "contextBoost": ["frequent_traveler", "remote_worker"],
+      "synonyms": ["battery", "charge", "charging", "runtime", "all day"]
+    },
+    {
+      "key": "display",
+      "label": "Display quality",
+      "attribute": "display",
+      "contextBoost": ["content_creator"],
+      "synonyms": ["screen", "display", "resolution", "brightness", "color"]
+    },
+    {
+      "key": "price",
+      "label": "Price",
+      "attribute": "price",
+      "contextBoost": ["budget_conscious"],
+      "synonyms": ["price", "cost", "value", "expensive", "cheap", "worth it"]
+    },
+    {
+      "key": "durability",
+      "label": "Durability",
+      "attribute": "durability",
+      "contextBoost": ["frequent_traveler"],
+      "synonyms": ["durability", "broke", "build quality", "sturdy", "fell apart"]
+    }
+  ],
+  "contextTagLabels": {
+    "gamer": "Gamer",
+    "power_user": "Power user",
+    "frequent_traveler": "Frequent traveler",
+    "remote_worker": "Remote worker",
+    "content_creator": "Content creator",
+    "budget_conscious": "Budget conscious",
+    "student": "Student"
+  }
+}

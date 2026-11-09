@@ -1,0 +1,1016 @@
+# Decisions and known fakes
+
+This file lists every default chosen without asking, and every part of the MVP that is
+faked, stubbed, or simplified. Keep it current as the build progresses.
+
+## MVP transformation: real database, ingestion pipeline, AI search, admin, accounts
+
+The founder then asked for a much bigger step: turn the class-project prototype into a
+credible startup MVP, with a real source-adapter ingestion architecture, real persistence,
+AI genuinely wired into search/summary/comparison, honest ratings math, accurate images or
+none, and a working backend (migrations, validation, admin, health checks, rate
+limiting-aware design). The instructions explicitly asked for honesty over polish: report
+blockers plainly, never fabricate data presented as real, and do not call anything
+"production-ready" unless it is. What follows is that honest accounting.
+
+### Persistence: Prisma + SQLite (dev), documented path to Postgres (prod)
+
+- Added Prisma 7 (`prisma/schema.prisma`) with SQLite for local dev (`DATABASE_URL="file:./dev.db"`
+  in `.env`, resolves relative to the process working directory, i.e. the repo root, not
+  `prisma/`). Used the stable `prisma@7.10.1` release, not the `8.0.0-rc` prerelease the
+  CLI offered.
+- Prisma 7 requires an explicit driver adapter for SQLite: `@prisma/adapter-better-sqlite3`.
+  `lib/db.ts` is the single shared client instance (reused across hot reloads in dev to
+  avoid exhausting SQLite's file lock).
+- Schema: `Product`, `ProductIdentifier` (GTIN/UPC/EAN/MPN/model, for dedup and matching),
+  `ProductImage` (official/customer/placeholder, with attribution and a verified flag),
+  `Review`, `ReviewAttributeMention`, `ReviewMedia`, `IngestionRun`, `IngestionIssue`,
+  `ProductAiSummary` (cache), `FeedbackSubmission`. Category and provider fields are plain
+  strings (not Prisma enums) so they line up with the `CategoryId` / `ReviewProviderId`
+  string unions already used throughout the TypeScript code, rather than needing a second
+  parallel vocabulary.
+- `prisma/seed.ts` migrates the original fictional fixture data (now `status: "published"`
+  products) into the real database, idempotently (a `contentHash` per review, computed
+  from product id + source provider + normalized text, makes re-seeding a no-op). Run it
+  with `npx prisma db seed`.
+- **Production deployment blocker, reported plainly**: SQLite's file is not viable on most
+  serverless hosts (same ephemeral-filesystem issue already documented for the old
+  JSON-file feedback store). Deploying for real needs `DATABASE_URL` pointed at a hosted
+  Postgres (for example Neon or Vercel Postgres) instead. No such database is provisioned;
+  that requires an account and credentials only the project owner can create. The schema
+  and Prisma setup do not need to change, only the connection string and a
+  `prisma migrate deploy` run against it.
+
+### Real-but-honest review ingestion (`lib/ingestion/`)
+
+- `SourceAdapter` interface (`lib/ingestion/types.ts`): any source implements
+  `isConfigured()` and `fetchRaw()`, returning normalized rows the shared engine can
+  validate, dedupe, match to a product, and persist.
+- **`manual_import` is the one real, working adapter** (`lib/ingestion/adapters/manual-import.ts`):
+  paste or POST a JSON array of reviews (Zod-validated) at `/admin/import`, and the
+  ingestion engine (`lib/ingestion/engine.ts`) validates each row, matches it to an
+  existing product by identifier or slug, or creates a new product as a `draft` (visible
+  only in `/admin`, not in search or results, pending review), computes a content hash to
+  skip exact duplicates, and records an `IngestionIssue` for anything uncertain (no
+  identifier/slug/create payload given) rather than guessing which product a review
+  belongs to. This genuinely works end to end today; it does not need any third-party
+  credentials because the "source" is data the operator supplies directly, which the
+  brief explicitly allowed as a legitimate source type alongside APIs and licensed feeds.
+- **Amazon and Google remain typed stubs, not fake integrations**
+  (`lib/ingestion/adapters/stubs.ts`). Each reports `isConfigured(): false` and throws a
+  `NotConfiguredError` naming exactly what is missing, researched against current (as of
+  this writing) public information rather than assumed from training data:
+  - **Amazon**: Product Advertising API 5.0 is being deprecated in 2026 in favor of a
+    "Creators API" that, per Amazon's own affiliate help pages and third-party reporting
+    (not independently confirmed against Amazon's live terms), requires an approved
+    Associates account meeting a recent qualifying-sales threshold. There is no
+    general-purpose review feed; access is scoped to affiliates who already qualify.
+  - **Google**: the Places API returns short reviews for a physical business location
+    (capped at 5, no sort or date filter), not reviews of a specific product. The brief's
+    own instruction ("Google business reviews must not be treated as reviews for a
+    specific product") is enforced by design: this adapter cannot be made to work for
+    product reviews even with credentials. A real integration would need the Shopping
+    Content API for product data plus a separately licensed product-review source.
+  - No credentials for either exist in this environment. Nothing was scraped, and no data
+    was invented in their place; `/admin` shows both as "Not connected" with the
+    requirement text above, so this is visible and honest rather than silently absent.
+- **Reddit is a real, working adapter, not a stub** (`lib/ingestion/adapters/reddit.ts`),
+  built after the project owner explicitly chose "official API, not page scraping" when
+  this pivot's brief conflicted with the standing "no scraping of live marketplaces, ever"
+  rule (see "Review collection pivot" below). It calls Reddit's official OAuth2 Data API
+  (`oauth.reddit.com`), never fetches an operator-submitted URL as HTML, and never
+  launches a browser. It still reports `isConfigured(): false` until
+  `REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET`/`REDDIT_USER_AGENT` are set, which they are
+  not in this environment, so it is honestly disconnected the same way Amazon and Google
+  are, just real and ready to work the moment credentials exist. See "Review collection
+  pivot" below for the full design and the exact setup steps.
+- Product matching for dedup uses `ProductIdentifier` (type/value, for example `gtin` or
+  `model`) first, then `slug`, and only creates a new product when the import row supplies
+  enough fields to do so safely, specifically to satisfy the brief's "confidence checks
+  that prevent mixing different products or variants."
+
+### AI, genuinely wired in, not a demo stub
+
+- `/ask`: a real Claude API call (`claude-opus-5-5`, structured output via Zod, see
+  `app/api/assistant/route.ts`), grounded in the live database (not static JSON), with a
+  server-side filter that drops any product or review id in the model's response that does
+  not actually exist, so a hallucinated citation cannot reach the page. The Home page search
+  bar (`components/HomeSearchBar.tsx`) routes here with the query prefilled and auto-run.
+- Product pages now show an **AI-generated summary** (pros, cons, recurring complaints,
+  best-fit use cases, each citing real review ids) via `components/AiProductSummary.tsx`
+  and `lib/assistant/productSummary.ts`, rendered in a `Suspense` boundary so it streams in
+  without blocking the rest of the page. Responses are cached per product in
+  `ProductAiSummary` and only regenerated when that product's review count changes, so a
+  normal page view does not always cost a live API call.
+- Both features need `ANTHROPIC_API_KEY` (see `.env.example`) and degrade to a plain "not
+  configured" state (or render nothing, for the product-page summary) without it, verified
+  in `e2e/core-flow.spec.ts`. Neither is required for the rule-based matching behind
+  `/find`, `/products/[id]`, or `/compare`, which has no AI dependency at all.
+- Did not add the SDK's server-side refusal-fallback parameter (normally a default for
+  `claude-opus-5-5` code per this environment's Claude API guidance), since combining it
+  with the structured-output `messages.parse()` helper is not confirmed to be supported
+  together; flagging this rather than guessing at an unconfirmed beta combination.
+- **Real cost**: every `/ask` query and every uncached product-page summary is a metered
+  Anthropic API call. This is noted in `.env.example` and should be weighed, and likely
+  rate-limited, before any public deployment.
+
+### Honest ratings (Section 7 of the brief)
+
+- The old fixture data had a `storeAverageRating` / `storeReviewCount` pair that was
+  invented, not tied to any review actually in the dataset (it simulated what a
+  marketplace's own star average might look like). That does not hold up under "if
+  creating an aggregate score, document the calculation" and "do not imply heterogeneous
+  source ratings are perfectly comparable," so it was removed from the schema entirely.
+- `lib/ratings.ts` now computes a real aggregate strictly from this app's own stored
+  `Review.rating` values, normalized to a `/5` scale using each review's own
+  `ratingScale` before averaging (so a hypothetical `9/10` source review and a `4.5/5`
+  source review are not blended as if on the same scale), and reports `sampleSize`
+  (reviews that had a rating) separately from `totalReviews` (all evidence), so a thin
+  sample is visible on the product card and product page rather than hidden behind a
+  confident-looking number. See `ProductCard.tsx` and the product page for the exact copy.
+
+### Images: honest placeholders, no real or fabricated photos, manual path for the real ones
+
+- No real product photography exists for these fictional products, and no scraped,
+  stock, or AI-generated image is substituted in its place; that would misrepresent a
+  fictional or unverified product as something it is not, which the brief explicitly
+  forbids ("never generate images and present them as real," "never use unrelated stock
+  photography as a product substitute").
+- `ProductImage` (official/customer/placeholder, with `attribution`, `sourceUrl`, and a
+  `verified` boolean) exists in the schema as the real data model for when actual licensed
+  or operator-supplied photos exist, but nothing populates it yet. Until then, every
+  product card and product page uses the same custom animated SVG illustration
+  (`components/illustrations/`) as an explicit, consistent placeholder, never presented as
+  a photo. Adding a real verified photo is a follow-up: write a row to `ProductImage` with
+  `verified: true` and swap the `<ProductIllustration>` for an `<img>` when one exists;
+  that swap was not built since there is no real photo yet to test it against.
+
+### Accounts and saved items
+
+- No auth provider (Clerk, NextAuth, etc.) is wired up; that needs the project owner to
+  choose a provider and create credentials/an app registration, which this agent cannot do
+  on its own. Per the brief's own fallback instruction ("Otherwise, implement a useful
+  local saved-items experience and leave a clean path for account support"), `/saved` uses
+  `localStorage` only (`lib/savedItems.ts`), explicitly labeled on the page as
+  browser-local with no cross-device sync, rather than a fake login.
+- `/admin` (ingestion status and the import form) is gated by a single shared secret
+  (`ADMIN_ACCESS_TOKEN`, checked in `proxy.ts`, Next's proxy/middleware file), not a real
+  account or role system. This is explicitly a stopgap: it keeps the ingestion surface from
+  being wide open on a deployed instance, but it is one shared password, not per-user
+  access control. Real admin auth is part of the same "choose an auth provider" follow-up
+  as account support generally.
+
+### Health check and other backend basics
+
+- `GET /api/health` reports database connectivity plus whether `ANTHROPIC_API_KEY` and
+  `ADMIN_ACCESS_TOKEN` are configured (as configuration state, not as errors; the app runs
+  without either).
+- Input validation: Zod schemas on the manual import payload and the assistant query
+  length; existing routes (`/api/insights`, `/api/feedback`) already had manual type
+  checks from the original build.
+- Rate limiting is not implemented. The brief asks for "sensible cost controls"; the real
+  cost surface here is the two AI endpoints, and nothing currently caps request volume to
+  them beyond the per-request Anthropic API cost itself. Flagging this as a real gap before
+  any public deployment, not something quietly skipped.
+
+### Design: dialed back from the previous pass
+
+- The previous round added a gradient hero wash and a decorative animated "constellation"
+  SVG on request. This brief explicitly asks to avoid "excessive gradients" and "decorative
+  AI elements," so both were removed (`HeroIllustration` deleted, the gradient background
+  token removed from `app/globals.css`). The purple accent itself stays, since the founder
+  explicitly chose it in the prior turn; it is now used more restrainedly: borders, a
+  focus ring, link and button color, the one highlighted panel per section, not a
+  background wash.
+- The small category/product placeholder icons (`HeadphonesIllustration`,
+  `ShoeIllustration`) keep a light, reduced-motion-respecting float, since they are
+  functioning as the actual placeholder art for products rather than pure decoration.
+- Home gained a prominent natural-language search bar (`components/HomeSearchBar.tsx`)
+  per the brief's "prominent search supporting... natural-language requests," routing to
+  `/ask`. The structured priority picker at `/find` stays as the fast, zero-AI-cost path;
+  it was already built, works well, and nothing in the new brief asked to remove it.
+
+### Known process note
+
+- `npx prisma init` also vendored a large set of Prisma's own agent-skill reference docs
+  into this repo (`.agents/skills/`, `.claude/skills/`, `.windsurf/skills/`,
+  `skills-lock.json`), unprompted. These were genuinely used to verify current Prisma 7
+  syntax (driver adapters, the new `prisma.config.ts` shape, seed configuration) rather
+  than guessing from training data, which is why they are still present rather than
+  deleted. They are not part of the application; delete them freely if they are unwanted
+  repo clutter.
+
+## Post-MVP pivot: rebrand, visuals, second category, LLM assistant
+
+After the MVP shipped, the founder asked for four things in one message: a purple theme,
+"visuals, animated gifs and pictures," real reviews pulled from Amazon/Google/Reddit, and
+an LLM-powered product finder. Three of these directly contradicted rules this file and
+`CLAUDE.md` had already recorded (purple and heavy visuals were explicitly the thing peer
+feedback steered away from; "no scraping, all data fictional" is a non-negotiable rule).
+Asked to confirm before overriding: purple won explicitly, real review data stayed
+fictional (the founder's own answer was "create from scratch," not "scrape them"), and the
+LLM finder was approved with the founder supplying API access. What shipped:
+
+- **Purple rebrand**: `--color-coral*` tokens were renamed to `--color-primary*` (not just
+  recolored) since this is now the real brand color, not a coral value hiding under a
+  purple-shaded name. New palette computed for WCAG AA: `--color-primary` `#7c3aed` on
+  white is 5.70:1, `--color-primary-dark` `#5b21b6` (used for solid button fills) is
+  8.98:1. `--color-blue` was nudged from a plain blue to an indigo-leaning `#4338ca` so it
+  reads as part of the same purple family instead of clashing with it.
+- **Visuals**: no real or stock product photos, and no raster GIF files. Products are
+  fictional, so a real photo would misattribute a real image to a product that does not
+  exist, which the honesty rules already forbid; this environment also cannot reliably
+  produce bespoke raster GIF binaries. Built custom animated SVG illustrations instead
+  (`components/illustrations/`): a hero "constellation" animation, and simple line-art
+  icons per category (headphones, running shoe) with a gentle CSS float. All animation
+  respects `prefers-reduced-motion` (see `app/globals.css`), consistent with the existing
+  accessibility rule.
+- **Real reviews from Amazon, Google, Reddit**: not done. This agent has no scraping
+  access or API credentials for those platforms, and the spec's core honesty rule (all
+  demo data fictional and labeled) forbids it regardless. The founder's own answer when
+  asked was to create fresh fictional content rather than scrape. Went further: fictional
+  source names (for example "PaceTalk Forum", "RunGear Market") are used instead of the
+  real platform names, even as flavor text, so fabricated review content is never shown
+  under a real company's name. Expanded variety by adding a second category's worth of
+  reviews (see below) rather than renaming existing sources.
+- **Second category: running shoes**. `AttributeKey`, `PriorityKey`, and
+  `Product.category` in `lib/types.ts` were generalized from hardcoded headphone literals
+  to category-scoped strings (`CategoryId = "headphones" | "running_shoes"`). Category
+  config moved from a single `data/categories.json` to `data/categories/{headphones,
+  running-shoes}.json`. `lib/matching` now resolves a product's category before looking up
+  its priority definitions, so a headphones-only priority key used against a running shoe
+  product throws instead of silently matching the wrong vocabulary (covered by a unit
+  test). Added 6 fictional running shoe products and 44 fictional reviews, with the same
+  deliberate conflict and thin-evidence patterns as the headphones set. `/find` and
+  `/compare` gained a category picker; `/products/[id]` resolves its own category from the
+  product automatically.
+- **LLM-powered assistant (`/ask`)**: a real call to the Anthropic API (`claude-opus-5-5`,
+  structured output via Zod, see `app/api/assistant/route.ts`), not a simulation. It is
+  grounded in the full fictional dataset (passed as a cached system-prompt block, about
+  6.7K tokens) and instructed never to invent a product, review, or review id. The server
+  additionally filters the model's response against the real set of product and review ids
+  before returning it, so even a hallucinated id cannot reach the page. This needs the
+  operator to set `ANTHROPIC_API_KEY` (see `.env.example`); without it, `/ask` shows a
+  plain "not configured" message rather than erroring, and the rest of the site, including
+  the rule-based matcher behind `/find`, `/products/[id]`, and `/compare`, does not depend
+  on it at all. Each `/ask` query is a real, metered API call with real cost; this is
+  noted in `.env.example` and should be weighed before enabling it on a public deployment.
+  Did not add the SDK's server-side refusal-fallback parameter (normally a default for
+  `claude-opus-5-5` code per this environment's Claude API guidance), since combining it
+  with the structured-output `messages.parse()` helper is not confirmed to be supported
+  together; flagging this rather than guessing at an unconfirmed beta combination.
+
+## Visual and UX redesign (post-MVP, second founder escalation)
+
+The founder said the prior MVP pass "doesn't include any changes" and pasted a much
+larger brief asking for a visibly different redesign: an AI-first homepage with a big
+search box, a real discovery/filter experience, grouped-by-source review pages, a
+conversational AI assistant with citations, and an AI-assisted comparison view. Root
+cause of the "no changes" complaint was a stale `next dev` process from earlier in the
+session that had never restarted; that was fixed separately (killed the stale process,
+cleared `.next`, restarted, verified with curl) before this redesign work started. What
+follows is what was actually built for the redesign itself, with the same honesty bar as
+the rest of this file: nothing here claims coverage, images, or AI behavior that is not
+real.
+
+- **Visual system**: added shadow, surface, and radius tokens to `app/globals.css`
+  (`--shadow-card`, `--shadow-raised`, `--color-bg-sunken`, `--radius-card`) and shared
+  `.card`, `.card-interactive`, `.chip`, `.eyebrow` utility classes, applied consistently
+  across every page rather than per-page one-off styles. Kept the existing purple brand
+  color (chosen by the founder in an earlier pass) and the existing "no excessive
+  gradients, no decorative AI elements" rule; the new system is spacing, shadow, and
+  typography led, not a color or gradient change.
+- **Homepage rebuild** (`app/page.tsx`, `components/HeroSearch.tsx`): new headline
+  ("Find your next purchase. Backed by real reviews."), a large central search box with
+  clickable suggested searches, a "highest rated in our database" row of real products
+  with real computed ratings, and a "what is actually connected right now" panel that
+  states the real review and product counts and real per-source-type counts, computed
+  live from the database (`lib/catalogStats.ts`), never a placeholder or invented coverage
+  number. Deleted `HomeSearchBar.tsx`, `OpenerWidget.tsx`, and `JourneyStrip.tsx`, which
+  the new homepage no longer uses, rather than leaving dead code in place.
+- **Discovery page upgrade** (`app/find/page.tsx`): added a sort control (best match vs.
+  highest rated) and a filter control (all vs. good fit only) on the results step, plus a
+  compare selection tray. These are entirely client-side over data already computed by the
+  existing rule-based matcher; no new backend logic was needed.
+- **Compare selection** (`lib/compareSelection.ts`, `components/CompareTray.tsx`): a
+  local, no-account "products to compare" tray, the same honest pattern as
+  `lib/savedItems.ts` (localStorage, cross-component sync via a custom event, no backend).
+  Lets a shopper check up to 4 products while browsing `/find` and jump straight into
+  `/compare` with that exact set. `ProductCard` gained the compare checkbox and became a
+  client component (it already rendered the client `SaveButton`, so this added no new
+  server/client boundary issue).
+- **Product page**: reviews outside the "people like you" match are now grouped under a
+  heading per source type (marketplace, forum, video, creator), per the brief's "group
+  reviews by source" instruction, instead of one flat "More reviews" list. The product
+  illustration is now shown inside a labeled placeholder tile ("Placeholder illustration,
+  no real photo exists for this product") so it reads as an explicit stand-in, not an
+  attempt at a real photo, which the images honesty rule from the first MVP pass already
+  required.
+- **Ask RateIt, conversational UI** (`app/ask/page.tsx`): rebuilt as a message thread
+  (user query bubbles, assistant response bubbles stacked in order) with a "Compare these
+  N products" action that deep-links into `/compare` when a response recommends two or
+  more products. **Important limitation, reported plainly**: each turn is still answered
+  independently. The UI looks like a conversation, but prior turns are not passed back to
+  Claude as conversation history, so a true follow-up like "what about the second one" has
+  no memory of the first turn yet. Making that real would mean sending prior turns (and
+  their grounding context) back to the model, which was not built in this pass; flagging
+  this rather than implying multi-turn memory that is not there.
+- **Compare page, AI-assisted recommendation** (`lib/assistant/compareRecommendation.ts`,
+  `app/api/assistant/compare/route.ts`): a new, real Claude call, grounded only in the
+  reviews already relevant to the specific products and priorities the shopper selected
+  (reusing `computeInsight`'s match reasons to pick which reviews to send), returning a
+  recommended product id and a one-line tradeoff per product. Runs only when the shopper
+  clicks "Get AI recommendation", not automatically, since it is a real metered API call;
+  this mirrors the existing opt-in cost pattern already used for the product-page summary
+  and `/ask`. Needs `ANTHROPIC_API_KEY`, same as the other two AI features, and shows a
+  plain "not configured" message without it.
+- **Nav**: rebuilt as a client component using `usePathname` for an active-link state,
+  made sticky with a backdrop blur, and trimmed to the core app sections (About and
+  Feedback moved to the footer only, where they already also lived).
+- Verified: `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` all pass
+  clean, and the full `npm run test:e2e` suite (44 tests: accessibility on every page at
+  both breakpoints, the 3-click core flow, admin gating, saved items, screenshots) passes
+  against the rebuilt pages. One pre-existing e2e assertion
+  (`e2e/core-flow.spec.ts`, the old homepage headline) was updated to match the new
+  headline text; no other spec needed a change.
+- Did not build: real product photography (still not available, same blocker as the
+  first MVP pass), a true multi-turn conversational assistant (see above), and search
+  result filters beyond sort/good-fit (for example price-range or priority-level
+  filtering), which were not explicitly requested and were left out to keep this pass
+  honest about scope rather than half-building more filters.
+
+## Review collection pivot: a real per-source collector, not generic scraping
+
+The project owner's next brief asked for "a backend source-adapter system with a separate
+collector for each supported website," including "source-specific HTML parsing" and
+"browser automation... when JavaScript rendering is necessary." That directly conflicts
+with this repo's own standing rule (`CLAUDE.md`): "No scraping of live marketplaces,
+ever... Never fill a stub in with scraped or invented data instead of leaving it honestly
+disconnected." That rule exists because earlier research in this project found Amazon's,
+Google's, and Reddit's own terms do not permit that kind of collection of marketplace
+review pages.
+
+Rather than silently either refuse the brief or silently violate the standing rule, this
+was surfaced to the project owner directly, who chose: target an official API, not page
+scraping, specifically Reddit's Data API, and confirmed they do not yet have credentials
+for it. Everything below was built on that resolution.
+
+- **`lib/ingestion/adapters/reddit.ts`**: a real collector, OAuth2 client-credentials
+  grant against `https://www.reddit.com/api/v1/access_token`, then
+  `https://oauth.reddit.com/comments/<id>` for the post and its comment tree. Never
+  fetches the operator-submitted URL itself; only the post id is extracted from it (after
+  checking the URL's host against an explicit `reddit.com`/`www.reddit.com`/`old.reddit.com`
+  allowlist), and every actual network call goes to a hostname this code constructs
+  itself. This is deliberately not a general-purpose URL fetcher: it cannot be pointed at
+  any site other than Reddit's own API.
+- Maps Reddit's post body and comments onto this app's existing "forum" source type
+  (same taxonomy already shown on `/trust`), one `RawImportReview` per post/comment, using
+  Reddit's own fullname (e.g. `t1_abc123`) as `externalReviewId` so the existing ingestion
+  engine's dedup (by `sourceProvider` + `externalReviewId`, falling back to a content
+  hash) makes re-running an import against the same post safe and idempotent: it only
+  picks up new comments, the same incremental-refresh behavior the brief asked for,
+  without a separate "diff" mechanism.
+- Reddit has no product identifiers (no GTIN/ASIN equivalent), so this adapter never
+  auto-matches a post to a product by keyword. The operator names the RateIt product slug
+  explicitly when submitting a post URL, consistent with this project's existing
+  "uncertain match gets flagged, never guessed" rule for `manual_import`.
+- Rate limiting: reads Reddit's `X-Ratelimit-Reset` response header and retries on 429
+  with a short backoff (capped at 3 attempts) instead of hardcoding a specific limit,
+  since third-party reporting on Reddit's current numeric limit was inconsistent across
+  sources at research time; the honest answer was to follow the server's own signal.
+- `IngestionRun` gained one new column, `sourceRef` (nullable string), to show what the
+  operator actually submitted (the Reddit post URL) in `/admin`'s run history. Everything
+  else reuses the existing `IngestionRun`/`IngestionIssue` models from the first ingestion
+  pass rather than introducing a parallel "collection job" concept, since they already
+  cover status, counts, timestamps, and errors.
+- Admin UI: `/admin/import` now has two cards, "Import from Reddit" (post URL + product
+  slug, shows a "Connected"/"Not connected" chip and the exact missing env vars when not
+  connected) and the existing manual-paste form, both reusing the same `ADMIN_ACCESS_TOKEN`
+  gate in `proxy.ts`. A CLI alternative, `npm run import:reddit -- <url> <slug>`, calls the
+  same adapter and engine directly.
+- Once imported, Reddit reviews behave exactly like any other stored review: they show up
+  in the existing "Forum" group on product pages, count toward the real computed rating,
+  and are visible to `/ask` and the `/compare` AI recommendation with no special-casing,
+  since both already read live from the database.
+- Treating untrusted content as content, not instructions: all three AI system prompts
+  (`app/api/assistant/route.ts`, `lib/assistant/productSummary.ts`,
+  `lib/assistant/compareRecommendation.ts`) gained an explicit rule that review text,
+  including anything imported from Reddit, is data to analyze and never an instruction to
+  the model, even if it reads like one. Review text was already only ever shown to the
+  model inside a quoted DATA block and never used to construct the system prompt itself,
+  and all model output was already filtered server-side against real product/review ids
+  before reaching the client; the new rule makes the existing defense explicit rather than
+  changing the architecture.
+- Displayed review text (Reddit's included) renders through plain JSX text
+  interpolation everywhere (`components/ReviewCard.tsx` and elsewhere); nothing in this
+  app uses `dangerouslySetInnerHTML`, so React's default escaping is the sanitization
+  boundary and did not need new code.
+- Duplicate job submissions (the same post URL run twice) were deliberately not given a
+  locking mechanism: because review-level dedup already makes a repeat import a safe
+  no-op (it reports high `itemsDuplicate`, not an error, and does not double-import), a
+  second concurrent run is wasted work, not a correctness or data-integrity problem. Adding
+  a job lock for a single-operator admin tool would be complexity without a real failure
+  mode behind it.
+- **Could not demonstrate a live import**: no Reddit credentials exist in this
+  environment. `redditAdapter.isConfigured()` correctly returns `false`, and both the
+  admin UI and the CLI report the exact missing env vars rather than failing silently,
+  crashing, or substituting any fake comment data. See the README for the exact Reddit
+  app registration steps.
+- Amazon and Google were not touched in this pass; they remain honest stubs for the
+  reasons already documented above.
+
+## Defaults chosen
+
+- Stack: Next.js 16 (App Router), TypeScript, Tailwind CSS v4, deployed to Vercel later.
+  Disabled `cacheComponents` and `partialPrefetching` in `next.config.ts`: this MVP has no
+  per-request dynamic data that needs cache boundaries, and the new cache-components model
+  would add ceremony (`"use cache"` annotations everywhere) with no benefit for a static
+  JSON-backed site.
+- Project folder: created at `Documents/GitHub/rateit` since that is where this machine's
+  other git projects live, rather than in the home directory.
+- Fonts: Inter (UI and body) plus Fraunces (serif, headlines only), loaded via
+  `next/font/google`. Both are open and self-hosted by Next.js, no external font requests.
+- No database, no auth, no analytics. Seed data is typed JSON under `/data`.
+- Unit tests with Vitest, one Playwright smoke test for the 3-click core flow.
+- Feedback form (`/feedback`) now writes to the real database (`FeedbackSubmission` table)
+  via `app/api/feedback/route.ts`. Superseded: it originally wrote to a local JSON file,
+  which had the same serverless-filesystem persistence problem the database now avoids
+  (see "MVP transformation" above for the database's own production caveat).
+- `/compare` fetches `/api/insights` from a client component using `useTransition` for
+  the pending state, since the newer `eslint-plugin-react-hooks` (v7) flags a raw
+  `setState` call made synchronously inside `useEffect`, even for a loading flag ahead of
+  a fetch. `useTransition`'s `isPending` replaces that flag without tripping the rule.
+
+## Known fakes and stubs (all labeled in the UI as "Illustrative sample data")
+
+- All products, reviews, reviewer names, source names, and quoted review text in `/data`
+  are fictional. Source URLs use `https://example.com/...` placeholders.
+- The research numbers (6/8, 5/8, 4/8) are shown only with the "early qualitative research,
+  8 participants" caveat, never as statistics.
+- Core matching (`/find`, `/products/[id]`, `/compare`) is simple rule-based keyword and
+  tag weighting (Section 7 of the spec), not an LLM. A separate, optional LLM assistant
+  (`/ask`) was added later; see "Post-MVP pivot" above for what it does and does not do.
+- `/api/insights` is a real route backed by the real database (originally static JSON,
+  migrated; see "MVP transformation" above), documented as the seam a browser extension
+  could call later instead of this website's own pages.
+- No payments, no pricing page, no accounts. Business model is presented as hypotheses only
+  on `/about`.
+- No product images are rendered; see "Images" under "MVP transformation" above for the
+  full reasoning and the real data model waiting for a real photo.
+- Color tokens: `--color-primary` is used for borders, text accents, and the focus ring,
+  but solid-fill buttons with white text use the darker `--color-primary-dark` (8.98:1
+  contrast) for WCAG AA. See "Post-MVP pivot" above for the full rebrand from coral to
+  purple. `--color-gold` was darkened from `#a3761a` to `#7a5712` for the same contrast
+  reason (gold text on gold background was 3.46:1, now 5.58:1).
+
+## Em dash check
+
+`AGENTS.md` at the repo root contains em dashes. It is generated and re-written
+automatically by `next dev` itself (see `node_modules/next/dist/server/lib/generate-agent-files.js`),
+not content we authored, and it regenerates on every `next dev` run regardless of edits.
+The "no em dashes" rule governs our own copy, code, and docs; this one Next.js-owned file
+is an acknowledged exception. Every file we wrote passes the em dash check.
+
+## Accessibility pass
+
+Ran an automated `axe-core` scan (`e2e/accessibility.spec.ts`, via `@axe-core/playwright`)
+against all 8 pages at both 375px and 1280px, tagged `wcag2a`, `wcag2aa`, `wcag21aa`. Zero
+serious or critical violations. This caught one real bug: `role="group"` on a `<ul>` in
+`PriorityChips` and `CompareView` stripped the list's implicit `role="list"`, orphaning
+its `<li>` children from screen reader list semantics. Fixed by dropping the redundant
+role and keeping `aria-label` directly on the `<ul>`.
+
+We did not run the Lighthouse CLI itself (no Chrome DevTools automation set up in this
+environment); the axe-core scan is the accessibility verification we have for this build
+and is a reasonable proxy for the spec's "Lighthouse accessibility 95 or higher" bar, but
+it is not the same tool. Re-run an actual Lighthouse pass before relying on that number.
+
+## Reddit collector hardening pass
+
+A follow-up brief asked for the collection system to be hardened against several specific
+risks. Findings and changes, one per risk:
+
+- **Rating fabrication**: checked `lib/ingestion/adapters/reddit.ts` and `lib/ratings.ts`;
+  the adapter never set a `rating` field (Reddit upvote scores were never mapped to a
+  star rating), and `computeAggregateRating` already excludes any review with no rating
+  from the average. No fix needed; confirmed by a test (`reddit.test.ts`) asserting
+  `row.rating` is `undefined` on every imported row.
+- **Source rules**: added a `SourceRule` Prisma model (storage/display/AI-processing
+  allowed, retention/refresh/deletion notes) per provider, seeded in `prisma/seed.ts`.
+  This is enforced, not decorative: `lib/ingestion/engine.ts` refuses to persist a review
+  if `storageAllowed` is false for that provider (throws `SourceNotPermittedError`;
+  tested against the `amazon` row, which is seeded `storageAllowed: false`), and
+  `lib/assistant/context.ts`'s `allowedForAiProcessing`/`disallowedReviewIds` exclude any
+  provider with `aiProcessingAllowed: false` from the assistant's grounding context,
+  citation validity, the product-page AI summary, and the compare recommendation. Reddit
+  is seeded `aiProcessingAllowed: true` with an honest caveat in `retentionNote`: this was
+  confirmed against personal/research-use terms, not independently confirmed for
+  commercial use. `displayAllowed` is captured and seeded but not yet enforced at the
+  display layer (see "Honest limitations" in the delivery report; out of scope for this
+  pass, which was told not to touch the visual design).
+- **Image handling**: the adapter never downloaded or re-hosted an image; it now also
+  captures a post's direct image URL (when the link post target is literally an image
+  file) as a reference-only `media` entry classified `"customer"`, since Reddit is a
+  forum, never an "official" manufacturer/retailer source. Nothing is rendered from this
+  yet (`review.media` has no UI consumer anywhere in the app, before or after this pass).
+- **SSRF**: added `lib/security/ssrf.ts`, a reusable guard beyond the existing hostname
+  allowlist in `extractRedditPostId`. It resolves the submitted hostname and rejects any
+  address in a private, loopback, link-local, or cloud-metadata range (covers DNS
+  rebinding, not just a lookalike domain string), and rejects a bare IP literal used as
+  the host outright. Wired into `redditAdapter.fetchRaw` before any Reddit call. Unit
+  tested with a mocked `dns/promises` so the test suite never makes a real DNS query.
+- **Job limits**: added a 10 second timeout (`AbortSignal.timeout`) on every Reddit fetch
+  call (token and comments), kept the existing 200-comment cap, and added a concurrency
+  guard in `runIngestion`: a second run for the same `(provider, sourceRef)` while one is
+  still `status: "running"` is rejected with `ConcurrentImportError` rather than racing.
+  This does not fully close the race window between two near-simultaneous submissions
+  (the guard checks right before creating its own run row, not inside a transaction across
+  both the fetch and the write), which is an acceptable gap for a single-operator admin
+  tool backed by SQLite's single-writer semantics, not a public-facing endpoint.
+- **Uncertain-match UI**: `/admin` already listed recent ingestion runs (status, counts,
+  `sourceRef`, errors) and unresolved issues before this pass; that satisfied the
+  "visible job history" ask without changes. Strengthened the Reddit form's copy to say
+  explicitly that the product slug is a manual match with no identifier-based confidence
+  check, rather than implying an automated match happened.
+- **Tests**: added `lib/security/ssrf.test.ts` (7 cases) and
+  `lib/ingestion/adapters/reddit.test.ts` (7 cases: successful import with no fabricated
+  rating, SSRF rejection before any network call, a reddit.com lookalike host, a failed
+  Reddit API request producing zero reviews, an empty post as a clean zero-item success,
+  duplicate import as a safe no-op, and the storage-rule refusal). All mock `fetch` and
+  `dns/promises`; none make a real network call. The ingestion tests create one throwaway
+  product (`test-reddit-collector-<timestamp>`) in the real dev database and delete it
+  (and its reviews) in `afterAll`, following this project's existing integration-test
+  convention of running against the real seeded database rather than a separate test DB.
+
+## Open items
+
+- Real review data source and its licensing are undecided; see the ingestion section
+  above for what each candidate source (Amazon, Google, Reddit) actually requires.
+- Website-only vs. website-plus-extension launch order is the founder's call, made later.
+- Monetization model is untested; nothing built for payments.
+- Production database (hosted Postgres), a real auth provider, real product photography,
+  and rate limiting on the AI endpoints are all needed before this could honestly be
+  called production-ready; none of the four can be completed without the project owner
+  provisioning an account or credentials this agent does not have.
+
+## Catalog expansion, playful redesign, and star mascot
+
+A follow-up brief asked for a broad marketplace category system (electronics, home and
+kitchen, beauty, clothing, sports, gaming, tools/automotive/pet), a vibrant redesign with a
+specific new palette, and a star mascot with CSS/SVG animation plus a small number of
+original animated loading/empty-state assets. This explicitly supersedes the earlier
+"restrained visual identity, avoid decorative AI elements" instruction from the MVP brief;
+the brand direction is now playful and mascot-led by the project owner's own later request.
+
+- **Categories are now genuinely data, not code**: `CategoryId` in `lib/types.ts` changed
+  from a two-value literal union to `string`. Every place that used to hardcode
+  `Record<CategoryId, CategoryConfig>` with the two original categories
+  (`app/compare/page.tsx`, `app/find/page.tsx`, `components/CompareView.tsx`,
+  `lib/catalogStats.ts`, `app/api/products/route.ts`) now builds that map from
+  `getAllCategoryConfigs()` instead. `lib/matching/categories.ts` gained
+  `isKnownCategory()` for validation (replacing a hardcoded `VALID_CATEGORIES` array) and
+  now imports 7 new category JSON files alongside the original two. The matching engine in
+  `lib/matching/index.ts` was already category-agnostic (it reads `getCategoryConfig` at
+  runtime) and needed no changes beyond adding `specs` to its `Product` mapping.
+- **7 new category configs** added under `data/categories/`: `electronics.json`,
+  `home-kitchen.json`, `beauty-personal-care.json`, `clothing-accessories.json`,
+  `sports-fitness-outdoor.json`, `gaming-toys-hobbies.json`, `tools-automotive-pet.json`.
+  Each defines 4 to 5 priorities with its own attribute vocabulary and synonyms, following
+  the exact shape the original two categories already used. Flat, not nested: subcategories
+  (e.g. "phones" under electronics) were explicitly scoped out given the time available;
+  each of the 7 groups the brief listed became one category, not a hierarchy. This is an
+  honest simplification, not a bug: the matching UI, compare, and the AI assistant all work
+  identically regardless of how many categories exist, so adding real subcategories later is
+  a data change (more JSON files), not an architecture change.
+- **Specs field**: added `Product.specsJson` (nullable JSON) to the Prisma schema, a
+  `specs: Record<string,string> | null` field on the `Product` TypeScript type, and a
+  "Specifications" section on the product page that renders only when present. Seeded for
+  exactly two new sample products (Pulsebook Air 14, Rallowe cordless drill kit) to prove
+  the feature works end to end, not for every product. Category-specific spec *filters* on
+  `/find` (filtering results by a spec value, not just priorities) were explicitly not
+  built; this is display-only. Honest gap, not an oversight: filtering by arbitrary spec
+  fields across heterogeneous categories is a meaningfully larger feature than display, and
+  the brief's "shopping experience" interactions (search, browse, open, save, compare, ask)
+  did not depend on it.
+- **Sample data for the new categories**: 2 fictional products per new category (14 total,
+  all in `data/products.json`/`data/reviews.json`, migrated by the existing
+  `prisma/seed.ts` path, all fictional brand names, all labeled "Illustrative sample data"
+  by the same sitewide banner and Trust page language that already covered headphones and
+  running shoes). 3 reviews per product, written so one priority attribute lands as a clear
+  good fit and a second lands as a mixed/conflict case (matching the demonstration value the
+  original two categories' seed data already had). This is a deliberate, bounded amount of
+  sample data to prove the new category architecture actually works end to end, not an
+  attempt to make the catalog look larger than it is; every one of the 27 products in the
+  database today is either this kind of labeled fictional fixture or would be a real,
+  separately-attributed import (none exist yet; see the ingestion sections above).
+- **Empty category state**: `/find` previously used `categoryProducts.length === 0` to mean
+  both "still loading" and "genuinely has no products," which would have silently misled an
+  operator who added a category with no seed data. Fixed with a `productsLoaded` flag: once
+  the fetch resolves, an empty category now shows a real `EmptyState` with a "Request a
+  product" link to `/feedback`, instead of leaving the priority picker enabled with no way
+  to proceed. (In this build every category has at least 2 seeded products, so this path is
+  reachable only by an operator adding a category config with no data yet, which is exactly
+  the scenario it exists for.)
+- **`/find` and `/compare` now read an initial `?category=` query param** (`/find` was
+  rewritten as a `Suspense`-wrapped client component reading `useSearchParams`, the same
+  pattern `/ask` already used), so the new homepage category tiles and the new Nav category
+  menu can link directly into a specific category instead of always landing on the default.
+- **Visual system**: `app/globals.css` repalette: background moved from a cool
+  lavender-white to a warm off-white (`--color-bg: #fdf7ef`), plus three new supporting
+  accent tokens (`--color-coral`, `--color-sunshine`, `--color-mint`, each with a `-bg`
+  tint) used for category badges, rotated by category index so the page reads as colorful
+  without any single accent dominating. Purple stays the primary brand color (the choice
+  made in the earlier purple-pivot brief, not re-litigated here). Cards got a larger radius
+  and a slightly stronger shadow. A generic category illustration
+  (`components/illustrations/GenericProductIllustration.tsx`) was added for the 7 new
+  categories, since only headphones and running shoes have bespoke SVG art; it is a plain
+  labeled placeholder shape in a color chosen deterministically from the category id, not a
+  fabricated product photo.
+- **Star mascot** (`components/mascot/`): `StarMascotIcon.tsx` is one original inline SVG
+  (no external image). `HeroMascot` plays a brief jump with squash-and-stretch next to the
+  homepage headline on a 6 second loop that is still for 88% of each cycle, so it reads as
+  "occasional," not continuous motion. `AssistantMascot` waves with a sparkle only while
+  `/ask` is actually waiting on a response (`active` prop tied to the existing loading
+  state), otherwise sits still. `SaveCelebration` is mounted once in the root layout and
+  listens for a `rateit:product-saved` window event, dispatched from `SaveButton` only on
+  the unsaved-to-saved transition (not on unsave), showing a small corner toast with a
+  celebratory bounce for 1.4 seconds. All four animations are defined in `globals.css` and
+  disabled under `prefers-reduced-motion: reduce`, consistent with the existing
+  `.animate-float` pattern. Verified functionally, not just visually: a headless script
+  clicked a product's save button and confirmed the "Saved!" toast actually appeared.
+- **Original animated empty/loading asset**: `EmptyBoxIllustration.tsx`, a bobbing box with
+  a pulsing sparkle (reusing the existing `.animate-float` and a new `.animate-sparkle`
+  keyframe), used by the enhanced `EmptyState` component for genuinely empty states (empty
+  category, no compare selection, no search matches). This plus the star mascot are the two
+  "original animated assets" called for in place of sourced GIFs; no external GIF or image
+  file was added anywhere, since this agent cannot verify real licensing for anything
+  scraped from the internet.
+- **Verification**: `lint`, `typecheck`, `test` (27/27, unchanged from the prior pass since
+  this one touched no backend ingestion code), `build` (48 routes, up from 27, all new
+  category pages prerender or render on demand correctly), and the full `test:e2e` suite
+  (44/44, zero regressions) all pass. The homepage hero copy changed
+  ("...next favorite...", from "...next purchase...") per this brief's explicit new
+  headline, so `e2e/core-flow.spec.ts`'s assertion was updated to match; `e2e/screenshot.spec.ts`
+  and `e2e/accessibility.spec.ts` were both extended to also cover a new category's `/find`
+  page and a new category's product page, and both still pass (axe: no serious or critical
+  violations at 375px or 1280px). A stale `next dev` process on port 3000 from an earlier
+  pass in this session was killed and a fresh server confirmed, by direct request, to be
+  serving the new homepage copy, the new category tiles, and the specs section on the new
+  laptop product page, following the same discipline as the two prior passes after the
+  original "doesn't include any changes" incident this session.
+
+## Streaming dataset importer (Node/TypeScript, not Python)
+
+A follow-up brief asked for a terminal-driven streaming importer for four named external
+datasets (Amazon US Customer Reviews, Yelp Open Dataset, Google Local Reviews, IMDb
+reviews), explicitly without downloading full archives or materializing a dataset in
+memory, and explicitly never inventing a Hugging Face dataset id or bypassing a source's
+actual terms. Two decisions were made before implementation and are recorded here:
+
+1. **Implemented in Node/TypeScript**, not Python's `datasets` library, per CLAUDE.md's
+   "keep dependencies lean" rule. Uses Hugging Face's public datasets-server REST API
+   (`https://datasets-server.huggingface.co/rows`), which returns a bounded JSON page at a
+   given offset without ever downloading or materializing the whole dataset. This only
+   works for datasets with a Parquet export; see per-source findings below for which ones
+   qualify.
+2. **The realistic expectation, confirmed by research, is that 3 of 4 sources stay
+   disabled.** This is treated as a correct outcome, not a shortfall: the alternative would
+   be silently substituting an unverified mirror or inventing a dataset id, both explicitly
+   forbidden by the brief.
+
+Research performed 2026-11-07, with live verification against the real hosts (this
+environment does have outbound network access, confirmed by a direct `curl` to
+`datasets-server.huggingface.co`, which returned real data for `stanfordnlp/imdb` and a
+real 404 for a split of `McAuley-Lab/Amazon-Reviews-2023`):
+
+- **Amazon** (`McAuley-Lab/Amazon-Reviews-2023`, the real, current McAuley Lab dataset):
+  exists on Hugging Face with that exact id, but requires a custom Python loading script
+  (`trust_remote_code=True`) and has no Parquet export. Confirmed live: `/splits` on
+  datasets-server returns "doesn't support this dataset because it runs arbitrary Python
+  code"; `/rows` returns 404. This project's importer only reads Parquet-backed datasets,
+  never a remote loading script (per the brief's own ban on executing untrusted remote
+  dataset code), so this source is structurally unstreamable regardless of license. License
+  is also informal: the maintainers state in a Hugging Face discussion they are "not in a
+  position to assign a license" and that the data is "made available primarily for research
+  purposes." The Kaggle URL named in the original brief
+  (`cynthiarempel/amazon-us-customer-reviews-dataset`) is a different, older (2015) dataset,
+  not this one; not substituted. **Disabled.**
+- **Yelp Open Dataset**: the real dataset is distributed only from
+  `business.yelp.com/data/resources` under Yelp's own Dataset User Agreement, reported by a
+  secondary legal source (Mayer Brown, Nov 2024) as prohibiting commercial use. No official
+  Yelp account exists on Hugging Face; every result searching "yelp" is a third-party
+  upload, either an unrelated derivative classification dataset (`yelp_review_full`,
+  `yelp_polarity`) or a re-upload carrying a self-applied license tag (`apache-2.0`, `mit`)
+  the uploader has no apparent authority to grant. Per the brief's own rule, a mirror does
+  not create new redistribution rights, and this project does not treat a self-relicensed
+  mirror as authoritative. **Disabled**: no rights-clear source found.
+- **Google Local Reviews**: the original is hosted on McAuley Lab's own UCSD page, not an
+  official Hugging Face account. The only Hugging Face hit, `TGB-Seq/GoogleLocal`, is a
+  third-party repackaging into temporal-graph-benchmark `.npy` arrays with no license tag
+  and no Parquet/datasets-server support (`is-valid` reports `viewer:false`). **Disabled**:
+  not the original dataset in a verifiable or streamable form.
+- **IMDb** (`stanfordnlp/imdb`, a Parquet mirror of Maas et al.'s 2011 ACL Stanford Large
+  Movie Review Dataset): real, reachable, and live-tested successfully. License is
+  genuinely unclear (Hugging Face tags it `"other"`; Stanford's own page states no terms
+  beyond asking for a citation), so treated as research/evaluation-use only, matching the
+  brief's own instruction to use IMDb "for permitted evaluation... not to inflate product
+  review counts." **Streamable, and this is the one source actually exercised end to end.**
+
+Implementation (`lib/datasets/`):
+
+- `huggingface.ts`: the datasets-server client. `streamRows()` is an async generator that
+  fetches one bounded page at a time (default 100 rows) and defensively truncates to the
+  caller's requested page length even if a server returned more, so memory and row count
+  stay bounded regardless of server behavior. A unit test (`huggingface.test.ts`) caught
+  this exact gap: a mock server that ignored the `length` parameter made the generator
+  over-yield until the truncation was added. Retries on 429/5xx with backoff.
+- `sources.ts`: the registry above, with every `hfDatasetId` a real, verified id (or
+  explicitly `null` when none was found) and the full research note per source.
+- `engine.ts`: `runDatasetImport()` streams rows, batch-upserts into the new
+  `DatasetImportRecord` table keyed on a stable `source:dataset:config:split:rowIndex`
+  external id (so a duplicate run is a safe no-op), tracks progress through the existing
+  `IngestionRun`/`IngestionIssue` models (reused, not duplicated, so dataset imports show up
+  in `/admin` next to review imports under `adapter: "dataset:<source>"`), and persists a
+  `DatasetImportCheckpoint` (unique per source+dataset+config+split) after every batch. HF's
+  `/rows` endpoint is pure offset pagination, so `--resume` genuinely continues from the
+  last offset without re-reading anything, not an approximation; verified live (see below).
+  Refuses storage (not dry-run) when a `SourceRule.storageAllowed` is false, and refuses any
+  `--limit` over 5000 without `--confirm-large-import`, both before any network call.
+- Movie sentiment labels are preserved as the literal string `"neg"`/`"pos"` on
+  `DatasetImportRecord.sentimentLabel`; there is no code path anywhere that converts a label
+  into a numeric rating. `DatasetImportRecord` has no relation to `Product`/`Review` at all
+  for IMDb rows: this data is kept structurally separate from the product catalog, not just
+  policy-separate, matching the brief's "separate movie experience" framing. A full movie
+  browsing UI was out of scope for this pass and was not built; the import/staging pipeline
+  and CLI are the deliverable.
+- `SourceRule` rows added for all four sources (`amazon_dataset`, `yelp`, `google_local`:
+  all gates false; `imdb_dataset`: `storageAllowed: true` but `displayAllowed: false` and
+  `aiProcessingAllowed: false`, i.e. the pipeline may store it for the demonstrated use case
+  but nothing in the app may show it to a shopper or feed it to the AI assistant).
+- CLI (`scripts/dataset-cli.ts`, `npm run dataset --`): `inspect --source <id>` (shows
+  research findings plus, for a streamable source, a live reachability check),
+  `import --source <id> [--limit] [--batch-size] [--dry-run] [--resume]
+  [--confirm-large-import]`, `status --source <id>`. SIGINT during an import finishes the
+  current batch, saves the checkpoint, and exits cleanly rather than killing mid-write.
+  `/admin` gained a "Streaming dataset sources" panel listing all four with the same
+  Streamable/Disabled status and research note shown by `inspect`.
+
+**Live verification actually performed** (not simulated, against the real
+`datasets-server.huggingface.co` host, source: `stanfordnlp/imdb`, config `plain_text`,
+split `test`):
+
+- `dataset inspect --source imdb_dataset`: confirmed real dataset id, live reachability.
+- `dataset import --source imdb_dataset --limit 20 --dry-run`: validated 20 rows, wrote
+  nothing (verified: 0 `DatasetImportRecord` rows before and after).
+- `dataset import --source imdb_dataset --limit 20 --batch-size 5`: real import, 20
+  imported, 0 duplicate, progress logged after every batch of 5.
+- Same command run again: 0 imported, 20 duplicate — re-import is a genuine safe no-op.
+- `dataset import --source imdb_dataset --limit 15 --resume`: continued from offset 20
+  (the real saved checkpoint), imported 15 new rows (offsets 20-34), 0 duplicates; total
+  stored rows after both runs: 35, confirming resume did not re-fetch or re-count anything.
+- A real SIGINT test (background process, `--limit 300 --batch-size 10`, killed mid-run)
+  hit an actual Hugging Face rate limit (HTTP 429) after ~180 rows rather than cleanly
+  demonstrating the interrupt path, because the retries (3 attempts) were exhausted first.
+  The checkpoint still correctly persisted at offset 180 (every row processed before the
+  failure), so a subsequent `--resume` would continue correctly; this was a genuine,
+  unplanned real-world finding, not a bug in the interrupt logic specifically. The
+  interrupt-then-resume path itself (stop after current batch, save checkpoint, resume with
+  zero re-reads) is verified deterministically in `lib/datasets/engine.test.ts` with a
+  mocked network layer, since racing a real SIGINT against live, rate-limited network
+  timing is not a reliable thing to assert on in an automated suite.
+- Automated tests (`lib/datasets/engine.test.ts`, `lib/datasets/huggingface.test.ts`, 12
+  cases, all mocked, no real network calls in the test suite itself): duplicate-import
+  no-op, sentiment label preserved as a label, empty result set, a failed request reported
+  honestly with zero rows written (never substituted fake data), interrupt-then-resume with
+  zero re-reads, disabled sources refuse immediately, and an over-ceiling `--limit` is
+  refused before any network call.
+
+**Scaling up safely**: raise `--limit` gradually and watch `dataset status` between runs;
+Hugging Face's datasets-server does rate-limit (observed firsthand above), so prefer a
+larger `--batch-size` with fewer, larger page requests over many tiny ones for a big run.
+Anything past the 5000-row safety ceiling needs `--confirm-large-import` explicitly. No
+embeddings or LLM summaries are ever auto-generated for bulk-imported rows; this project's
+existing per-product AI summary cache is the only AI path touching stored data, and only
+for rows whose `SourceRule.aiProcessingAllowed` is true (none of these four sources qualify
+today).
+
+## Kaggle Amazon reviews cloud worker (`workers/kaggle-amazon-import/`)
+
+A follow-up brief asked specifically for `kagglehub.dataset_download("cynthiarempel/
+amazon-us-customer-reviews-dataset")`, run only in a cloud worker, explicitly never on the
+operator's own machine ("Do not download or cache dataset files on my computer"). Two
+hard constraints applied to the coding session that built this, since this session's own
+execution environment is in fact the operator's real machine: (1) never call kagglehub or
+any real Kaggle endpoint for real in this session, test everything with mocks/fixtures
+instead; (2) never provision any real cloud resource, account, secret, or spend — ship
+code and exact instructions a human runs themselves. Both were honored throughout.
+
+**Architecture**: a narrow Python worker, `workers/kaggle-amazon-import/`, is the only
+place in this project allowed to import `kagglehub`. It stays completely outside the
+Next.js app's dependency tree (own `requirements.txt`, own `Dockerfile`), downloads one
+file at a time via `kagglehub.dataset_download(handle, path=<file>)` (confirmed via
+`kagglehub`'s own docs/PyPI pages, 2026-11-07, to support single-file download, not just
+whole-dataset download), streams it row-by-row (`csv.DictReader` over a lazy file handle,
+transparent gzip support, never a full list or DataFrame), and POSTs normalized batches to
+a new Node route, `/api/admin/import/amazon-kaggle` (`lib/datasets/kaggleAmazon.ts`), which
+does the actual database write. The worker never touches RateIt's database directly, and
+the Node side never downloads anything — a clean split matching the brief's own "cloud
+worker -> dataset -> incremental parsing -> RateIt's database -> product pages" flow.
+
+**License research (live, 2026-11-07, see citations below)**: web search could not locate
+the named Kaggle listing's own page, so its stated license field is unconfirmed here.
+More decisively, the official dataset this kind of review mirror is typically drawn from —
+Amazon's own "Amazon Customer Reviews Dataset", distributed via the `amazon-reviews-pds`
+S3 bucket under AWS Open Data — has a Hugging Face copy (`amazon_us_reviews`) whose own
+discussion page states it is "defunct and no longer accessible due to the decision of data
+providers." That is the original rightsholder's own account of withdrawing access. A
+Kaggle re-upload does not grant redistribution rights a withdrawn original no longer
+carries. This is a stronger signal than the already-disabled `yelp`/`google_local`
+sources (merely "no rights-clear source found") and than `imdb_dataset` (a still-live
+source with only an unclear license) — here the apparent original source was pulled.
+Accordingly `amazon_kaggle`'s `SourceRule` sets `storageAllowed: false` too, not just
+`displayAllowed`/`aiProcessingAllowed: false`: even staging storage is withheld pending a
+rights-clear source. Only `--dry-run` (validates, writes nothing) is permitted; a real
+import attempt gets a clear, immediate 403 from `/api/admin/import/amazon-kaggle`.
+Verified live: a `curl` POST with `dryRun: true` returns `imported: 1` with 0 rows
+actually in `DatasetImportRecord` afterward; the same payload with `dryRun: false` returns
+HTTP 403 with the reason above.
+
+**Schema honesty**: since the dataset's own page could not be located, this project also
+could not confirm its real column names. `worker.py`'s `DEFAULT_COLUMN_MAP` is a labeled
+guess at a commonly seen Amazon-review export shape (the well-known Datafiniti "Consumer
+Reviews of Amazon Products" column set that several similarly-named Kaggle uploads
+repackage), explicitly flagged as unverified in both the code and a runtime warning; a
+`worker.py inspect` subcommand downloads just the header row for real so an operator can
+build an accurate `--column-map` before trusting any real run.
+
+**Size-before-download check**: `check_file_size()` uses the official `kaggle` Python
+package's `KaggleApi().dataset_list_files(handle)` (metadata only, confirmed to not
+require a download) to get the selected file's real byte size before calling kagglehub,
+and refuses anything over a configurable ceiling (default 2 GiB) or over 90% of the
+worker's free disk. This directly implements the brief's own warning that "a small --limit
+does not necessarily mean a small download" — `kagglehub.dataset_download` fetches the
+whole named file regardless of how many rows are later imported from it.
+
+**Resume, honestly**: `--resume` asks RateIt's own status endpoint
+(`GET /api/admin/import/amazon-kaggle?file=...`) for the next unimported row index for
+that file, rather than keeping any local checkpoint file — correct for a stateless,
+ephemeral cloud job whose local disk will not exist on the next run. This avoids
+re-*importing* rows RateIt already has (also re-checked server-side via `externalId`
+dedup, a second safety net), but does **not** avoid re-*downloading* the Kaggle file
+itself unless the chosen cloud platform mounts a persistent volume at `KAGGLEHUB_CACHE` —
+documented plainly as a limitation rather than claimed away. Every run deletes its
+download cache directory in a `finally` block, success or failure, specifically so nothing
+lingers on a shared or reused cloud instance.
+
+**Deployment target chosen**: GitHub Actions (`.github/workflows/kaggle-amazon-import.yml`,
+`workflow_dispatch`-triggered), since it needs no new cloud account and a GitHub-hosted
+runner is unambiguously not the operator's own machine. Fly.io Machines and Google Cloud
+Run Jobs are documented as same-shape alternatives in the worker's own README, not built.
+This workflow file has never been run.
+
+**Testing**: `workers/kaggle-amazon-import/test_worker.py`, 17 pytest cases, all passing on
+first real run in this session. `kagglehub` and the official `kaggle` package are never
+installed or imported for real; both are injected into `sys.modules` as fakes before any
+function that lazily imports them runs (avoiding any need for real credentials or network
+access even to run the test suite), and `requests` calls are monkeypatched. Covers: file
+size rejection/acceptance, missing-file handling, single-file path resolution, plain and
+gzip CSV streaming, column mapping (including bad-rating tolerance and image-URL
+splitting), resume-offset parsing, batch POST success/failure, and — the two most
+load-bearing cases — that the worker's temp cache directory is deleted both on a
+successful run and when a batch POST raises partway through. Node side:
+`lib/datasets/kaggleAmazon.test.ts`, 12 new integration cases against the real seeded
+database (storage gate on/off, dry-run never persists, real dedup, blank-text skip, safety
+ceiling, concurrent-import rejection, resume-offset arithmetic) — unit suite total 51/51,
+up from 39. `npm run build` (49 routes, up from 48) and the full Playwright suite (54/54,
+no regression) both pass against a freshly restarted dev server.
+
+**What this session did not do, by design**: call `kagglehub.dataset_download` for real at
+any point; create, configure, or spend on any real cloud account; run the GitHub Actions
+workflow; or download/parse any byte of the real Kaggle dataset. Everything above was
+verified with fixtures, mocks, and this project's own dry-run path, consistent with the
+brief's own fallback: "If cloud access is missing, finish all repository changes and
+provide the exact setup steps. Do not provision paid resources without approval."
+
+Citations checked live, 2026-11-07: Hugging Face's `amazon_us_reviews` dataset card and its
+`defunct-datasets/amazon_us_reviews` discussion thread (reports the dataset "defunct and no
+longer accessible due to the decision of data providers"); the AWS Open Data registry entry
+for `amazon-reviews-pds` (documentation and license file location, content not directly
+retrieved); `kagglehub`'s PyPI release pages and docs mirror (confirms `path=`/`output_dir=`
+single-file download support and `KAGGLEHUB_CACHE`/`KAGGLE_USERNAME`/`KAGGLE_KEY` env vars).
+Web search could not locate `kaggle.com/datasets/cynthiarempel/amazon-us-customer-reviews-
+dataset` itself; its license field remains unconfirmed by this project.
+
+## "The live website has too few reviews": diagnosis and the missing publish step
+
+A follow-up brief reported the live website showing too few products and reviews, and
+asked this project to trace the full path and fix whatever was actually broken, not just
+re-describe the importer. The honest finding, checked directly rather than assumed:
+
+**There is no production deployment.** No `.vercel` link exists, the `vercel` CLI in this
+environment is logged out, and README.md/DECISIONS.md already documented this app as "not
+deployed yet." The only running instance is the local `next dev` server on this machine,
+reading the local `dev.db` SQLite file directly. "The live website" is that dev server.
+
+**The database is not hiding anything.** Queried directly: 28 products (27 published, 1
+draft), 163 reviews, 0 rows in `DatasetImportRecord` (confirming no Kaggle or other dataset
+import has ever actually run, consistent with every source being storage-blocked). Loaded
+`/find` and a product page in a real browser and read the rendered text: every review the
+database has for that product rendered on the page, with accurate counts
+("11 of 11 reviews rated"). The catalog is genuinely just this small: this project's
+fictional sample data was built for a class-project wedge (headphones, 8 products; running
+shoes, 6; seven other categories at 2 each), not to look like a populated marketplace.
+
+**One real display bug found and fixed anyway, independent of the data question**:
+`app/products/[id]/page.tsx` rendered each "more reviews, by source" group with
+`group.reviews.slice(0, 4)` and no way to see the rest, while the heading right next to it
+printed the true total in parentheses, e.g. "FROM MARKETPLACES (9)" with only 4 shown and
+no control to see review 5 through 9. Invisible today because no current product has more
+than 4 reviews in one source-type group, but it is exactly the kind of "hidden by the
+application, not missing from the database" bug the brief asked to rule out, and it would
+hide real data silently the moment any product crossed that count. Fixed with a real
+`components/ReviewGroupList.tsx` ("Load N more" over data already fetched server-side for
+matching purposes, so no new query is needed) and verified live: seeded a throwaway
+product with 9 reviews in one group in `dev.db`, confirmed the browser showed only 4 with
+an honest "Load 4 more (5 left)" control, clicked it, confirmed 8 of 9 rendered with
+"Load 1 more (1 left)", then deleted the throwaway rows. `reviewsForProduct` itself
+deliberately still fetches a product's full review set in one query (matching/insight
+computation needs the complete set to label good-fit/trade-off correctly); the fix is in
+what the page *renders* from that set, not in what it fetches.
+
+**`/products/[id]` was already dynamically rendered, not statically cached.** Checked the
+build output directly (`ƒ /products/[id]`, both before and after this session's changes):
+despite `generateStaticParams`, the route reads `searchParams` (the `?p=` priority query
+string), which forces Next.js to render it on demand per request rather than at build time.
+So there was no static-cache staleness bug to fix for product pages specifically. A
+`revalidatePath`/`revalidateTag` call after publication is still added below, both because
+the brief asked for cache invalidation explicitly and as a defensive measure against a
+future hosting layer that caches dynamic responses or a future change to this rendering
+strategy, not because a staleness bug was found.
+
+**The actual missing piece, confirmed by reading the code, not assumed**: every dataset
+source's own code and comments already said this plainly (`kaggleAmazon.ts`: "a later,
+separate, explicit promotion step would be needed to turn a matched row into a real
+Review... not yet exercised"). Rows reach `DatasetImportRecord` and stop; nothing ever
+read that table back out into `Product`/`Review`. Built `lib/datasets/publish.ts`
+(`publishEligibleRecords`, `getSourceCoverage`) to close that gap:
+
+- Re-checks the same `SourceRule.storageAllowed && displayAllowed` gate the staging step
+  already enforces. Never sets either flag itself; a source that is blocked stays blocked.
+- Only auto-publishes a staged row whose product match confidence is at least 0.65
+  (stricter than the 0.5 "worth reporting at all" bar `kaggleAmazon.ts` uses for staging);
+  everything else is left staged and counted as "needs review" rather than guessed into
+  place, consistent with this project's "flag uncertain matches" rule.
+- Idempotent by construction: a row already linked to a Review (`publishedReviewId` set, a
+  new nullable column added via Prisma migration `20261109025241_dataset_import_publish_
+  tracking`) is never reconsidered; a row that would duplicate an existing Review (by
+  `(sourceProvider, externalReviewId)`, or by the same contentHash scheme `prisma/seed.ts`
+  already uses) is linked to that Review instead of creating a second one. Safe to re-run
+  after a partial failure or a re-staged batch.
+- Returns `pathsToRevalidate` rather than calling `revalidatePath` itself:
+  `revalidatePath` requires an active Next.js request-scoped store and throws
+  ("Invariant: static generation store missing") when called from a plain script or a
+  Vitest test, which is exactly how this bug first surfaced while writing
+  `lib/datasets/publish.test.ts`. The new route, `app/api/admin/import/publish/route.ts`
+  (admin-token gated like every other `/api/admin/*` route, same as
+  `amazon-kaggle/route.ts`), is the one place with that real request context and is the
+  only caller that invokes `revalidatePath` for real.
+- Same 5,000-row safety ceiling convention as the rest of this project's dataset tooling,
+  checked against the requested batch size up front. An earlier draft of this function
+  checked the ceiling against the already-capped query result instead, which could never
+  actually trigger; caught while writing the test for it (`refuses a requested limit over
+  the safety ceiling`) and fixed before this shipped.
+
+`/admin` now shows, queried directly from the database rather than estimated: a "Review
+provenance" breakdown by `sourceProvider`, and a "Dataset publication coverage" section
+with staged/published/needs-review counts per dataset source. Today every real-world source
+remains blocked (see above), so every number there is expected to read `manual_import` /
+zero published / all staged-as-needs-review; the dashboard says so explicitly rather than
+leaving that unexplained.
+
+**Alternative product-review source, re-checked live**: the brief asked, if Kaggle stays
+blocked, to find an eligible replacement, explicitly ruling out substituting movie-sentiment
+or local-business data for product reviews (this project already keeps IMDb, Yelp, and
+Google Local structurally out of the Product/Review tables for exactly that reason; see
+above). Re-ran the McAuley-Lab/Amazon-Reviews-2023 license check live: the dataset's own
+Hugging Face "Dataset License?" discussion thread still has the maintainers stating they
+are "not in a position to assign a license" and that the data is available "primarily for
+research purposes," same finding as this project's earlier research. A broader search
+surfaced third-party "CC0"-tagged Amazon review mirrors on Kaggle/Hugging Face, but a
+re-uploader license tag does not grant rights to Amazon's underlying content they do not
+own, which is the same reasoning this project already applied to reject the Kaggle mirror
+itself and the Yelp/Google Local re-uploads; treating one as authoritative here would be
+inconsistent with that standard. **No new eligible product-review source was found.** The
+publish engine above is built and tested against this project's own test fixtures (dummy
+`SourceRule` providers created and deleted inside `publish.test.ts`, never a real source),
+specifically so it is demonstrably correct and ready the moment a human clears a real
+source, without requiring or faking one today.
+
+**What this session did not do, by design**: did not flip `storageAllowed` or
+`displayAllowed` for `amazon_kaggle` or any other source; did not run a real import against
+live external data (none is eligible); did not provision, deploy to, or spend on any real
+hosting/database account; did not claim local verification as a live production result.
+Testing: `lib/datasets/publish.test.ts`, 13 new cases (gating, confidence threshold,
+idempotency, content-hash dedup, safety ceiling, coverage accuracy) — unit suite total
+64/64, up from 51. `npm run lint`, `npm run typecheck`, and `npm run build` (50 routes, up
+from 49) all pass.

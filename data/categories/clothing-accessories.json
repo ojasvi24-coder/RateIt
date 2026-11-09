@@ -1,0 +1,48 @@
+{
+  "category": "clothing_accessories",
+  "label": "Clothing & accessories",
+  "priorities": [
+    {
+      "key": "fit",
+      "label": "Fit",
+      "attribute": "fit",
+      "contextBoost": ["between_sizes"],
+      "synonyms": ["fit", "true to size", "runs small", "runs large", "snug", "loose"]
+    },
+    {
+      "key": "comfort",
+      "label": "Comfort",
+      "attribute": "comfort",
+      "contextBoost": ["all_day_wear"],
+      "synonyms": ["comfort", "comfortable", "itchy", "soft", "chafe"]
+    },
+    {
+      "key": "material_quality",
+      "label": "Material quality",
+      "attribute": "material_quality",
+      "contextBoost": ["frequent_washer"],
+      "synonyms": ["material", "fabric", "quality", "stitching", "pilled", "thin"]
+    },
+    {
+      "key": "price",
+      "label": "Price",
+      "attribute": "price",
+      "contextBoost": ["budget_conscious"],
+      "synonyms": ["price", "cost", "value", "expensive", "cheap", "worth it"]
+    },
+    {
+      "key": "durability",
+      "label": "Durability",
+      "attribute": "durability",
+      "contextBoost": ["frequent_washer"],
+      "synonyms": ["durability", "wore out", "ripped", "held up", "faded"]
+    }
+  ],
+  "contextTagLabels": {
+    "between_sizes": "Between sizes",
+    "all_day_wear": "Wears all day",
+    "frequent_washer": "Washes frequently",
+    "budget_conscious": "Budget conscious",
+    "gift_buyer": "Gift buyer"
+  }
+}

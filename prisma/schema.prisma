@@ -1,0 +1,253 @@
+// RateIt data model.
+// Category values match lib/types.ts CategoryId ("headphones" | "running_shoes").
+// Provider values match lib/ingestion/types.ts ReviewProviderId.
+// Kept as plain strings (not Prisma enums) so they line up with the TypeScript string
+// unions already used across the app, and so adding a category or provider is a data
+// change, not a schema migration plus an enum migration.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  category    String
+  name        String
+  brand       String
+  summary     String
+  priceText   String?
+  /// JSON object of category-specific specs, e.g. {"Battery life":"30 hours"}. Null if none stated.
+  specsJson   String?
+  /// "draft" (newly ingested, not yet reviewed) or "published" (visible in search/results)
+  status      String   @default("draft")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  identifiers ProductIdentifier[]
+  images      ProductImage[]
+  reviews     Review[]
+  aiSummary   ProductAiSummary?
+
+  @@index([category, status])
+}
+
+model ProductIdentifier {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// gtin | upc | ean | mpn | model
+  type      String
+  value     String
+
+  @@unique([type, value])
+  @@index([productId])
+}
+
+model ProductImage {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url         String
+  /// official | customer | placeholder
+  kind        String
+  attribution String?
+  sourceUrl   String?
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([productId])
+}
+
+model Review {
+  id                      String    @id @default(cuid())
+  productId               String
+  product                 Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// manual_import | amazon | google | reddit
+  sourceProvider          String
+  /// marketplace | forum | video | creator
+  sourceType              String    @default("marketplace")
+  sourceName              String
+  sourceUrl               String?
+  externalReviewId        String?
+  externalProductId       String?
+  rating                  Float?
+  /// the max of the original rating scale, e.g. 5 or 10. Null if unrated.
+  ratingScale             Float?
+  text                    String
+  /// none_stated | sponsored | incentivized | affiliate
+  disclosure              String    @default("none_stated")
+  /// JSON string array, e.g. ["frequent_flyer","wears_glasses"]
+  reviewerContextTagsJson String    @default("[]")
+  publishedAt             DateTime?
+  ingestedAt              DateTime  @default(now())
+  /// sha256 of (productId + sourceProvider + normalized text), prevents re-importing
+  /// the same review content twice even when the source has no stable external id.
+  contentHash             String    @unique
+
+  attributeMentions ReviewAttributeMention[]
+  media             ReviewMedia[]
+
+  @@unique([sourceProvider, externalReviewId])
+  @@index([productId])
+  @@index([sourceProvider])
+}
+
+model ReviewAttributeMention {
+  id        String @id @default(cuid())
+  reviewId  String
+  review    Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  attribute String
+  /// positive | negative | mixed
+  polarity  String
+  note      String
+
+  @@index([reviewId])
+  @@index([attribute])
+}
+
+model ReviewMedia {
+  id       String  @id @default(cuid())
+  reviewId String
+  review   Review  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  url      String
+  kind     String  @default("customer_photo")
+  verified Boolean @default(false)
+
+  @@index([reviewId])
+}
+
+model IngestionRun {
+  id             String    @id @default(cuid())
+  /// manual_import | amazon | google | reddit
+  adapter        String
+  /// success | partial | failed | not_configured
+  status         String
+  /// what the operator submitted to start this run, e.g. a Reddit post URL. Null for
+  /// manual_import, which has no single identifier to show.
+  sourceRef      String?
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+  itemsFound     Int       @default(0)
+  itemsImported  Int       @default(0)
+  itemsDuplicate Int       @default(0)
+  itemsUnmatched Int       @default(0)
+  errorMessage   String?
+
+  issues IngestionIssue[]
+
+  @@index([adapter])
+}
+
+model IngestionIssue {
+  id             String       @id @default(cuid())
+  ingestionRunId String
+  run            IngestionRun @relation(fields: [ingestionRunId], references: [id], onDelete: Cascade)
+  /// uncertain_match | duplicate | validation_error | new_product_created
+  type           String
+  message        String
+  /// JSON text of the raw import row that triggered this issue
+  rawPayload     String
+  productId      String?
+  resolved       Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  @@index([ingestionRunId])
+  @@index([resolved])
+}
+
+model ProductAiSummary {
+  id                String   @id @default(cuid())
+  productId         String   @unique
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  model             String
+  /// JSON: { pros, cons, recurringComplaints, bestFitUseCases, supportingReviewIds, notEnoughData }
+  payload           String
+  /// review count the summary was generated from; regenerate when this is stale
+  reviewCountAtGen  Int
+  generatedAt       DateTime @default(now())
+}
+
+/// Per-source permission and lifecycle rules, consulted by the ingestion engine (storage
+/// gate) and the AI grounding context builder (processing gate), not just documentation.
+/// Seeded by prisma/seed.ts with the actual values this project could confirm; see
+/// DECISIONS.md for the sourcing and the honest uncertainty around Reddit's commercial
+/// terms specifically.
+model SourceRule {
+  id                  String   @id @default(cuid())
+  /// manual_import | amazon | google | reddit
+  provider            String   @unique
+  storageAllowed      Boolean  @default(true)
+  displayAllowed      Boolean  @default(true)
+  aiProcessingAllowed Boolean  @default(true)
+  retentionNote       String
+  refreshNote         String
+  deletionNote        String
+  updatedAt           DateTime @updatedAt
+}
+
+/// Checkpoint/cursor state for a resumable streaming dataset import (see lib/datasets).
+/// Keyed by the exact (source, datasetId, config, split) the import is streaming, so two
+/// different splits of the same dataset resume independently. lastOffset is the next
+/// datasets-server `offset` to request: HF's /rows endpoint is pure offset pagination, so
+/// resuming from here genuinely skips already-processed rows rather than re-reading them.
+model DatasetImportCheckpoint {
+  id         String   @id @default(cuid())
+  source     String
+  datasetId  String
+  config     String
+  split      String
+  lastOffset Int      @default(0)
+  updatedAt  DateTime @updatedAt
+
+  @@unique([source, datasetId, config, split])
+}
+
+/// A single streamed-and-persisted row from an external dataset (lib/datasets), distinct
+/// from Review: this project's Review model is for individual product reviews ingested
+/// through lib/ingestion's SourceAdapter path (manual_import, reddit). Dataset rows may or
+/// may not be product reviews at all (IMDb rows are movie sentiment labels, not product
+/// reviews) and are never shown on a product page or sent to the AI assistant unless a
+/// SourceRule row for this `source` explicitly allows it; see DECISIONS.md.
+model DatasetImportRecord {
+  id             String   @id @default(cuid())
+  /// amazon_dataset | yelp | google_local | imdb_dataset
+  source         String
+  datasetId      String
+  config         String
+  split          String
+  rowIndex       Int
+  /// Stable id this row can be deduped on: `${source}:${datasetId}:${config}:${split}:${rowIndex}`
+  externalId     String   @unique
+  /// Original row payload, verbatim, as JSON text.
+  payloadJson    String
+  /// Preserved as a label, e.g. "neg"/"pos" for IMDb. Never a derived numeric star rating:
+  /// this project's honesty rule forbids inventing a rating a source did not provide.
+  sentimentLabel String?
+  /// Set only when a product-matching step links this row to a RateIt product. Null means
+  /// "not a product review" or "not matched".
+  productSlug      String?
+  matchConfidence  Float?
+  /// Set once lib/datasets/publish.ts has promoted this row into a live Review (holds that
+  /// Review's id). Null means still staged only, regardless of match status: either not yet
+  /// considered, below the auto-publish confidence bar, or its source is not display-allowed.
+  publishedReviewId String?
+  publishedAt        DateTime?
+  importedAt       DateTime @default(now())
+
+  @@index([source, datasetId, config, split])
+  @@index([source, publishedReviewId])
+}
+
+model FeedbackSubmission {
+  id                 String   @id @default(cuid())
+  whatYouBought      String
+  whereYouResearched String
+  whatWasConfusing   String
+  submittedAt        DateTime @default(now())
+}

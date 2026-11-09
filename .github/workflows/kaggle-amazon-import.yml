@@ -1,0 +1,62 @@
+# Manual-trigger-only cloud job for workers/kaggle-amazon-import/. This file is CODE
+# written by this project's coding assistant; it has never been run. A human must:
+#   1. Add repository secrets: KAGGLE_USERNAME, KAGGLE_KEY, RATEIT_URL, RATEIT_ADMIN_ACCESS_TOKEN
+#   2. Go to this repo's Actions tab, select "Kaggle Amazon import", click "Run workflow"
+# GitHub-hosted runners are a real cloud machine, not the operator's own computer, which is
+# the hard requirement this worker was built to satisfy. See workers/kaggle-amazon-import/README.md.
+name: Kaggle Amazon import
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "inspect or import"
+        required: true
+        default: "import"
+      file:
+        description: "Exact file name within the Kaggle dataset"
+        required: true
+      limit:
+        description: "Max rows to import (import only)"
+        required: false
+        default: "1000"
+      batch_size:
+        description: "Rows per POST to RateIt (import only)"
+        required: false
+        default: "100"
+      dry_run:
+        description: "true = validate only, write nothing"
+        required: false
+        default: "true"
+      resume:
+        description: "true = resume from RateIt's last-stored row for this file"
+        required: false
+        default: "false"
+
+jobs:
+  run-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        working-directory: workers/kaggle-amazon-import
+        run: pip install -r requirements.txt
+      - name: Run worker
+        working-directory: workers/kaggle-amazon-import
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          RATEIT_URL: ${{ secrets.RATEIT_URL }}
+          RATEIT_ADMIN_ACCESS_TOKEN: ${{ secrets.RATEIT_ADMIN_ACCESS_TOKEN }}
+        run: |
+          if [ "${{ github.event.inputs.command }}" = "inspect" ]; then
+            python worker.py inspect --file "${{ github.event.inputs.file }}"
+          else
+            ARGS="--file ${{ github.event.inputs.file }} --limit ${{ github.event.inputs.limit }} --batch-size ${{ github.event.inputs.batch_size }}"
+            if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+            if [ "${{ github.event.inputs.resume }}" = "true" ]; then ARGS="$ARGS --resume"; fi
+            python worker.py import $ARGS
+          fi

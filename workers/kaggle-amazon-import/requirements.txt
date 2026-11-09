@@ -1,0 +1,14 @@
+# kagglehub: the only supported way to download via the brief's required
+# `kagglehub.dataset_download(...)` call. Supports path= for a single-file download,
+# confirmed via kagglehub's docs/PyPI pages as of 2026-11-07 (see ../../DECISIONS.md).
+kagglehub>=1.0.3
+
+# kaggle: NOT used for downloading (kagglehub owns that). Used only for
+# dataset_list_files(), which returns file names + sizes before any download, so this
+# worker can estimate bytes and refuse an oversized pull. This is the official Kaggle API
+# client, a separate package from kagglehub.
+kaggle>=1.6.17
+
+# requests: posting normalized batches to RateIt's admin API, and polling its status
+# endpoint for a server-side resume offset.
+requests>=2.32.0

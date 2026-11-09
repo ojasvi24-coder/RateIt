@@ -1,0 +1,66 @@
+{
+  "category": "headphones",
+  "label": "Headphones",
+  "priorities": [
+    {
+      "key": "comfort",
+      "label": "Comfort",
+      "attribute": "comfort",
+      "contextBoost": ["long_wear_hours", "wears_glasses"],
+      "synonyms": ["comfortable", "comfort", "fit", "clamping", "earcup", "pressure", "ache", "sore"]
+    },
+    {
+      "key": "noise_cancelling",
+      "label": "Noise cancelling",
+      "attribute": "noise_cancelling",
+      "contextBoost": ["frequent_flyer", "commuter"],
+      "synonyms": ["noise cancelling", "anc", "noise canceling", "ambient", "quiet", "isolation"]
+    },
+    {
+      "key": "battery",
+      "label": "Battery",
+      "attribute": "battery",
+      "contextBoost": ["frequent_flyer", "long_wear_hours"],
+      "synonyms": ["battery", "charge", "charging", "runtime", "hours of playback"]
+    },
+    {
+      "key": "sound",
+      "label": "Sound",
+      "attribute": "sound",
+      "contextBoost": ["audiophile"],
+      "synonyms": ["sound", "bass", "treble", "audio quality", "mix", "clarity"]
+    },
+    {
+      "key": "price",
+      "label": "Price",
+      "attribute": "price",
+      "contextBoost": ["budget_conscious"],
+      "synonyms": ["price", "cost", "value", "expensive", "cheap", "worth it"]
+    },
+    {
+      "key": "durability",
+      "label": "Durability",
+      "attribute": "durability",
+      "contextBoost": ["gym", "commuter"],
+      "synonyms": ["durability", "broke", "build quality", "hinge", "sturdy", "fell apart"]
+    },
+    {
+      "key": "travel",
+      "label": "Travel",
+      "attribute": "comfort",
+      "contextBoost": ["frequent_flyer", "long_wear_hours"],
+      "synonyms": ["flight", "flying", "airport", "travel", "plane", "layover"]
+    }
+  ],
+  "contextTagLabels": {
+    "frequent_flyer": "Frequent flyer",
+    "commuter": "Commuter",
+    "gym": "Gym goer",
+    "wears_glasses": "Wears glasses",
+    "long_wear_hours": "Wears for 12+ hours",
+    "audiophile": "Audiophile",
+    "budget_conscious": "Budget conscious",
+    "remote_worker": "Remote worker",
+    "gamer": "Gamer"
+  }
+}

@@ -1,0 +1,2480 @@
+[
+  {
+    "id": "nimbus-anc-r1",
+    "productId": "nimbus-anc",
+    "text": "Wore these on a 14 hour flight to Singapore. Noise cancelling blocked most of the engine hum and the battery still had charge left when we landed.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/nimbus-anc/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_flyer", "long_wear_hours"],
+    "attributeMentions": [
+      { "attribute": "battery", "polarity": "positive", "note": "still had charge after a 14 hour flight" },
+      { "attribute": "noise_cancelling", "polarity": "positive", "note": "blocked most of the engine hum" },
+      { "attribute": "comfort", "polarity": "positive", "note": "wore them the whole flight without issue" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "nimbus-anc-r2",
+    "productId": "nimbus-anc",
+    "text": "I wear glasses and the earcups press the arms into my head after about two hours. Had to take them off on a work call.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/nimbus-anc/r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wears_glasses", "remote_worker"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "negative", "note": "earcups press glasses arms after about two hours" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "nimbus-anc-r3",
+    "productId": "nimbus-anc",
+    "text": "These are my daily pair for 10 plus hour shifts. Comfortable the whole time and the battery lasts two full shifts before I charge again.",
+    "rating": 5,
+    "sourceType": "video",
+    "sourceName": "Unboxed Weekly",
+    "url": "https://example.com/unboxedweekly/videos/nimbus-anc-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["long_wear_hours", "gym"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "comfortable through 10 plus hour shifts" },
+      { "attribute": "battery", "polarity": "positive", "note": "lasts two full shifts before recharging" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "nimbus-anc-r4",
+    "productId": "nimbus-anc",
+    "text": "Noise cancelling is strong enough to drown out my train commute. Bass is a bit heavy for my taste but it works for podcasts.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "ShopNova",
+    "url": "https://example.com/shopnova/reviews/nimbus-anc/r4",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "noise_cancelling", "polarity": "positive", "note": "drowns out train commute noise" },
+      { "attribute": "sound", "polarity": "mixed", "note": "bass heavy, fine for podcasts" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "nimbus-anc-r5",
+    "productId": "nimbus-anc",
+    "text": "The low end overwhelms the mids on anything with a busy mix. Not what I reach for when I am critically listening.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/nimbus-anc/r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["audiophile"],
+    "attributeMentions": [
+      { "attribute": "sound", "polarity": "negative", "note": "bass overwhelms mids on busy mixes" }
+    ],
+    "dateText": "6 months ago"
+  },
+  {
+    "id": "nimbus-anc-r6",
+    "productId": "nimbus-anc",
+    "text": "Flew three layovers back to back and the battery never died on me, close to 30 hours of use between charges. ANC held up on every plane.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "DailyCarryReviews",
+    "url": "https://example.com/dailycarryreviews/posts/nimbus-anc-r6",
+    "disclosure": "affiliate",
+    "reviewerContextTags": ["frequent_flyer"],
+    "attributeMentions": [
+      { "attribute": "battery", "polarity": "positive", "note": "close to 30 hours across three layovers" },
+      { "attribute": "noise_cancelling", "polarity": "positive", "note": "held up on every flight" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "nimbus-anc-r7",
+    "productId": "nimbus-anc",
+    "text": "Pricier than I planned to spend, but between the battery life and the ANC I do not regret it.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/nimbus-anc/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "mixed", "note": "pricier than planned, felt worth it" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "nimbus-anc-r8",
+    "productId": "nimbus-anc",
+    "text": "The hinge on the left earcup cracked after about three months of tossing them in my gym bag. Everything else was fine up to that point.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/nimbus-anc/r8",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["gym"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "negative", "note": "hinge cracked after three months in a gym bag" }
+    ],
+    "dateText": "7 months ago"
+  },
+  {
+    "id": "nimbus-anc-r9",
+    "productId": "nimbus-anc",
+    "text": "I live in these for back to back video calls. Comfortable all day and the mic side noise cancelling means I do not get asked to repeat myself.",
+    "rating": 5,
+    "sourceType": "video",
+    "sourceName": "Unboxed Weekly",
+    "url": "https://example.com/unboxedweekly/videos/nimbus-anc-r9",
+    "disclosure": "sponsored",
+    "reviewerContextTags": ["remote_worker", "long_wear_hours"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "comfortable through back to back calls" },
+      { "attribute": "noise_cancelling", "polarity": "positive", "note": "callers stop asking me to repeat myself" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "nimbus-anc-r10",
+    "productId": "nimbus-anc",
+    "text": "Returned these. Too tight over my glasses for anything past an hour, which ruled out using them for long flights like I wanted.",
+    "rating": 2,
+    "sourceType": "marketplace",
+    "sourceName": "ShopNova",
+    "url": "https://example.com/shopnova/reviews/nimbus-anc/r10",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wears_glasses", "frequent_flyer"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "negative", "note": "too tight over glasses past one hour" }
+    ],
+    "dateText": "3 months ago"
+  },
+
+  {
+    "id": "fieldtone-pro-r1",
+    "productId": "fieldtone-pro",
+    "text": "The separation between instruments is the best I have heard at this price. Mixing reference tracks on these is a pleasure.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/fieldtone-pro/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["audiophile"],
+    "attributeMentions": [
+      { "attribute": "sound", "polarity": "positive", "note": "best instrument separation at this price" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "fieldtone-pro-r2",
+    "productId": "fieldtone-pro",
+    "text": "Use these for long work from home days on video calls and for music in between. The detail in the sound is noticeably better than my old pair.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "ShopNova",
+    "url": "https://example.com/shopnova/reviews/fieldtone-pro/r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["remote_worker"],
+    "attributeMentions": [
+      { "attribute": "sound", "polarity": "positive", "note": "noticeably more detail than previous pair" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "fieldtone-pro-r3",
+    "productId": "fieldtone-pro",
+    "text": "Footsteps and gunfire positioning is sharp, which matters more to me than ANC since I play at night with everyone asleep anyway.",
+    "rating": 4,
+    "sourceType": "video",
+    "sourceName": "Unboxed Weekly",
+    "url": "https://example.com/unboxedweekly/videos/fieldtone-pro-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["gamer"],
+    "attributeMentions": [
+      { "attribute": "sound", "polarity": "positive", "note": "sharp positional detail for gaming" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "fieldtone-pro-r4",
+    "productId": "fieldtone-pro",
+    "text": "Barely takes the edge off plane engine noise. I still had to turn up a podcast to hear it over the cabin.",
+    "rating": 3,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/fieldtone-pro/r4",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_flyer"],
+    "attributeMentions": [
+      { "attribute": "noise_cancelling", "polarity": "negative", "note": "barely reduces plane engine noise" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "fieldtone-pro-r5",
+    "productId": "fieldtone-pro",
+    "text": "My bus commute is loud and these do not cancel much of it. I end up at a higher volume than I would like.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/fieldtone-pro/r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "noise_cancelling", "polarity": "negative", "note": "does not cancel much bus noise" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "fieldtone-pro-r6",
+    "productId": "fieldtone-pro",
+    "text": "Flew with these expecting more from the ANC marketing. It took the edge off but a lot of engine rumble still got through.",
+    "rating": 3,
+    "sourceType": "creator",
+    "sourceName": "DailyCarryReviews",
+    "url": "https://example.com/dailycarryreviews/posts/fieldtone-pro-r6",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_flyer"],
+    "attributeMentions": [
+      { "attribute": "noise_cancelling", "polarity": "negative", "note": "engine rumble still got through on a flight" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "fieldtone-pro-r7",
+    "productId": "fieldtone-pro",
+    "text": "Twelve hour studio days and no hot spots on my head. The clamping force loosened in a good way after a week of wear.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/fieldtone-pro/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["long_wear_hours"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "no hot spots across twelve hour days" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "fieldtone-pro-r8",
+    "productId": "fieldtone-pro",
+    "text": "Glasses friendly, which is rare for me. The earpads are soft enough that I forget I have them on.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "ShopNova",
+    "url": "https://example.com/shopnova/reviews/fieldtone-pro/r8",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wears_glasses"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "soft earpads, glasses friendly" }
+    ],
+    "dateText": "6 months ago"
+  },
+  {
+    "id": "fieldtone-pro-r9",
+    "productId": "fieldtone-pro",
+    "text": "Battery only gets me through about 18 hours before a charge, less than the box claims. Fine for home use, annoying when I forget to charge before a trip.",
+    "rating": 3,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/fieldtone-pro/r9",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "battery", "polarity": "negative", "note": "about 18 hours per charge, under the claimed figure" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "fieldtone-pro-r10",
+    "productId": "fieldtone-pro",
+    "text": "For the sound quality you get, the price feels fair. I compared it to pairs costing a hundred more.",
+    "rating": 4,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/fieldtone-pro/r10",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["audiophile", "budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "positive", "note": "fair price compared to pricier alternatives" }
+    ],
+    "dateText": "2 months ago"
+  },
+
+  {
+    "id": "hushline-x2-r1",
+    "productId": "hushline-x2",
+    "text": "Best ANC I have used. On a transatlantic flight it reduced the engine drone to almost nothing.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "DailyCarryReviews",
+    "url": "https://example.com/dailycarryreviews/posts/hushline-x2-r1",
+    "disclosure": "affiliate",
+    "reviewerContextTags": ["frequent_flyer"],
+    "attributeMentions": [
+      { "attribute": "noise_cancelling", "polarity": "positive", "note": "reduced transatlantic engine drone to almost nothing" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "hushline-x2-r2",
+    "productId": "hushline-x2",
+    "text": "My open plan office is loud and these cut it down enough that I stopped reaching for earplugs underneath.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/hushline-x2/r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["remote_worker"],
+    "attributeMentions": [
+      { "attribute": "noise_cancelling", "polarity": "positive", "note": "cut office noise enough to drop earplugs" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "hushline-x2-r3",
+    "productId": "hushline-x2",
+    "text": "Commute on a loud subway line and this is the first pair that actually makes it bearable without blasting volume.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/hushline-x2/r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "noise_cancelling", "polarity": "positive", "note": "makes a loud subway line bearable" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "hushline-x2-r4",
+    "productId": "hushline-x2",
+    "text": "Clamping force is strong out of the box. After four hours my temples are sore, even though the ANC is excellent.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/hushline-x2/r4",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["long_wear_hours"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "negative", "note": "sore temples after four hours from clamping force" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "hushline-x2-r5",
+    "productId": "hushline-x2",
+    "text": "Glasses and this headband do not get along. The pressure point behind my ears showed up within the first hour of a flight.",
+    "rating": 2,
+    "sourceType": "marketplace",
+    "sourceName": "ShopNova",
+    "url": "https://example.com/shopnova/reviews/hushline-x2/r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wears_glasses", "frequent_flyer"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "negative", "note": "pressure point behind ears within an hour" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "hushline-x2-r6",
+    "productId": "hushline-x2",
+    "text": "Wore these all day at a conference, standing and walking between sessions, and never felt the need to take them off.",
+    "rating": 5,
+    "sourceType": "video",
+    "sourceName": "Unboxed Weekly",
+    "url": "https://example.com/unboxedweekly/videos/hushline-x2-r6",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["long_wear_hours"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "never needed to remove them across a full conference day" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "hushline-x2-r7",
+    "productId": "hushline-x2",
+    "text": "This is the most I have spent on headphones and I almost returned them until I saw the ANC numbers hold up on real flights, not just marketing.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/hushline-x2/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious", "frequent_flyer"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "negative", "note": "most spent on headphones, almost returned over the cost" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "hushline-x2-r8",
+    "productId": "hushline-x2",
+    "text": "The sound is tuned for calm listening, not for bass heavy tracks. Great for podcasts and acoustic sets.",
+    "rating": 4,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/hushline-x2/r8",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["audiophile"],
+    "attributeMentions": [
+      { "attribute": "sound", "polarity": "mixed", "note": "tuned for calm listening, not bass heavy tracks" }
+    ],
+    "dateText": "6 months ago"
+  },
+  {
+    "id": "hushline-x2-r9",
+    "productId": "hushline-x2",
+    "text": "Battery claim felt accurate on my trip, roughly 24 hours with ANC on the whole time.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "DailyCarryReviews",
+    "url": "https://example.com/dailycarryreviews/posts/hushline-x2-r9",
+    "disclosure": "affiliate",
+    "reviewerContextTags": ["frequent_flyer"],
+    "attributeMentions": [
+      { "attribute": "battery", "polarity": "positive", "note": "roughly 24 hours with ANC on throughout a trip" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "hushline-x2-r10",
+    "productId": "hushline-x2",
+    "text": "Hinge feels solid so far after six months of tossing it in a backpack daily, no creaks yet.",
+    "rating": 4,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/hushline-x2/r10",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "no creaks after six months of daily backpack use" }
+    ],
+    "dateText": "2 months ago"
+  },
+
+  {
+    "id": "driftwood-lite-r1",
+    "productId": "driftwood-lite",
+    "text": "For the price this is a steal. I was not expecting much and was pleasantly surprised by the sound.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/driftwood-lite/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "positive", "note": "steal at this price point" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "driftwood-lite-r2",
+    "productId": "driftwood-lite",
+    "text": "Battery drains fast, I am recharging every night after one commute day of use with ANC on.",
+    "rating": 2,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/driftwood-lite/r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "battery", "polarity": "negative", "note": "recharging nightly after one day of ANC use" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "driftwood-lite-r3",
+    "productId": "driftwood-lite",
+    "text": "Did not survive a long flight on one charge, died with about two hours left before landing.",
+    "rating": 2,
+    "sourceType": "marketplace",
+    "sourceName": "ShopNova",
+    "url": "https://example.com/shopnova/reviews/driftwood-lite/r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_flyer"],
+    "attributeMentions": [
+      { "attribute": "battery", "polarity": "negative", "note": "died with two hours left on a long flight" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "driftwood-lite-r4",
+    "productId": "driftwood-lite",
+    "text": "ANC is more of a suggestion than real noise cancelling. Good for a quiet room, not for a flight.",
+    "rating": 3,
+    "sourceType": "video",
+    "sourceName": "Unboxed Weekly",
+    "url": "https://example.com/unboxedweekly/videos/driftwood-lite-r4",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_flyer"],
+    "attributeMentions": [
+      { "attribute": "noise_cancelling", "polarity": "negative", "note": "weak ANC, fine for a quiet room only" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "driftwood-lite-r5",
+    "productId": "driftwood-lite",
+    "text": "Light on my head for a budget pair, I can wear these for hours grading papers without discomfort.",
+    "rating": 4,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/driftwood-lite/r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["remote_worker", "long_wear_hours"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "light enough for hours of wear" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "driftwood-lite-r6",
+    "productId": "driftwood-lite",
+    "text": "Sound is thin on bass but fine for talk podcasts, which is most of what I listen to on my commute.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/driftwood-lite/r6",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter", "budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "sound", "polarity": "mixed", "note": "thin bass, fine for talk podcasts" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "driftwood-lite-r7",
+    "productId": "driftwood-lite",
+    "text": "Plastic headband creaks already after a few weeks. Not sure it will survive a year of daily use.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/driftwood-lite/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "negative", "note": "headband creaking after a few weeks" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "driftwood-lite-r8",
+    "productId": "driftwood-lite",
+    "text": "Compared three budget pairs and this held up best for daily gym use so far, no issues after a couple months.",
+    "rating": 4,
+    "sourceType": "creator",
+    "sourceName": "DailyCarryReviews",
+    "url": "https://example.com/dailycarryreviews/posts/driftwood-lite-r8",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["gym", "budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "held up for a couple months of daily gym use" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "driftwood-lite-r9",
+    "productId": "driftwood-lite",
+    "text": "My glasses do not catch on the earcups the way they did on a pricier pair I returned.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "ShopNova",
+    "url": "https://example.com/shopnova/reviews/driftwood-lite/r9",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wears_glasses"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "earcups do not catch on glasses" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "driftwood-lite-r10",
+    "productId": "driftwood-lite",
+    "text": "Got this as a cheaper backup pair and honestly reach for it more than my expensive ones for gym sessions.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/driftwood-lite/r10",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["gym", "budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "positive", "note": "reaches for this cheaper pair over expensive ones" }
+    ],
+    "dateText": "3 months ago"
+  },
+
+  {
+    "id": "aerocase-studio-r1",
+    "productId": "aerocase-studio",
+    "text": "The softest earcups I have tried. I fell asleep wearing these on a long drive as a passenger and did not wake up sore.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/aerocase-studio/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["long_wear_hours"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "softest earcups tried, no soreness after falling asleep in them" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "aerocase-studio-r2",
+    "productId": "aerocase-studio",
+    "text": "First pair in years that does not hurt my ears from pressing my glasses into my head.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/aerocase-studio/r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wears_glasses"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "does not press glasses painfully" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "aerocase-studio-r3",
+    "productId": "aerocase-studio",
+    "text": "Marathon writing sessions, eight hours plus, and I forget they are on. That alone sold me.",
+    "rating": 5,
+    "sourceType": "video",
+    "sourceName": "Unboxed Weekly",
+    "url": "https://example.com/unboxedweekly/videos/aerocase-studio-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["remote_worker", "long_wear_hours"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "forgettable comfort across eight hour sessions" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "aerocase-studio-r4",
+    "productId": "aerocase-studio",
+    "text": "Got about 20 hours before needing a charge, average for this category in my experience with three other pairs.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/aerocase-studio/r4",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "battery", "polarity": "mixed", "note": "about 20 hours per charge, average for the category" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "aerocase-studio-r5",
+    "productId": "aerocase-studio",
+    "text": "ANC is fine for an office but a long flight still had noticeable engine noise coming through.",
+    "rating": 3,
+    "sourceType": "marketplace",
+    "sourceName": "ShopNova",
+    "url": "https://example.com/shopnova/reviews/aerocase-studio/r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_flyer"],
+    "attributeMentions": [
+      { "attribute": "noise_cancelling", "polarity": "negative", "note": "noticeable engine noise on a long flight" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "aerocase-studio-r6",
+    "productId": "aerocase-studio",
+    "text": "Quiets an open office well enough, though I still hear someone talking loudly nearby.",
+    "rating": 4,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/aerocase-studio/r6",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["remote_worker"],
+    "attributeMentions": [
+      { "attribute": "noise_cancelling", "polarity": "mixed", "note": "handles office noise but not loud nearby talking" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "aerocase-studio-r7",
+    "productId": "aerocase-studio",
+    "text": "Balanced sound, nothing stands out as bad or amazing. Good all around pair for mixed listening.",
+    "rating": 4,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/aerocase-studio/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["audiophile"],
+    "attributeMentions": [
+      { "attribute": "sound", "polarity": "mixed", "note": "balanced but unremarkable sound" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "aerocase-studio-r8",
+    "productId": "aerocase-studio",
+    "text": "Felt fairly priced for what you get in comfort, though not the cheapest option in this category.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/aerocase-studio/r8",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "mixed", "note": "fairly priced, not the cheapest option" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "aerocase-studio-r9",
+    "productId": "aerocase-studio",
+    "text": "Six months of daily wear and the earpads show some wear but nothing structural has failed.",
+    "rating": 4,
+    "sourceType": "creator",
+    "sourceName": "DailyCarryReviews",
+    "url": "https://example.com/dailycarryreviews/posts/aerocase-studio-r9",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["remote_worker"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "no structural failures after six months daily" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "aerocase-studio-r10",
+    "productId": "aerocase-studio",
+    "text": "Took these on a work trip mostly for the comfort, the ANC was a secondary reason and performed fine in the airport, less so on the plane itself.",
+    "rating": 4,
+    "sourceType": "video",
+    "sourceName": "Unboxed Weekly",
+    "url": "https://example.com/unboxedweekly/videos/aerocase-studio-r10",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_flyer", "long_wear_hours"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "comfortable through a travel day" }
+    ],
+    "dateText": "2 months ago"
+  },
+
+  {
+    "id": "commuter-40-r1",
+    "productId": "commuter-40",
+    "text": "Survived being dropped on concrete twice and a spill in my bag. Still works like new a year later.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/commuter-40/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "survived drops and a bag spill over a year" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "commuter-40-r2",
+    "productId": "commuter-40",
+    "text": "Folding hinge is sturdy, I toss this in my backpack loose every day without a case and it has held up fine.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/commuter-40/r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "sturdy hinge after daily caseless backpack use" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "commuter-40-r3",
+    "productId": "commuter-40",
+    "text": "Gym bag abuse for months, sweat and all, no issues with the build so far.",
+    "rating": 4,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/commuter-40/r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["gym"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "no build issues after months of gym bag and sweat exposure" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "commuter-40-r4",
+    "productId": "commuter-40",
+    "text": "Sound is fine for talk radio on the bus, nothing I would recommend for someone who cares about music quality.",
+    "rating": 3,
+    "sourceType": "marketplace",
+    "sourceName": "ShopNova",
+    "url": "https://example.com/shopnova/reviews/commuter-40/r4",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "sound", "polarity": "negative", "note": "fine for talk radio, not for music quality" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "commuter-40-r5",
+    "productId": "commuter-40",
+    "text": "Mids sound a little boxed in compared to pricier pairs I have owned, but it is not distracting.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/commuter-40/r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["audiophile"],
+    "attributeMentions": [
+      { "attribute": "sound", "polarity": "negative", "note": "mids sound a little boxed in" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "commuter-40-r6",
+    "productId": "commuter-40",
+    "text": "ANC cuts the bus engine drone noticeably, though a crying toddler still got through a few rows away.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/commuter-40/r6",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "noise_cancelling", "polarity": "mixed", "note": "cuts engine drone, not higher pitched sudden noise" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "commuter-40-r7",
+    "productId": "commuter-40",
+    "text": "Reasonably priced for how tough they feel. I do not baby these the way I did my last pair.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/commuter-40/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious", "commuter"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "positive", "note": "feels tough for a reasonable price" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "commuter-40-r8",
+    "productId": "commuter-40",
+    "text": "Comfortable enough for my 40 minute commute each way, I would not want to wear them much longer than that.",
+    "rating": 3,
+    "sourceType": "marketplace",
+    "sourceName": "ShopNova",
+    "url": "https://example.com/shopnova/reviews/commuter-40/r8",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "mixed", "note": "fine for 40 minutes, not for much longer" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "commuter-40-r9",
+    "productId": "commuter-40",
+    "text": "Battery lasts my whole work week on a single charge if I only wear them for the commute.",
+    "rating": 4,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/commuter-40/r9",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "battery", "polarity": "positive", "note": "lasts a full commuting work week on one charge" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "commuter-40-r10",
+    "productId": "commuter-40",
+    "text": "Dropped it off a bike rack onto pavement and the only damage was a small scuff. Kept working fine.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "DailyCarryReviews",
+    "url": "https://example.com/dailycarryreviews/posts/commuter-40-r10",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter", "gym"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "only a scuff from a pavement drop, kept working" }
+    ],
+    "dateText": "1 month ago"
+  },
+
+  {
+    "id": "soundwell-flex-r1",
+    "productId": "soundwell-flex",
+    "text": "The adjustable headband actually clears my glasses arms instead of pressing on them like every other pair I have tried.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/soundwell-flex/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wears_glasses"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "headband clears glasses arms unlike other pairs" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "soundwell-flex-r2",
+    "productId": "soundwell-flex",
+    "text": "Finally a pair that does not dig into the top of my glasses frames after the first hour.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/soundwell-flex/r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wears_glasses", "long_wear_hours"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "no digging into glasses frames after an hour" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "soundwell-flex-r3",
+    "productId": "soundwell-flex",
+    "text": "Still comfortable with glasses on during a full day of reading, which is rare for me with over ear pairs.",
+    "rating": 4,
+    "sourceType": "video",
+    "sourceName": "Unboxed Weekly",
+    "url": "https://example.com/unboxedweekly/videos/soundwell-flex-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wears_glasses", "remote_worker"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "comfortable with glasses across a full day" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "soundwell-flex-r4",
+    "productId": "soundwell-flex",
+    "text": "Nothing special about the sound, it covers the basics but will not impress anyone who cares about audio.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/soundwell-flex/r4",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["audiophile"],
+    "attributeMentions": [
+      { "attribute": "sound", "polarity": "negative", "note": "covers the basics, unremarkable to an audiophile" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "soundwell-flex-r5",
+    "productId": "soundwell-flex",
+    "text": "ANC is average, it dulls traffic noise on my walk to the train but does not remove it.",
+    "rating": 3,
+    "sourceType": "marketplace",
+    "sourceName": "ShopNova",
+    "url": "https://example.com/shopnova/reviews/soundwell-flex/r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "noise_cancelling", "polarity": "mixed", "note": "dulls but does not remove traffic noise" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "soundwell-flex-r6",
+    "productId": "soundwell-flex",
+    "text": "Battery life matched the listed spec closely on a week of normal commuting use.",
+    "rating": 4,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/soundwell-flex/r6",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "battery", "polarity": "positive", "note": "matched listed battery spec over a week of commuting" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "soundwell-flex-r7",
+    "productId": "soundwell-flex",
+    "text": "Mid range price for a pair that mostly solved my glasses problem. Worth it for that alone.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "GearMart",
+    "url": "https://example.com/gearmart/reviews/soundwell-flex/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wears_glasses", "budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "positive", "note": "worth the mid range price to solve a glasses fit problem" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "soundwell-flex-r8",
+    "productId": "soundwell-flex",
+    "text": "Hinge is plastic and feels a little less solid than the metal frames on my previous pair, worth knowing going in.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "AudioCircle Forum",
+    "url": "https://example.com/audiocircle/threads/soundwell-flex/r8",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["commuter"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "negative", "note": "plastic hinge feels less solid than a previous metal frame" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "soundwell-flex-r9",
+    "productId": "soundwell-flex",
+    "text": "Wore these on a work trip and the flex headband meant no pressure points even with glasses on for the whole flight.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "DailyCarryReviews",
+    "url": "https://example.com/dailycarryreviews/posts/soundwell-flex-r9",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wears_glasses", "frequent_flyer"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "no pressure points with glasses across a flight" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "soundwell-flex-r10",
+    "productId": "soundwell-flex",
+    "text": "Decent all rounder. Not the best at any one thing but it solved my specific glasses discomfort issue better than two pricier pairs I tried first.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "ShopNova",
+    "url": "https://example.com/shopnova/reviews/soundwell-flex/r10",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wears_glasses"],
+    "attributeMentions": [
+      { "attribute": "comfort", "polarity": "positive", "note": "solved glasses discomfort better than two pricier pairs" }
+    ]
+    ,"dateText": "2 months ago"
+  },
+
+  {
+    "id": "stridefoam-horizon-r1",
+    "productId": "stridefoam-horizon",
+    "text": "Ran my first marathon in these. The cushioning held up through mile 20, when my old shoes usually start to feel flat.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/stridefoam-horizon/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["marathoner", "long_distance"],
+    "attributeMentions": [
+      { "attribute": "cushioning", "polarity": "positive", "note": "held up through mile 20 of a marathon" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "stridefoam-horizon-r2",
+    "productId": "stridefoam-horizon",
+    "text": "Twenty mile training runs feel noticeably easier on my knees since switching to these. Worth the extra weight for the cushioning.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/stridefoam-horizon/r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["long_distance", "road_runner"],
+    "attributeMentions": [
+      { "attribute": "cushioning", "polarity": "positive", "note": "noticeably easier on knees during 20 mile runs" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "stridefoam-horizon-r3",
+    "productId": "stridefoam-horizon",
+    "text": "The stack height is great for distance but the shoe runs wide. My narrow feet slide around inside even with the laces tight.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/stridefoam-horizon/r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["narrow_feet"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "negative", "note": "foot slides around, runs wide for narrow feet" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "stridefoam-horizon-r4",
+    "productId": "stridefoam-horizon",
+    "text": "Finally a shoe with enough room for my wide forefoot without feeling sloppy everywhere else.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/stridefoam-horizon/r4",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wide_feet"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "enough room for a wide forefoot without feeling sloppy" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "stridefoam-horizon-r5",
+    "productId": "stridefoam-horizon",
+    "text": "Trained for my marathon in these for four months straight. The foam compressed a little by the end but never felt dead.",
+    "rating": 4,
+    "sourceType": "video",
+    "sourceName": "Split Times Weekly",
+    "url": "https://example.com/splittimes/videos/stridefoam-horizon-r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["marathoner"],
+    "attributeMentions": [
+      { "attribute": "cushioning", "polarity": "positive", "note": "never felt dead across four months of marathon training" },
+      { "attribute": "durability", "polarity": "mixed", "note": "foam compressed slightly by the end" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "stridefoam-horizon-r6",
+    "productId": "stridefoam-horizon",
+    "text": "My feet run hot in these on summer long runs, the upper does not breathe much.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/stridefoam-horizon/r6",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["hot_climate", "summer_runner"],
+    "attributeMentions": [
+      { "attribute": "breathability", "polarity": "negative", "note": "feet run hot, upper does not breathe much" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "stridefoam-horizon-r7",
+    "productId": "stridefoam-horizon",
+    "text": "Not cheap but for the miles I put in, the cushioning life has been worth the price so far.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/stridefoam-horizon/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["high_mileage"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "mixed", "note": "not cheap, but worth it for the mileage" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "stridefoam-horizon-r8",
+    "productId": "stridefoam-horizon",
+    "text": "Wide feet, long distance runner, and these are the first shoe in years I have not had to size up for.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "MileMarker Reviews",
+    "url": "https://example.com/milemarker/posts/stridefoam-horizon-r8",
+    "disclosure": "affiliate",
+    "reviewerContextTags": ["wide_feet", "long_distance"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "first shoe in years not needing to size up" },
+      { "attribute": "cushioning", "polarity": "positive", "note": "comfortable cushioning for long distance" }
+    ],
+    "dateText": "1 month ago"
+  },
+
+  {
+    "id": "trailgrip-apex-r1",
+    "productId": "trailgrip-apex",
+    "text": "Muddy, rocky switchbacks and these never slipped once. Best grip I have had on a trail shoe.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/trailgrip-apex/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["trail_runner"],
+    "attributeMentions": [
+      { "attribute": "traction", "polarity": "positive", "note": "no slipping on muddy, rocky switchbacks" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "trailgrip-apex-r2",
+    "productId": "trailgrip-apex",
+    "text": "Ran a wet trail race in steady rain and these held their line on every descent.",
+    "rating": 5,
+    "sourceType": "video",
+    "sourceName": "Split Times Weekly",
+    "url": "https://example.com/splittimes/videos/trailgrip-apex-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["rainy_climate", "trail_runner"],
+    "attributeMentions": [
+      { "attribute": "traction", "polarity": "positive", "note": "held its line on wet descents" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "trailgrip-apex-r3",
+    "productId": "trailgrip-apex",
+    "text": "My feet overheat badly in these once the trail gets exposed to direct sun. Not built for hot weather.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/trailgrip-apex/r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["hot_climate"],
+    "attributeMentions": [
+      { "attribute": "breathability", "polarity": "negative", "note": "feet overheat in direct sun, not built for hot weather" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "trailgrip-apex-r4",
+    "productId": "trailgrip-apex",
+    "text": "Summer trail runs leave my socks soaked with sweat by the second hour. The upper just does not vent.",
+    "rating": 3,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/trailgrip-apex/r4",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["summer_runner", "hot_climate"],
+    "attributeMentions": [
+      { "attribute": "breathability", "polarity": "negative", "note": "socks soaked by the second hour, upper does not vent" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "trailgrip-apex-r5",
+    "productId": "trailgrip-apex",
+    "text": "Two hundred miles of rocky terrain and the outsole lugs are barely worn down. Built tough.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/trailgrip-apex/r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["high_mileage", "trail_runner"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "lugs barely worn after 200 miles of rocky terrain" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "trailgrip-apex-r6",
+    "productId": "trailgrip-apex",
+    "text": "The rock plate and tough upper mean these shrug off the sharp gravel that shredded my last pair.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "MileMarker Reviews",
+    "url": "https://example.com/milemarker/posts/trailgrip-apex-r6",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["trail_runner", "high_mileage"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "shrugs off sharp gravel that shredded a previous pair" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "trailgrip-apex-r7",
+    "productId": "trailgrip-apex",
+    "text": "Fair price for a dedicated trail shoe. Cheaper than two other grippy options I compared it against.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/trailgrip-apex/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "positive", "note": "fair price compared to other grippy trail options" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "trailgrip-apex-r8",
+    "productId": "trailgrip-apex",
+    "text": "Ran a technical root-covered trail after a storm and never felt my foot slide inside the shoe either.",
+    "rating": 5,
+    "sourceType": "video",
+    "sourceName": "Split Times Weekly",
+    "url": "https://example.com/splittimes/videos/trailgrip-apex-r8",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["trail_runner", "rainy_climate"],
+    "attributeMentions": [
+      { "attribute": "traction", "polarity": "positive", "note": "no slipping on a technical root-covered trail after a storm" }
+    ],
+    "dateText": "2 months ago"
+  },
+
+  {
+    "id": "zephyr-mile-r1",
+    "productId": "zephyr-mile",
+    "text": "Summer tempo runs in direct heat and my feet stay noticeably cooler than in any other trainer I own.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/zephyr-mile/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["hot_climate", "summer_runner"],
+    "attributeMentions": [
+      { "attribute": "breathability", "polarity": "positive", "note": "feet stay noticeably cooler than other trainers" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "zephyr-mile-r2",
+    "productId": "zephyr-mile",
+    "text": "The mesh upper is so open my feet barely sweat even on a humid July morning run.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/zephyr-mile/r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["hot_climate"],
+    "attributeMentions": [
+      { "attribute": "breathability", "polarity": "positive", "note": "barely sweats even on a humid morning run" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "zephyr-mile-r3",
+    "productId": "zephyr-mile",
+    "text": "Tried these for a half marathon and my feet felt every bit of the pavement by mile 10. Not enough cushion for the distance.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/zephyr-mile/r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["marathoner", "long_distance"],
+    "attributeMentions": [
+      { "attribute": "cushioning", "polarity": "negative", "note": "not enough cushion for a half marathon distance" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "zephyr-mile-r4",
+    "productId": "zephyr-mile",
+    "text": "Great for my usual 5Ks but my legs were trashed after trying a 20 miler in these. Just not enough shoe under me.",
+    "rating": 3,
+    "sourceType": "video",
+    "sourceName": "Split Times Weekly",
+    "url": "https://example.com/splittimes/videos/zephyr-mile-r4",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["long_distance"],
+    "attributeMentions": [
+      { "attribute": "cushioning", "polarity": "negative", "note": "legs trashed after a 20 mile run, not enough shoe underfoot" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "zephyr-mile-r5",
+    "productId": "zephyr-mile",
+    "text": "True to size and snug through the midfoot without being tight. My normal size worked perfectly.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/zephyr-mile/r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["road_runner"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "true to size, snug midfoot without tightness" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "zephyr-mile-r6",
+    "productId": "zephyr-mile",
+    "text": "One of the lightest trainers I own and the price is hard to beat for a daily shoe.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "MileMarker Reviews",
+    "url": "https://example.com/milemarker/posts/zephyr-mile-r6",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "positive", "note": "hard to beat price for a daily trainer" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "zephyr-mile-r7",
+    "productId": "zephyr-mile",
+    "text": "Beginner runner here, these were an easy recommendation from my running group for easy miles around the neighborhood.",
+    "rating": 4,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/zephyr-mile/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["beginner_runner"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "easy recommendation for easy neighborhood miles" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "zephyr-mile-r8",
+    "productId": "zephyr-mile",
+    "text": "Outsole shows wear faster than I expected for how little mileage I have put on them so far.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/zephyr-mile/r8",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["road_runner"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "negative", "note": "outsole wearing faster than expected for the mileage" }
+    ],
+    "dateText": "4 months ago"
+  },
+
+  {
+    "id": "widestep-comfort-r1",
+    "productId": "widestep-comfort",
+    "text": "First shoe in years where my wide feet are not screaming by mile two. The toe box is genuinely roomy.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/widestep-comfort/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wide_feet"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "genuinely roomy toe box, no pain by mile two" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "widestep-comfort-r2",
+    "productId": "widestep-comfort",
+    "text": "Finally do not need to size up a full size to fit my feet. These fit wide feet right out of the box.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/widestep-comfort/r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wide_feet"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "fits wide feet without sizing up" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "widestep-comfort-r3",
+    "productId": "widestep-comfort",
+    "text": "Best price per mile I have found for a trainer this comfortable. Replaced my pricier daily shoe.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "MileMarker Reviews",
+    "url": "https://example.com/milemarker/posts/widestep-comfort-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "positive", "note": "best price per mile, replaced a pricier daily shoe" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "widestep-comfort-r4",
+    "productId": "widestep-comfort",
+    "text": "Budget price and it shows a little, the sole started separating at around 150 miles.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/widestep-comfort/r4",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["high_mileage", "budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "negative", "note": "sole started separating around 150 miles" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "widestep-comfort-r5",
+    "productId": "widestep-comfort",
+    "text": "Tread on the heel wore unevenly faster than I expected for a shoe I only use for easy jogs.",
+    "rating": 3,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/widestep-comfort/r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["road_runner"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "negative", "note": "heel tread wore unevenly faster than expected" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "widestep-comfort-r6",
+    "productId": "widestep-comfort",
+    "text": "Decent cushion for walking and easy jogs, would not push it for anything faster than an easy pace.",
+    "rating": 4,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/widestep-comfort/r6",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["beginner_runner"],
+    "attributeMentions": [
+      { "attribute": "cushioning", "polarity": "mixed", "note": "decent for easy jogs, not for faster paces" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "widestep-comfort-r7",
+    "productId": "widestep-comfort",
+    "text": "Mesh keeps my feet from getting too hot on warm weather walks, better than I expected at this price.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/widestep-comfort/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["hot_climate"],
+    "attributeMentions": [
+      { "attribute": "breathability", "polarity": "positive", "note": "keeps feet cool on warm weather walks" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "widestep-comfort-r8",
+    "productId": "widestep-comfort",
+    "text": "Bought a pair for my wife with wide feet too and she had the same relief finding a shoe that actually fits.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "MileMarker Reviews",
+    "url": "https://example.com/milemarker/posts/widestep-comfort-r8",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wide_feet", "budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "relief finding a shoe that actually fits wide feet" }
+    ],
+    "dateText": "1 month ago"
+  },
+
+  {
+    "id": "pacecore-tempo-r1",
+    "productId": "pacecore-tempo",
+    "text": "Narrow foot here and this is the snuggest, most locked-in tempo shoe I have run in. No heel slip at all.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/pacecore-tempo/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["narrow_feet"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "snug, locked-in fit with no heel slip" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "pacecore-tempo-r2",
+    "productId": "pacecore-tempo",
+    "text": "The narrow last finally gives my foot the precision feel I want for speed work.",
+    "rating": 5,
+    "sourceType": "video",
+    "sourceName": "Split Times Weekly",
+    "url": "https://example.com/splittimes/videos/pacecore-tempo-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["narrow_feet"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "precision feel for speed work from the narrow last" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "pacecore-tempo-r3",
+    "productId": "pacecore-tempo",
+    "text": "My wide feet feel pinched across the midfoot after about three miles. Had to size up and it still felt tight.",
+    "rating": 2,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/pacecore-tempo/r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wide_feet"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "negative", "note": "pinched midfoot after three miles even sized up" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "pacecore-tempo-r4",
+    "productId": "pacecore-tempo",
+    "text": "Returned these, too narrow through the forefoot for my wide feet no matter the lacing.",
+    "rating": 2,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/pacecore-tempo/r4",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["wide_feet"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "negative", "note": "too narrow through the forefoot regardless of lacing" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "pacecore-tempo-r5",
+    "productId": "pacecore-tempo",
+    "text": "Outsole has held up through three months of twice-weekly tempo sessions without visible wear.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/pacecore-tempo/r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["high_mileage"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "no visible wear after three months of tempo sessions" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "pacecore-tempo-r6",
+    "productId": "pacecore-tempo",
+    "text": "Logged 300 miles on these for marathon training and the outsole still has plenty of tread left.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "MileMarker Reviews",
+    "url": "https://example.com/milemarker/posts/pacecore-tempo-r6",
+    "disclosure": "affiliate",
+    "reviewerContextTags": ["high_mileage", "marathoner"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "plenty of tread left after 300 miles" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "pacecore-tempo-r7",
+    "productId": "pacecore-tempo",
+    "text": "Pricier than my usual trainer but the responsiveness during tempo runs makes it worth it to me.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/pacecore-tempo/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "mixed", "note": "pricier than usual, worth it for the responsiveness" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "pacecore-tempo-r8",
+    "productId": "pacecore-tempo",
+    "text": "Runs hot during summer tempo sessions, my feet are sweaty by the time I finish a workout.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/pacecore-tempo/r8",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["summer_runner", "hot_climate"],
+    "attributeMentions": [
+      { "attribute": "breathability", "polarity": "negative", "note": "sweaty feet by the end of summer tempo sessions" }
+    ],
+    "dateText": "4 months ago"
+  },
+
+  {
+    "id": "cloudrest-endurance-r1",
+    "productId": "cloudrest-endurance",
+    "text": "Finished my first full marathon in these and my legs felt fresher at mile 24 than in any shoe before.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/cloudrest-endurance/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["marathoner", "long_distance"],
+    "attributeMentions": [
+      { "attribute": "cushioning", "polarity": "positive", "note": "legs felt fresher at mile 24 than any previous shoe" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "cloudrest-endurance-r2",
+    "productId": "cloudrest-endurance",
+    "text": "The cushioning is the softest landing I have felt in a racing-adjacent trainer, perfect for my long Sunday runs.",
+    "rating": 5,
+    "sourceType": "video",
+    "sourceName": "Split Times Weekly",
+    "url": "https://example.com/splittimes/videos/cloudrest-endurance-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["long_distance"],
+    "attributeMentions": [
+      { "attribute": "cushioning", "polarity": "positive", "note": "softest landing felt, perfect for long Sunday runs" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "cloudrest-endurance-r3",
+    "productId": "cloudrest-endurance",
+    "text": "After 400 miles of marathon block training the midsole still bounces back, no dead spots yet.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/cloudrest-endurance/r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["high_mileage", "marathoner"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "midsole still bounces back after 400 miles" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "cloudrest-endurance-r4",
+    "productId": "cloudrest-endurance",
+    "text": "Outlasted two cheaper pairs I tried over the same training cycle, no regrets on the mileage per dollar.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "MileMarker Reviews",
+    "url": "https://example.com/milemarker/posts/cloudrest-endurance-r4",
+    "disclosure": "affiliate",
+    "reviewerContextTags": ["high_mileage"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "outlasted two cheaper pairs over one training cycle" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "cloudrest-endurance-r5",
+    "productId": "cloudrest-endurance",
+    "text": "This is the most I have ever spent on running shoes and I am still not sure it was worth it over a cheaper max-cushion option.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/cloudrest-endurance/r5",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "negative", "note": "most ever spent on running shoes, unsure it was worth it" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "cloudrest-endurance-r6",
+    "productId": "cloudrest-endurance",
+    "text": "Sticker shock aside, I would buy these again for marathon day specifically.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/cloudrest-endurance/r6",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["budget_conscious", "marathoner"],
+    "attributeMentions": [
+      { "attribute": "price", "polarity": "negative", "note": "sticker shock, but would buy again for marathon day" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "cloudrest-endurance-r7",
+    "productId": "cloudrest-endurance",
+    "text": "True to size and the fit feels secure through long miles without any hot spots.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "RunGear Market",
+    "url": "https://example.com/rungear/reviews/cloudrest-endurance/r7",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["road_runner"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "secure fit through long miles, no hot spots" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "cloudrest-endurance-r8",
+    "productId": "cloudrest-endurance",
+    "text": "Ran back to back 18 mile long runs on marathon block and the cushioning never once felt flat by the end.",
+    "rating": 5,
+    "sourceType": "forum",
+    "sourceName": "PaceTalk Forum",
+    "url": "https://example.com/pacetalk/threads/cloudrest-endurance/r8",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["marathoner", "long_distance"],
+    "attributeMentions": [
+      { "attribute": "cushioning", "polarity": "positive", "note": "never felt flat across back to back 18 mile long runs" }
+    ],
+    "dateText": "2 months ago"
+  },
+
+  {
+    "id": "zephyr-mile-r9",
+    "productId": "zephyr-mile",
+    "text": "Tried stretching these to a 16 mile long run for marathon training and my feet were aching well before the finish. Stick to shorter distances.",
+    "rating": 3,
+    "sourceType": "creator",
+    "sourceName": "MileMarker Reviews",
+    "url": "https://example.com/milemarker/posts/zephyr-mile-r9",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["marathoner", "long_distance"],
+    "attributeMentions": [
+      { "attribute": "cushioning", "polarity": "negative", "note": "feet aching before the finish of a 16 mile long run" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "pulsebook-air-14-r1",
+    "productId": "pulsebook-air-14",
+    "text": "Compiling code on the train for two hours and it never slowed down, and I still had over half the battery left when I got home.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "TechCart",
+    "url": "https://example.com/techcart/reviews/pulsebook-air-14/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_traveler"],
+    "attributeMentions": [
+      { "attribute": "performance", "polarity": "positive", "note": "never slowed down compiling code for two hours" },
+      { "attribute": "battery", "polarity": "positive", "note": "still had over half the battery after two hours" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "pulsebook-air-14-r2",
+    "productId": "pulsebook-air-14",
+    "text": "Used this as my only laptop while editing video on a work trip, it kept up with scrubbing through 4K footage and the charger stayed in my bag most days.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "DeskSetup Reviews",
+    "url": "https://example.com/desksetup/posts/pulsebook-air-14-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["content_creator"],
+    "attributeMentions": [
+      { "attribute": "performance", "polarity": "positive", "note": "kept up with scrubbing through 4K footage" },
+      { "attribute": "battery", "polarity": "positive", "note": "charger stayed in the bag most days" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "pulsebook-air-14-r3",
+    "productId": "pulsebook-air-14",
+    "text": "Great for everyday browsing and writing, but once I opened a dozen tabs plus a video call the battery dropped fast, needed a charger by early afternoon.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "LaptopTalk Forum",
+    "url": "https://example.com/laptoptalk/threads/pulsebook-air-14-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["power_user"],
+    "attributeMentions": [
+      { "attribute": "performance", "polarity": "positive", "note": "handled everyday browsing and writing well" },
+      { "attribute": "battery", "polarity": "negative", "note": "battery dropped fast under a video call plus many tabs" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "gridline-tab-10-r1",
+    "productId": "gridline-tab-10",
+    "text": "Streams shows smoothly and the battery easily lasts a full weekend trip without a charger.",
+    "rating": 4,
+    "sourceType": "marketplace",
+    "sourceName": "TechCart",
+    "url": "https://example.com/techcart/reviews/gridline-tab-10/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_traveler"],
+    "attributeMentions": [
+      { "attribute": "performance", "polarity": "positive", "note": "streams shows smoothly" },
+      { "attribute": "battery", "polarity": "positive", "note": "lasts a full weekend trip without a charger" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "gridline-tab-10-r2",
+    "productId": "gridline-tab-10",
+    "text": "My kid uses this for homework apps and games, it has not slowed down after months of daily use, and it holds a charge through a full school day.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "ParentTech",
+    "url": "https://example.com/parenttech/posts/gridline-tab-10-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["student"],
+    "attributeMentions": [
+      { "attribute": "performance", "polarity": "positive", "note": "has not slowed down after months of daily use" },
+      { "attribute": "battery", "polarity": "positive", "note": "holds a charge through a full school day" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "gridline-tab-10-r3",
+    "productId": "gridline-tab-10",
+    "text": "Fine for light use, but running two apps at once makes it stutter. Battery still held up fine even with the screen brightness turned up.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "TabletTalk",
+    "url": "https://example.com/tablettalk/threads/gridline-tab-10-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["power_user"],
+    "attributeMentions": [
+      { "attribute": "performance", "polarity": "negative", "note": "stutters running two apps at once" },
+      { "attribute": "battery", "polarity": "positive", "note": "held up fine even with brightness turned up" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "heartherm-pro-6qt-r1",
+    "productId": "heartherm-pro-6qt",
+    "text": "Capacity fits a whole chicken plus vegetables with room to spare for a family of five, and it runs quietly on the counter.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "HomeGoods Direct",
+    "url": "https://example.com/homegoodsdirect/reviews/heartherm-pro-6qt/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["large_household"],
+    "attributeMentions": [
+      { "attribute": "capacity", "polarity": "positive", "note": "fits a whole chicken plus vegetables for a family of five" },
+      { "attribute": "noise", "polarity": "positive", "note": "runs quietly on the counter" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "heartherm-pro-6qt-r2",
+    "productId": "heartherm-pro-6qt",
+    "text": "Made a big batch of chili for a dinner party and it held everything without being crammed, and the fan noise was low enough to keep talking over.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "KitchenNotes",
+    "url": "https://example.com/kitchennotes/posts/heartherm-pro-6qt-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["busy_household"],
+    "attributeMentions": [
+      { "attribute": "capacity", "polarity": "positive", "note": "held a big batch of chili without being crammed" },
+      { "attribute": "noise", "polarity": "positive", "note": "fan noise was low enough to talk over" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "heartherm-pro-6qt-r3",
+    "productId": "heartherm-pro-6qt",
+    "text": "Capacity is great for big meal prep days, but on high heat it gets noticeably loud, had to turn the TV up.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "CookTalk",
+    "url": "https://example.com/cooktalk/threads/heartherm-pro-6qt-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["small_apartment"],
+    "attributeMentions": [
+      { "attribute": "capacity", "polarity": "positive", "note": "great for big meal prep days" },
+      { "attribute": "noise", "polarity": "negative", "note": "noticeably loud on high heat" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "driftcloud-stand-mixer-r1",
+    "productId": "driftcloud-stand-mixer",
+    "text": "Capacity handles a double batch of bread dough without straining, and it is quiet enough to run early in the morning without waking anyone.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "BakeSupply Co",
+    "url": "https://example.com/bakesupply/reviews/driftcloud-stand-mixer/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["daily_use"],
+    "attributeMentions": [
+      { "attribute": "capacity", "polarity": "positive", "note": "handles a double batch of bread dough without straining" },
+      { "attribute": "noise", "polarity": "positive", "note": "quiet enough to run early in the morning" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "driftcloud-stand-mixer-r2",
+    "productId": "driftcloud-stand-mixer",
+    "text": "Mixed a big batch of cookie dough for a bake sale and the bowl held it all with room left, and it stayed fairly quiet the whole time.",
+    "rating": 4,
+    "sourceType": "creator",
+    "sourceName": "BakingBlog",
+    "url": "https://example.com/bakingblog/posts/driftcloud-stand-mixer-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["busy_household"],
+    "attributeMentions": [
+      { "attribute": "capacity", "polarity": "positive", "note": "bowl held a big batch of cookie dough with room left" },
+      { "attribute": "noise", "polarity": "positive", "note": "stayed fairly quiet the whole time" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "driftcloud-stand-mixer-r3",
+    "productId": "driftcloud-stand-mixer",
+    "text": "Capacity is excellent for large batches, but at top speed it gets loud enough that I close the kitchen door.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "BakersForum",
+    "url": "https://example.com/bakersforum/threads/driftcloud-stand-mixer-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["first_time_buyer"],
+    "attributeMentions": [
+      { "attribute": "capacity", "polarity": "positive", "note": "excellent for large batches" },
+      { "attribute": "noise", "polarity": "negative", "note": "loud enough at top speed to close the kitchen door" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "glowmere-vitamin-c-serum-r1",
+    "productId": "glowmere-vitamin-c-serum",
+    "text": "Absorbs fast with no greasy residue, and it is completely unscented which matters for me.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "GlowMarket",
+    "url": "https://example.com/glowmarket/reviews/glowmere-vitamin-c-serum/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["fragrance_sensitive"],
+    "attributeMentions": [
+      { "attribute": "skin_feel", "polarity": "positive", "note": "absorbs fast with no greasy residue" },
+      { "attribute": "scent", "polarity": "positive", "note": "completely unscented" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "glowmere-vitamin-c-serum-r2",
+    "productId": "glowmere-vitamin-c-serum",
+    "text": "Lightweight, soaked right in before my moisturizer, and I couldn't detect any fragrance at all.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "SkinCareDaily",
+    "url": "https://example.com/skincaredaily/posts/glowmere-vitamin-c-serum-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["sensitive_skin"],
+    "attributeMentions": [
+      { "attribute": "skin_feel", "polarity": "positive", "note": "lightweight, soaked right in" },
+      { "attribute": "scent", "polarity": "positive", "note": "could not detect any fragrance" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "glowmere-vitamin-c-serum-r3",
+    "productId": "glowmere-vitamin-c-serum",
+    "text": "Feels nice and light on skin, but there is a faint chemical smell for the first few minutes that bothers me.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "SkincareForum",
+    "url": "https://example.com/skincareforum/threads/glowmere-vitamin-c-serum-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["fragrance_sensitive"],
+    "attributeMentions": [
+      { "attribute": "skin_feel", "polarity": "positive", "note": "feels nice and light on skin" },
+      { "attribute": "scent", "polarity": "negative", "note": "faint chemical smell for the first few minutes" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "thistle-oak-beard-balm-r1",
+    "productId": "thistle-oak-beard-balm",
+    "text": "Softens without feeling waxy or heavy under the beard, and it is truly unscented, no issue layering with my usual cologne.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "GroomSupply",
+    "url": "https://example.com/groomsupply/reviews/thistle-oak-beard-balm/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["fragrance_sensitive"],
+    "attributeMentions": [
+      { "attribute": "skin_feel", "polarity": "positive", "note": "softens without feeling waxy or heavy" },
+      { "attribute": "scent", "polarity": "positive", "note": "truly unscented" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "thistle-oak-beard-balm-r2",
+    "productId": "thistle-oak-beard-balm",
+    "text": "Keeps the skin underneath from getting flaky, and there is no scent to clash with anything else I wear.",
+    "rating": 4,
+    "sourceType": "creator",
+    "sourceName": "BeardCareTalk",
+    "url": "https://example.com/beardcaretalk/posts/thistle-oak-beard-balm-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["daily_use"],
+    "attributeMentions": [
+      { "attribute": "skin_feel", "polarity": "positive", "note": "keeps the skin underneath from getting flaky" },
+      { "attribute": "scent", "polarity": "positive", "note": "no scent to clash with anything else" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "thistle-oak-beard-balm-r3",
+    "productId": "thistle-oak-beard-balm",
+    "text": "Softens the beard well, but it does have a faint woodsy scent that lingers longer than I expected.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "GroomingForum",
+    "url": "https://example.com/groomingforum/threads/thistle-oak-beard-balm-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["fragrance_sensitive"],
+    "attributeMentions": [
+      { "attribute": "skin_feel", "polarity": "positive", "note": "softens the beard well" },
+      { "attribute": "scent", "polarity": "negative", "note": "faint woodsy scent lingers longer than expected" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "harborline-rain-shell-r1",
+    "productId": "harborline-rain-shell",
+    "text": "Fit is true to size with room to layer a sweater underneath, and it is breathable enough that I didn't overheat on a brisk walk.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "OutdoorGearCo",
+    "url": "https://example.com/outdoorgearco/reviews/harborline-rain-shell/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["all_day_wear"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "true to size with room to layer" },
+      { "attribute": "comfort", "polarity": "positive", "note": "breathable enough on a brisk walk" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "harborline-rain-shell-r2",
+    "productId": "harborline-rain-shell",
+    "text": "Ordered my usual size and it fit exactly as expected over a hoodie, and the fabric never felt stiff or scratchy all day at work.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "GearReviews",
+    "url": "https://example.com/gearreviews/posts/harborline-rain-shell-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["all_day_wear"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "fit exactly as expected over a hoodie" },
+      { "attribute": "comfort", "polarity": "positive", "note": "never felt stiff or scratchy all day" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "harborline-rain-shell-r3",
+    "productId": "harborline-rain-shell",
+    "text": "True to size as advertised, but the cuffs are tight enough to feel restrictive over a thicker sleeve.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "HikerForum",
+    "url": "https://example.com/hikerforum/threads/harborline-rain-shell-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["between_sizes"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "true to size as advertised" },
+      { "attribute": "comfort", "polarity": "negative", "note": "cuffs feel restrictive over a thicker sleeve" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "fennwick-merino-crew-socks-r1",
+    "productId": "fennwick-merino-crew-socks",
+    "text": "Fit snugly without being tight, stayed in place all day at work, and they are soft enough that I forgot I was wearing wool.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "WoolWear Co",
+    "url": "https://example.com/woolwear/reviews/fennwick-merino-crew-socks/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["all_day_wear"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "stayed in place all day" },
+      { "attribute": "comfort", "polarity": "positive", "note": "soft enough to forget wearing wool" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "fennwick-merino-crew-socks-r2",
+    "productId": "fennwick-merino-crew-socks",
+    "text": "True to size and the arch support held them in place during a long shift on my feet, very comfortable the whole day.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "DailyWearReview",
+    "url": "https://example.com/dailywearreview/posts/fennwick-merino-crew-socks-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["all_day_wear"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "arch support held them in place during a long shift" },
+      { "attribute": "comfort", "polarity": "positive", "note": "comfortable the whole day" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "fennwick-merino-crew-socks-r3",
+    "productId": "fennwick-merino-crew-socks",
+    "text": "Fit is accurate, but after a few washes the cuff got itchy around the ankle.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "SockTalk",
+    "url": "https://example.com/socktalk/threads/fennwick-merino-crew-socks-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_washer"],
+    "attributeMentions": [
+      { "attribute": "fit", "polarity": "positive", "note": "fit is accurate" },
+      { "attribute": "comfort", "polarity": "negative", "note": "cuff got itchy around the ankle after washes" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "summitridge-2p-tent-r1",
+    "productId": "summitridge-2p-tent",
+    "text": "Held up through a surprise hailstorm without any leaks or torn seams, and there is enough room for two sleeping pads side by side without feeling cramped.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "TrailGear",
+    "url": "https://example.com/trailgear/reviews/summitridge-2p-tent/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["outdoor_user"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "held up through a hailstorm with no leaks" },
+      { "attribute": "comfort", "polarity": "positive", "note": "enough room for two sleeping pads" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "summitridge-2p-tent-r2",
+    "productId": "summitridge-2p-tent",
+    "text": "Survived three weekend trips over rocky ground with no rips, and the vestibule gave enough space to sit up comfortably and cook.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "BackpackerLog",
+    "url": "https://example.com/backpackerlog/posts/summitridge-2p-tent-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_user"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "survived three weekend trips over rocky ground" },
+      { "attribute": "comfort", "polarity": "positive", "note": "vestibule gave space to sit up and cook" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "summitridge-2p-tent-r3",
+    "productId": "summitridge-2p-tent",
+    "text": "Poles and fabric have held up fine so far, but the floor space feels tight once two sleeping bags and gear are inside.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "CampingForum",
+    "url": "https://example.com/campingforum/threads/summitridge-2p-tent-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["beginner"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "poles and fabric have held up fine" },
+      { "attribute": "comfort", "polarity": "negative", "note": "floor space feels tight with gear inside" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "ironwell-adjustable-dumbbell-set-r1",
+    "productId": "ironwell-adjustable-dumbbell-set",
+    "text": "The dial mechanism still locks in cleanly after months of daily use, no loose plates, and the handle grip stays comfortable through sweaty sets.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "FitSupply",
+    "url": "https://example.com/fitsupply/reviews/ironwell-adjustable-dumbbell-set/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_user"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "dial mechanism locks in cleanly after months of use" },
+      { "attribute": "comfort", "polarity": "positive", "note": "handle grip stays comfortable through sweaty sets" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "ironwell-adjustable-dumbbell-set-r2",
+    "productId": "ironwell-adjustable-dumbbell-set",
+    "text": "Dropped a plate by accident and nothing cracked, and the knurling on the handle never irritated my palms during high rep sets.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "HomeGymReviews",
+    "url": "https://example.com/homegymreviews/posts/ironwell-adjustable-dumbbell-set-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["competitive_athlete"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "dropped a plate and nothing cracked" },
+      { "attribute": "comfort", "polarity": "positive", "note": "knurling never irritated palms during high rep sets" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "ironwell-adjustable-dumbbell-set-r3",
+    "productId": "ironwell-adjustable-dumbbell-set",
+    "text": "Weight adjustment mechanism has held up well, but the handle is thick enough that it strains my grip on heavier sets.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "LiftingForum",
+    "url": "https://example.com/liftingforum/threads/ironwell-adjustable-dumbbell-set-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["beginner"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "weight adjustment mechanism has held up well" },
+      { "attribute": "comfort", "polarity": "negative", "note": "handle strains grip on heavier sets" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "nebuloop-wireless-controller-r1",
+    "productId": "nebuloop-wireless-controller",
+    "text": "The thumbsticks still feel tight after heavy weekly use, no drift so far, and the extra paddle buttons make fast-paced games genuinely more fun to play.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "GameGearHub",
+    "url": "https://example.com/gamegearhub/reviews/nebuloop-wireless-controller/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_user"],
+    "attributeMentions": [
+      { "attribute": "build_quality", "polarity": "positive", "note": "thumbsticks still feel tight, no drift" },
+      { "attribute": "fun_factor", "polarity": "positive", "note": "extra paddle buttons make fast-paced games more fun" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "nebuloop-wireless-controller-r2",
+    "productId": "nebuloop-wireless-controller",
+    "text": "No stick drift after a few months of near daily matches, and switching between games with this controller just feels more enjoyable than the stock one.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "ControllerReviews",
+    "url": "https://example.com/controllerreviews/posts/nebuloop-wireless-controller-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["frequent_user"],
+    "attributeMentions": [
+      { "attribute": "build_quality", "polarity": "positive", "note": "no stick drift after months of near daily matches" },
+      { "attribute": "fun_factor", "polarity": "positive", "note": "feels more enjoyable than the stock controller" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "nebuloop-wireless-controller-r3",
+    "productId": "nebuloop-wireless-controller",
+    "text": "Buttons still feel solid and precise, but the overall shape takes some getting used to and felt awkward at first.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "GamingForum",
+    "url": "https://example.com/gamingforum/threads/nebuloop-wireless-controller-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["beginner"],
+    "attributeMentions": [
+      { "attribute": "build_quality", "polarity": "positive", "note": "buttons still feel solid and precise" },
+      { "attribute": "fun_factor", "polarity": "negative", "note": "shape felt awkward at first" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "puzzlecraft-starfall-map-r1",
+    "productId": "puzzlecraft-starfall-map",
+    "text": "Thick pieces that fit snugly without warping on the table, and the glow-in-the-dark finish made finishing it at night genuinely fun for the whole family.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "ToyBarn",
+    "url": "https://example.com/toybarn/reviews/puzzlecraft-starfall-map/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["gift_buyer"],
+    "attributeMentions": [
+      { "attribute": "build_quality", "polarity": "positive", "note": "thick pieces fit snugly without warping" },
+      { "attribute": "fun_factor", "polarity": "positive", "note": "glow-in-the-dark finish made it fun for the family" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "puzzlecraft-starfall-map-r2",
+    "productId": "puzzlecraft-starfall-map",
+    "text": "Pieces are sturdy and none fell apart after repeated handling by the kids, and figuring out the star map at the end was a satisfying payoff.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "FamilyGameNight",
+    "url": "https://example.com/familygamenight/posts/puzzlecraft-starfall-map-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["kids_use"],
+    "attributeMentions": [
+      { "attribute": "build_quality", "polarity": "positive", "note": "none of the pieces fell apart after repeated handling" },
+      { "attribute": "fun_factor", "polarity": "positive", "note": "figuring out the star map was a satisfying payoff" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "puzzlecraft-starfall-map-r3",
+    "productId": "puzzlecraft-starfall-map",
+    "text": "Pieces are well cut and sturdy, but the image is repetitive enough in places that it got a little tedious toward the end.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "PuzzleForum",
+    "url": "https://example.com/puzzleforum/threads/puzzlecraft-starfall-map-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["beginner"],
+    "attributeMentions": [
+      { "attribute": "build_quality", "polarity": "positive", "note": "pieces are well cut and sturdy" },
+      { "attribute": "fun_factor", "polarity": "negative", "note": "image got tedious toward the end" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "rallowe-cordless-drill-kit-r1",
+    "productId": "rallowe-cordless-drill-kit",
+    "text": "Dropped it off a ladder once and it still works fine, and the trigger and mode switch are simple enough that I didn't need the manual.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "ToolDepot",
+    "url": "https://example.com/tooldepot/reviews/rallowe-cordless-drill-kit/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["first_time_buyer"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "dropped it off a ladder and it still works fine" },
+      { "attribute": "ease_of_use", "polarity": "positive", "note": "simple enough to not need the manual" }
+    ],
+    "dateText": "2 months ago"
+  },
+  {
+    "id": "rallowe-cordless-drill-kit-r2",
+    "productId": "rallowe-cordless-drill-kit",
+    "text": "Used it for a full deck rebuild and it never overheated or slowed down, and swapping bits and batteries was quick enough to not break my flow.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "DIYWorkshop",
+    "url": "https://example.com/diyworkshop/posts/rallowe-cordless-drill-kit-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["heavy_use"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "never overheated or slowed down during a full deck rebuild" },
+      { "attribute": "ease_of_use", "polarity": "positive", "note": "swapping bits and batteries was quick" }
+    ],
+    "dateText": "4 months ago"
+  },
+  {
+    "id": "rallowe-cordless-drill-kit-r3",
+    "productId": "rallowe-cordless-drill-kit",
+    "text": "Held up fine through a weekend of heavy drilling, but the battery release button is stiff and awkward to press one-handed.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "ToolTalk",
+    "url": "https://example.com/tooltalk/threads/rallowe-cordless-drill-kit-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["heavy_use"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "held up fine through a weekend of heavy drilling" },
+      { "attribute": "ease_of_use", "polarity": "negative", "note": "battery release button is stiff and awkward one-handed" }
+    ],
+    "dateText": "1 month ago"
+  },
+  {
+    "id": "burrowside-orthopedic-dog-bed-r1",
+    "productId": "burrowside-orthopedic-dog-bed",
+    "text": "My 80 pound dog has slept on this nightly for months and the foam has not flattened, and the cover unzips easily for washing.",
+    "rating": 5,
+    "sourceType": "marketplace",
+    "sourceName": "PetSupplyCo",
+    "url": "https://example.com/petsupplyco/reviews/burrowside-orthopedic-dog-bed/r1",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["pet_owner"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "foam has not flattened after months of nightly use" },
+      { "attribute": "ease_of_use", "polarity": "positive", "note": "cover unzips easily for washing" }
+    ],
+    "dateText": "3 months ago"
+  },
+  {
+    "id": "burrowside-orthopedic-dog-bed-r2",
+    "productId": "burrowside-orthopedic-dog-bed",
+    "text": "No flattening or sagging after half a year of daily use by a large dog, and tossing the cover in the wash is genuinely quick and simple.",
+    "rating": 5,
+    "sourceType": "creator",
+    "sourceName": "PetLifeReviews",
+    "url": "https://example.com/petlifereviews/posts/burrowside-orthopedic-dog-bed-r2",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["pet_owner"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "no flattening or sagging after half a year of daily use" },
+      { "attribute": "ease_of_use", "polarity": "positive", "note": "cover is quick and simple to wash" }
+    ],
+    "dateText": "5 months ago"
+  },
+  {
+    "id": "burrowside-orthopedic-dog-bed-r3",
+    "productId": "burrowside-orthopedic-dog-bed",
+    "text": "Foam support is still holding up well, but the zipper on the cover is small and fiddly to get started.",
+    "rating": 3,
+    "sourceType": "forum",
+    "sourceName": "DogOwnersForum",
+    "url": "https://example.com/dogownersforum/threads/burrowside-orthopedic-dog-bed-r3",
+    "disclosure": "none_stated",
+    "reviewerContextTags": ["first_time_buyer"],
+    "attributeMentions": [
+      { "attribute": "durability", "polarity": "positive", "note": "foam support is still holding up well" },
+      { "attribute": "ease_of_use", "polarity": "negative", "note": "zipper on the cover is small and fiddly" }
+    ],
+    "dateText": "1 month ago"
+  }
+]

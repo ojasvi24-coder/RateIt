@@ -1,0 +1,48 @@
+{
+  "category": "beauty_personal_care",
+  "label": "Beauty & personal care",
+  "priorities": [
+    {
+      "key": "skin_feel",
+      "label": "Skin feel",
+      "attribute": "skin_feel",
+      "contextBoost": ["sensitive_skin"],
+      "synonyms": ["skin feel", "greasy", "lightweight", "absorbs", "residue", "sticky"]
+    },
+    {
+      "key": "scent",
+      "label": "Scent",
+      "attribute": "scent",
+      "contextBoost": ["fragrance_sensitive"],
+      "synonyms": ["scent", "smell", "fragrance", "unscented"]
+    },
+    {
+      "key": "longevity",
+      "label": "Longevity",
+      "attribute": "longevity",
+      "contextBoost": ["daily_use"],
+      "synonyms": ["longevity", "lasts", "wears off", "all day", "fades"]
+    },
+    {
+      "key": "price",
+      "label": "Price",
+      "attribute": "price",
+      "contextBoost": ["budget_conscious"],
+      "synonyms": ["price", "cost", "value", "expensive", "cheap", "worth it"]
+    },
+    {
+      "key": "sensitivity",
+      "label": "Sensitive skin reaction",
+      "attribute": "sensitivity",
+      "contextBoost": ["sensitive_skin"],
+      "synonyms": ["irritation", "breakout", "reaction", "redness", "gentle"]
+    }
+  ],
+  "contextTagLabels": {
+    "sensitive_skin": "Sensitive skin",
+    "fragrance_sensitive": "Fragrance sensitive",
+    "daily_use": "Daily use",
+    "budget_conscious": "Budget conscious",
+    "first_time_buyer": "First-time buyer"
+  }
+}

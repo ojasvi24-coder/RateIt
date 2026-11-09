@@ -1,0 +1,87 @@
+"use client";
+
+import Link from "next/link";
+import type { AggregateRating, Insight, Product } from "@/lib/types";
+import { FitBadge } from "./FitBadge";
+import { ProductIllustration } from "./illustrations/ProductIllustration";
+import { SaveButton } from "./SaveButton";
+import { useCompareSelection } from "@/lib/compareSelection";
+
+function verdictLine(insight: Insight): string {
+  const good = insight.goodFit[0];
+  const tradeOff = insight.tradeOffs[0];
+  if (good && tradeOff) {
+    return `Good fit: ${good.summary.replace(/^Good fit: /, "")} Trade-off: ${tradeOff.summary.replace(
+      /^(Trade-off|Mixed): /,
+      "",
+    )}`;
+  }
+  if (good) return good.summary;
+  if (tradeOff) return tradeOff.summary;
+  return insight.overallSummary;
+}
+
+export function ProductCard({
+  product,
+  insight,
+  rating,
+}: {
+  product: Product;
+  insight: Insight;
+  rating?: AggregateRating;
+}) {
+  const { isSelected, toggle, ids, max } = useCompareSelection();
+  const selected = isSelected(product.id);
+  const compareDisabled = !selected && ids.length >= max;
+
+  return (
+    <li className="card card-interactive p-5 flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <ProductIllustration category={product.category} className="w-12 h-12 shrink-0" />
+          <div>
+            <h3 className="font-serif-heading text-xl leading-tight">{product.name}</h3>
+            <p className="text-sm text-[var(--color-text-muted)]">
+              {product.brand}
+              {product.priceText ? ` · ${product.priceText}` : ""}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <FitBadge label={insight.overallFitLabel} />
+          <SaveButton productId={product.id} />
+        </div>
+      </div>
+      <p className="text-sm text-[var(--color-text)]">{verdictLine(insight)}</p>
+      <p className="text-xs text-[var(--color-text-muted)]">
+        {rating && rating.average !== null
+          ? `${rating.average} out of 5 average (${rating.sampleSize} of ${rating.totalReviews} reviews rated, our data only)`
+          : `Not enough rated reviews yet (${rating?.totalReviews ?? 0} reviews on file)`}
+      </p>
+      <div className="flex items-center justify-between gap-3 mt-1">
+        <Link
+          href={`/products/${product.id}?p=${insight.priorities.join(",")}`}
+          className="text-sm font-medium text-[var(--color-primary-dark)] underline"
+        >
+          See the verdict for your priorities
+        </Link>
+        <label
+          className={`chip cursor-pointer ${
+            selected
+              ? "border-[var(--color-primary)] bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)]"
+              : "text-[var(--color-text-muted)]"
+          } ${compareDisabled ? "opacity-50 cursor-not-allowed" : ""}`}
+        >
+          <input
+            type="checkbox"
+            checked={selected}
+            disabled={compareDisabled}
+            onChange={() => toggle(product.id)}
+            className="sr-only"
+          />
+          {selected ? "In compare" : "Add to compare"}
+        </label>
+      </div>
+    </li>
+  );
+}
