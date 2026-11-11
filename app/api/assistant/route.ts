@@ -29,8 +29,8 @@ const AssistantResponseSchema = z.object({
     .max(3),
   comparisonNote: z
     .string()
-    .optional()
-    .describe("One sentence comparing the recommendations, only if there is more than one."),
+    .nullable()
+    .describe("One sentence comparing the recommendations, or null if there is only one."),
   notEnoughData: z
     .boolean()
     .describe("True if the provided reviews do not have enough evidence to answer confidently."),
@@ -94,13 +94,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "query must be 500 characters or fewer." }, { status: 400 });
   }
 
-  const [groundingContext, validIds] = await Promise.all([buildGroundingContext(), buildValidIdSets()]);
+  const [groundingContext, validIds] = await Promise.all([buildGroundingContext(query), buildValidIdSets()]);
 
   let parsed: z.infer<typeof AssistantResponseSchema> | undefined;
   try {
     const result = await generateText({
-      model: groq("llama-3.3-70b-versatile"),
-      maxOutputTokens: 2048,
+      model: groq("openai/gpt-oss-120b"),
+      maxOutputTokens: 500,
+      providerOptions: { groq: { reasoningEffort: "low" } },
       system: systemPrompt(groundingContext),
       prompt: query,
       output: Output.object({ schema: AssistantResponseSchema }),

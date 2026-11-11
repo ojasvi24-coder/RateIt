@@ -1761,8 +1761,15 @@ from the direct `@anthropic-ai/sdk` (`client.messages.parse` with `zodOutputForm
 Vercel AI SDK (`ai`, `generateText` with `output: Output.object({ schema })`) paired with
 `@ai-sdk/groq`, calling Groq's API directly with the founder's own `GROQ_API_KEY`, not routed
 through Vercel's AI Gateway billing (the founder explicitly wants genuine free-tier usage,
-not a gateway-metered path). Model chosen: `llama-3.3-70b-versatile`, confirmed in the
-installed package's own bundled capability table to support structured object generation.
+not a gateway-metered path). Model chosen: `openai/gpt-oss-120b` (OpenAI's open-weight model,
+served by Groq), picked over the originally-planned `llama-3.3-70b-versatile` after that model
+turned out to no longer exist on Groq's live API at all (a 404 `model_not_found`, caught only
+by actually calling `/ask` end to end, not by the installed package's bundled docs, which
+listed the now-retired model as supported). Confirmed `gpt-oss-120b` supports `json_schema`
+structured output with a direct test call to Groq's `/chat/completions` endpoint before
+wiring it into the app. Groq's free-tier model lineup is documented to change over time
+(`console.groq.com/docs/models` has the current list); this is a known, stated risk, not
+assumed to be stable going forward.
 
 `GROQ_API_KEY` replaces `ANTHROPIC_API_KEY` everywhere: the health check
 (`app/api/health/route.ts`), the "not configured" UI copy in `app/ask/page.tsx` and
@@ -1788,7 +1795,55 @@ lines from `.env.local`, letting the real value in `.env` take effect again; `.e
 only carries `ADMIN_ACCESS_TOKEN` and Vercel CLI metadata, nothing database-related. Full
 verification suite (lint, typecheck, test, build) passed clean afterward.
 
-**Still open**: the founder has not yet obtained a Groq API key, so `GROQ_API_KEY` is unset
-in both local `.env.local` and Vercel's project environment variables; `/ask` and the
-product-page AI summary currently show their "not configured" state everywhere, which is
-the intended, honest default until a key is set in both places.
+The founder has since obtained a Groq API key and added `GROQ_API_KEY` to both local
+`.env.local` and Vercel's project environment variables. The health check reported
+`ai_assistant: "ok"` immediately, but a real end-to-end `/api/assistant` call surfaced three
+more real problems, each only discoverable by actually calling Groq's live API rather than
+by reasoning from docs or the schema alone, fixed in order:
+
+1. **`gpt-oss-120b`'s strict JSON schema mode rejects an optional Zod field outright.**
+   `AssistantResponseSchema`'s `comparisonNote` was `z.string().optional()`; Groq's strict
+   mode requires every property in `properties` to also appear in `required` (optionality
+   has to be expressed as nullable, not omitted). Changed `.optional()` to `.nullable()`;
+   downstream code already treats `null` the same as absent.
+
+2. **`buildGroundingContext()` was already a real, pre-existing scaling bug, just never
+   triggered until now.** It unconditionally serialized the entire eligible catalog (1,868
+   products, a fixed 1,500-review sample) into every `/ask` prompt. Measured directly:
+   roughly 280,000 tokens, more than double `gpt-oss-120b`'s 131k context window, and the
+   kind of size that would have strained a smaller-context model regardless of provider.
+   The real fix was retrieval, not a smaller cap: `selectGroundingProducts()` now matches
+   the shopper's query against product name, brand, category and summary (keyword overlap,
+   case-insensitive), falling back to a representative sample spread across every category
+   when the match is too thin (fewer than 5 hits) or there is no query text to match, so the
+   assistant still has something real to ground on. `MAX_GROUNDING_PRODUCTS` and
+   `MAX_GROUNDING_REVIEWS` still exist as hard ceilings on top of that, not as the only
+   control. The same unbounded pattern existed in `lib/assistant/productSummary.ts`, which
+   sent every review for one product with no cap at all; one real product in this catalog
+   has 1,596 reviews. Fixed the same way, scoped to one product: capped to 20 reviews,
+   preferring ones with attribute-mention evidence.
+
+3. **Groq's actual free-tier constraint is a rate limit, not the model's context window,
+   and it is tighter than the window by over an order of magnitude.** Confirmed empirically
+   (not from docs) by reading response headers across every chat-capable model on this
+   account: every one of them, `gpt-oss-120b` included, is limited to 8,000 tokens per
+   minute total, prompt and completion combined, regardless of the model's advertised
+   context length. No model swap fixes this; the actual request has to fit. Recalibrated
+   `MAX_GROUNDING_PRODUCTS` to 25 and `MAX_GROUNDING_REVIEWS` to 18 (down from the
+   context-window-sized 150 and 400 chosen in step 2, before this limit was known), and cut
+   `maxOutputTokens` from 2048 to 500 across all three call sites, since the actual schema
+   output (a short summary, up to 3 short verdicts, a one-sentence comparison) never needed
+   anywhere near 2048 tokens. Also set `providerOptions: { groq: { reasoningEffort: "low" } }`
+   on all three calls: `gpt-oss-120b` is a reasoning model that spends output-token budget on
+   hidden reasoning before the actual answer, which at the default effort level consumed the
+   entire 500-token budget and produced an empty, schema-invalid response; `"low"` leaves
+   enough budget for real output.
+
+Verified end to end afterward with a real query against the live dev server: a genuine,
+schema-valid, Groq-generated response citing real stored Walmart reviews by id, with working
+source URLs, and `/api/health` reporting `ai_assistant: "ok"`. Lint, typecheck, the full test
+suite, and the production build all pass. Two unrelated, pre-existing data-quality issues
+surfaced in that live response, worth noting but out of scope here, not touched: some
+imported Walmart products have `brand: "Not stated"` with no price captured, and at least one
+imported review's text has visible mojibake (`IÃ¢â¬â¢ve` instead of `I've`), consistent with a
+Latin-1/UTF-8 decoding mismatch somewhere in that import path.

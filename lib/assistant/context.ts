@@ -1,3 +1,4 @@
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getAllCategoryConfigs } from "@/lib/matching/categories";
 import { customerFacingWhere } from "@/lib/matching/eligibility";
@@ -46,13 +47,80 @@ export async function disallowedReviewIds(productSlug?: string): Promise<Set<str
 
 /** Per-product cap applied before the overall cap below, so one heavily-reviewed product
  * cannot crowd out every other product's evidence within the sample. */
-const MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE = 3;
+const MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE = 2;
 /** Hard ceiling on how many review texts are ever sent to the model in one grounding
- * context. The real imported catalog now holds 16,000+ eligible reviews; sending all of
- * them verbatim would exceed any model's context window and make /ask fail outright, not
- * just run slowly. Chosen to keep the full prompt (this plus the product list) comfortably
- * inside a typical context budget while still covering most of the catalog's products. */
-const MAX_GROUNDING_REVIEWS = 1500;
+ * context, and on how many products are described. Measured directly against the real
+ * catalog (1,868 eligible products, 14,000+ eligible reviews): sending the whole thing
+ * produced a ~280,000-token prompt. These caps are tuned not to the model's 128k context
+ * window but to Groq's free-tier rate limit, confirmed empirically at 8,000 tokens per
+ * minute total (prompt and completion combined) and identical across every model
+ * available on this account, so no amount of context window headroom helps; the budget
+ * has to actually be this small. */
+const MAX_GROUNDING_REVIEWS = 18;
+const MAX_GROUNDING_PRODUCTS = 25;
+/** Below this many keyword matches, the match is too thin to trust as "the relevant
+ * products"; fall back to a representative sample instead. */
+const MIN_KEYWORD_MATCHES = 5;
+
+const QUERY_STOPWORDS = new Set([
+  "the", "and", "for", "with", "that", "this", "have", "need", "want", "looking",
+  "something", "good", "best", "which", "what", "who", "are", "was", "were", "from",
+  "your", "you", "about", "into", "than", "then", "them", "they", "its", "a", "an",
+  "of", "in", "on", "to", "is", "my", "me", "can", "could", "would", "should", "will",
+  "just", "like", "really", "very", "also", "any", "some", "more", "most",
+]);
+
+function extractQueryKeywords(query: string): string[] {
+  return Array.from(
+    new Set(
+      query
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((word) => word.length >= 3 && !QUERY_STOPWORDS.has(word)),
+    ),
+  );
+}
+
+/**
+ * Narrows the catalog to products actually relevant to the shopper's question before
+ * anything is sent to the model, instead of describing the entire catalog on every
+ * request. Matches the query's keywords against name, brand, category and summary; if
+ * that match is too thin to trust (including an empty or keyword-less query), falls back
+ * to a representative sample spread across every category, so the assistant still has
+ * something real to ground on rather than nothing.
+ */
+async function selectGroundingProducts(query: string | undefined, baseWhere: Prisma.ProductWhereInput) {
+  const keywords = query ? extractQueryKeywords(query) : [];
+  if (keywords.length > 0) {
+    const matches = await prisma.product.findMany({
+      where: {
+        ...baseWhere,
+        OR: keywords.flatMap((keyword) => [
+          { name: { contains: keyword, mode: "insensitive" as const } },
+          { brand: { contains: keyword, mode: "insensitive" as const } },
+          { category: { contains: keyword, mode: "insensitive" as const } },
+          { summary: { contains: keyword, mode: "insensitive" as const } },
+        ]),
+      },
+      orderBy: { id: "asc" },
+      take: MAX_GROUNDING_PRODUCTS,
+    });
+    if (matches.length >= MIN_KEYWORD_MATCHES) return matches;
+  }
+
+  const categories = getAllCategoryConfigs().map((c) => c.category);
+  const perCategory = Math.max(1, Math.floor(MAX_GROUNDING_PRODUCTS / categories.length));
+  const samples = await Promise.all(
+    categories.map((category) =>
+      prisma.product.findMany({
+        where: { ...baseWhere, category },
+        orderBy: { id: "asc" },
+        take: perCategory,
+      }),
+    ),
+  );
+  return samples.flat();
+}
 
 /**
  * Selects a bounded, breadth-first sample of reviews rather than truncating in id order
@@ -91,15 +159,13 @@ function sampleReviewsForGrounding<T extends { productId: string; attributeMenti
   return sampled;
 }
 
-export async function buildGroundingContext(): Promise<string> {
+export async function buildGroundingContext(query?: string): Promise<string> {
   const categoryLines = getAllCategoryConfigs()
     .map((c) => `${c.category}: priorities = ${c.priorities.map((p) => p.key).join(", ")}`)
     .join("\n");
 
-  const products = await prisma.product.findMany({
-    where: customerFacingWhere(),
-    orderBy: { id: "asc" },
-  });
+  const products = await selectGroundingProducts(query, customerFacingWhere());
+  const isFullCatalogSample = !query || products.length === 0;
 
   const productLines = products
     .map((p) => `[${p.slug}] ${p.name} (${p.brand}, ${p.category}), ${formatPrice(p)}. ${p.summary}`)
@@ -108,7 +174,7 @@ export async function buildGroundingContext(): Promise<string> {
   const disallowedProviders = await allowedForAiProcessing();
   const reviews = await prisma.review.findMany({
     where: {
-      product: customerFacingWhere(),
+      product: { slug: { in: products.map((p) => p.slug) } },
       ...(disallowedProviders ? { sourceProvider: { notIn: [...disallowedProviders] } } : {}),
     },
     include: { attributeMentions: true, product: { select: { slug: true } } },
@@ -132,10 +198,10 @@ export async function buildGroundingContext(): Promise<string> {
     "CATEGORIES AND PRIORITIES",
     categoryLines,
     "",
-    "PRODUCTS (published, real, verified U.S. availability only)",
+    `PRODUCTS (published, real, verified U.S. availability only${isFullCatalogSample ? "; a representative sample across categories, not the full catalog" : "; narrowed to what matches the shopper's question"})`,
     productLines,
     "",
-    `REVIEWS (one per line${omittedCount > 0 ? `; a ${MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE}-per-product, ${MAX_GROUNDING_REVIEWS}-total sample of this catalog's real reviews, not the full set; say so if asked about total review counts` : ""})`,
+    `REVIEWS (one per line${omittedCount > 0 ? `; a ${MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE}-per-product, ${MAX_GROUNDING_REVIEWS}-total sample of this selection's real reviews, not the full set; say so if asked about total review counts` : ""})`,
     reviewLines,
   ].join("\n");
 }

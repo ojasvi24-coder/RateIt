@@ -25,7 +25,7 @@ also why datasets with a noncommercial license are in scope for local use: see
   price, durability. Running shoes shipped second once matching proved category-agnostic;
   the site now spans nine categories, data-driven from `data/categories/*.json`.
 - Rule-based matching is the backbone for `/find`, `/products/[id]`, and `/compare`. `/ask`
-  layers an LLM on top (via the Vercel AI SDK, currently Groq's Llama 3.3 70B), grounded
+  layers an LLM on top (via the Vercel AI SDK, currently Groq's gpt-oss-120b), grounded
   only in real, published, customer-facing-eligible review data, bound by the same "cite it
   or say not stated" rule. It is off by default: it only runs when an operator sets
   `GROQ_API_KEY`, and degrades to a clear "not configured" message otherwise, so the core

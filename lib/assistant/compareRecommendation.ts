@@ -5,7 +5,7 @@ import { computeInsight, getProduct, reviewsForProduct } from "@/lib/matching";
 import { disallowedReviewIds } from "@/lib/assistant/context";
 import type { PriorityKey } from "@/lib/types";
 
-const MODEL = "llama-3.3-70b-versatile";
+const MODEL = "openai/gpt-oss-120b";
 
 const CompareRecommendationSchema = z.object({
   recommendedProductId: z
@@ -83,7 +83,8 @@ export async function generateCompareRecommendation(
   try {
     const result = await generateText({
       model: groq(MODEL),
-      maxOutputTokens: 1024,
+      maxOutputTokens: 500,
+      providerOptions: { groq: { reasoningEffort: "low" } },
       system: SYSTEM_PROMPT,
       prompt: userMessage,
       output: Output.object({ schema: CompareRecommendationSchema }),

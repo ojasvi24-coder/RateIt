@@ -5,7 +5,14 @@ import { prisma } from "@/lib/db";
 import { getProduct, reviewsForProduct } from "@/lib/matching";
 import { disallowedReviewIds } from "@/lib/assistant/context";
 
-const MODEL = "llama-3.3-70b-versatile";
+const MODEL = "openai/gpt-oss-120b";
+
+/** Caps how many reviews are sent for one product's summary. Without this, a
+ * heavily-reviewed product (one real product in this catalog has 1,596 reviews) can
+ * alone exceed Groq's free-tier rate limit of 8,000 tokens per minute, prompt and
+ * completion combined, in a single request. Prefers reviews with attribute-mention
+ * evidence, the same preference buildGroundingContext uses, over a plain truncation. */
+const MAX_REVIEWS_FOR_SUMMARY = 20;
 
 const ProductSummarySchema = z.object({
   pros: z.array(z.string()).max(5).describe("Recurring positives, each under 15 words."),
@@ -84,7 +91,11 @@ export async function generateProductSummary(productId: string): Promise<Product
     }
   }
 
-  const reviewLines = reviews
+  const sampledReviews = [...reviews]
+    .sort((a, b) => b.attributeMentions.length - a.attributeMentions.length)
+    .slice(0, MAX_REVIEWS_FOR_SUMMARY);
+
+  const reviewLines = sampledReviews
     .map((r) => {
       const mentions = r.attributeMentions.map((m) => `${m.attribute}:${m.polarity}`).join(", ");
       return `[${r.id}] "${r.text}" (attributes: ${mentions || "none"})`;
@@ -97,7 +108,8 @@ export async function generateProductSummary(productId: string): Promise<Product
   try {
     const result = await generateText({
       model: groq(MODEL),
-      maxOutputTokens: 1024,
+      maxOutputTokens: 500,
+      providerOptions: { groq: { reasoningEffort: "low" } },
       system: SYSTEM_PROMPT,
       prompt: userMessage,
       output: Output.object({ schema: ProductSummarySchema }),
@@ -109,7 +121,7 @@ export async function generateProductSummary(productId: string): Promise<Product
   }
   if (!parsed) return null;
 
-  const validIds = new Set(reviews.map((r) => r.id));
+  const validIds = new Set(sampledReviews.map((r) => r.id));
   const result: Omit<ProductSummaryResult, "generatedAt" | "cached"> = {
     pros: parsed.pros,
     cons: parsed.cons,

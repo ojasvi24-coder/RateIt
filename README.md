@@ -74,7 +74,7 @@ npm run dev
 
 Without a key, `/ask` shows a plain "not configured" message and the product-page AI
 summary section simply does not render, instead of either one erroring. Each query or
-summary that does run is a real call to Groq's API (`llama-3.3-70b-versatile`, via the
+summary that does run is a real call to Groq's API (`openai/gpt-oss-120b`, via the
 Vercel AI SDK), grounded only in reviews actually stored in the database and filtered
 server-side so it can never cite a product or review id that does not actually exist
 there. Product-page summaries are cached per product and only regenerated when that
