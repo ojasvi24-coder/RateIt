@@ -5,6 +5,12 @@ import type { CategoryId } from "@/lib/types";
 // These are integration tests: they run against the real seeded SQLite database
 // (prisma/dev.db), not mocked data. Run `npx prisma db seed` before `npm test` if the
 // database is empty or was just reset.
+//
+// All of this project's real fixture products (headphones, running_shoes) are marked
+// dataOrigin: "fictional_seed" and are hidden from every customer-facing read path by
+// default (see lib/matching/eligibility.ts). This suite intentionally exercises the
+// matching engine directly against that fixture data, so every call below opts back in
+// via includeFictionalSeed/requireEligible: false, not customer-facing eligibility.
 
 const ALL_HEADPHONE_PRIORITIES = ["comfort", "noise_cancelling", "battery", "sound", "price", "durability"];
 const ALL_RUNNING_SHOE_PRIORITIES = [
@@ -18,8 +24,8 @@ const ALL_RUNNING_SHOE_PRIORITIES = [
 
 async function traceabilityCheck(productIds: string[], priorities: string[]) {
   for (const productId of productIds) {
-    const insight = await computeInsight({ productId, priorities });
-    const reviews = await reviewsForProduct(productId);
+    const insight = await computeInsight({ productId, priorities, requireEligible: false });
+    const reviews = await reviewsForProduct(productId, { requireEligible: false });
     const reviewIds = new Set(reviews.map((r) => r.id));
 
     for (const fit of [...insight.goodFit, ...insight.tradeOffs]) {
@@ -40,7 +46,7 @@ async function traceabilityCheck(productIds: string[], priorities: string[]) {
 
 describe("computeInsight traceability", () => {
   it("backs every headphones good fit and trade-off line with real review ids, or marks it not stated", async () => {
-    const products = await productsForCategory("headphones");
+    const products = await productsForCategory("headphones", { includeFictionalSeed: true });
     await traceabilityCheck(
       products.map((p) => p.id),
       ALL_HEADPHONE_PRIORITIES,
@@ -48,7 +54,7 @@ describe("computeInsight traceability", () => {
   });
 
   it("backs every running shoes good fit and trade-off line with real review ids, or marks it not stated", async () => {
-    const products = await productsForCategory("running_shoes");
+    const products = await productsForCategory("running_shoes", { includeFictionalSeed: true });
     await traceabilityCheck(
       products.map((p) => p.id),
       ALL_RUNNING_SHOE_PRIORITIES,
@@ -56,7 +62,11 @@ describe("computeInsight traceability", () => {
   });
 
   it("never fabricates a fit for a priority with zero reviews on that attribute", async () => {
-    const insight = await computeInsight({ productId: "fieldtone-pro", priorities: ["durability"] });
+    const insight = await computeInsight({
+      productId: "fieldtone-pro",
+      priorities: ["durability"],
+      requireEligible: false,
+    });
     expect(insight.goodFit.length).toBe(0);
     expect(insight.tradeOffs.length).toBe(0);
     expect(insight.notStated[0]?.attribute).toBe("durability");
@@ -64,7 +74,7 @@ describe("computeInsight traceability", () => {
 
   it("throws rather than silently matching a priority key from the wrong category", async () => {
     await expect(
-      computeInsight({ productId: "stridefoam-horizon", priorities: ["comfort"] }),
+      computeInsight({ productId: "stridefoam-horizon", priorities: ["comfort"], requireEligible: false }),
     ).rejects.toThrow();
   });
 });
@@ -74,6 +84,7 @@ describe("conflicts", () => {
     const insight = await computeInsight({
       productId: "nimbus-anc",
       priorities: ["comfort", "noise_cancelling", "battery"],
+      requireEligible: false,
     });
     const comfortConflict = insight.conflicts.find((c) => c.attribute === "comfort");
     expect(comfortConflict).toBeDefined();
@@ -82,13 +93,13 @@ describe("conflicts", () => {
   });
 
   it("does not report a conflict when an attribute has no opposing evidence", async () => {
-    const insight = await computeInsight({ productId: "nimbus-anc", priorities: ["battery"] });
+    const insight = await computeInsight({ productId: "nimbus-anc", priorities: ["battery"], requireEligible: false });
     const batteryConflict = insight.conflicts.find((c) => c.attribute === "battery");
     expect(batteryConflict).toBeUndefined();
   });
 
   it("surfaces a fit conflict for pacecore-tempo between narrow and wide feet", async () => {
-    const insight = await computeInsight({ productId: "pacecore-tempo", priorities: ["fit"] });
+    const insight = await computeInsight({ productId: "pacecore-tempo", priorities: ["fit"], requireEligible: false });
     const fitConflict = insight.conflicts.find((c) => c.attribute === "fit");
     expect(fitConflict).toBeDefined();
     expect(fitConflict!.positiveReviewIds.length).toBeGreaterThan(0);
@@ -98,10 +109,12 @@ describe("conflicts", () => {
 
 describe("Maya's path: travel, comfort, noise cancelling, battery", () => {
   it("ranks nimbus-anc highly and surfaces its comfort trade-off", async () => {
-    const products = await productsForCategory("headphones");
+    const products = await productsForCategory("headphones", { includeFictionalSeed: true });
     const ranked = await rankProducts(
       products.map((p) => p.id),
       ["travel", "comfort", "noise_cancelling", "battery"],
+      undefined,
+      { requireEligible: false },
     );
     const nimbus = ranked.find((r) => r.productId === "nimbus-anc")!;
     expect(nimbus).toBeDefined();
@@ -114,10 +127,12 @@ describe("Maya's path: travel, comfort, noise cancelling, battery", () => {
 
 describe("running shoes: a marathoner's path", () => {
   it("ranks cloudrest-endurance above zephyr-mile for long distance cushioning", async () => {
-    const products = await productsForCategory("running_shoes");
+    const products = await productsForCategory("running_shoes", { includeFictionalSeed: true });
     const ranked = await rankProducts(
       products.map((p) => p.id),
       ["long_distance", "cushioning", "durability"],
+      undefined,
+      { requireEligible: false },
     );
     const cloudrest = ranked.find((r) => r.productId === "cloudrest-endurance")!;
     const zephyr = ranked.find((r) => r.productId === "zephyr-mile")!;
@@ -131,6 +146,7 @@ describe("custom priority keyword matching", () => {
       productId: "fieldtone-pro",
       priorities: ["sound"],
       customKeyword: "footsteps",
+      requireEligible: false,
     });
     const keywordMatches = insight.matchReasons.filter((m) => m.isKeywordMatch);
     expect(keywordMatches.length).toBeGreaterThan(0);
@@ -142,7 +158,7 @@ describe("category scoping", () => {
   it("productsForCategory only returns products in that category", async () => {
     const categories: CategoryId[] = ["headphones", "running_shoes"];
     for (const category of categories) {
-      const list = await productsForCategory(category);
+      const list = await productsForCategory(category, { includeFictionalSeed: true });
       expect(list.length).toBeGreaterThan(0);
       expect(list.every((p) => p.category === category)).toBe(true);
     }

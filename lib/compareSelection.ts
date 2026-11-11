@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 
 const STORAGE_KEY = "rateit:compare-selection";
-const MAX_COMPARE = 4;
+// Matches the comparison page's own display limit (CompareView, MAX_COMPARE): comparing
+// more than 3 products at once stops being readable as a side-by-side table.
+const MAX_COMPARE = 3;
 
 function readSelection(): string[] {
   if (typeof window === "undefined") return [];

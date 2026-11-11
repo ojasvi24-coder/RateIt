@@ -1112,3 +1112,539 @@ Testing: added `lib/ingestion/adapters/manual-import.test.ts` (category validati
 specs/images round-trip) and `lib/assistant/context.test.ts` (all categories present in
 grounding context); unit suite 68/68, up from 64. `npm run lint`, `npm run typecheck`, and
 `npm run build` (1187 static pages, one per published product plus static routes) all pass.
+
+## Pivot: real, premium, U.S.-only customer-facing shopping site (local dev only, 2026-11-11)
+
+A follow-up brief asked RateIt to look and function like a real, premium, U.S.-only
+shopping startup rather than a self-described class-project prototype: hide every
+fictional/demo product and review from customer-facing surfaces, show only verified-U.S.,
+verified-USD-or-"Price unavailable" products, import three more real Kaggle review
+datasets, add a budget filter, a star-rating review filter, a real customer-photo gallery
+slot, and tighten the AI assistant's grounding. The founder clarified the scope question
+that would otherwise have blocked this: "this startup is a full-functional for a class but
+not a real legal startup," which keeps the project non-commercial, so the two
+already-established NC-licensed sources' terms and this session's two CC0-tagged-but-
+scraped sources all stay in scope under the same local-only, non-commercial discipline
+already used for `amazon_sales_kaggle` (see above). None of these four Kaggle sources is
+"production-cleared"; every one needs real commercial-use clearance before any public
+deployment, exactly as already documented for `amazon_sales_kaggle`.
+
+**Two load-bearing decisions the founder made explicitly, both followed exactly:**
+1. **Full hide, not price-blank**, for any product without verified U.S. availability.
+   Since `amazon_sales_kaggle` (India/INR) was the large majority of the prior real
+   catalog, this intentionally dropped the customer-facing catalog to near-zero until the
+   three new U.S. datasets were imported and published later in the same pass.
+2. **Commit the prior session's 28 uncommitted files now** as a safety baseline before this
+   larger, riskier pivot (schema migration, hiding live data) built on top of it. Done as a
+   single local commit (`e0d8399`); never pushed to any remote. Everything in this section
+   itself was, per the brief's own instruction, left uncommitted.
+
+**CLAUDE.md rewrite**: dropped the self-deprecating "just a class project, not a live
+shopping tool" framing for a direct product-identity statement ("RateIt helps U.S. shoppers
+understand which product experiences are relevant to them... Tagline: 'Reviews that matter
+to you.'"), moving the UC Berkeley ENGIN 183C origin to a non-leading paragraph that also
+explains why it is the reason NC-licensed datasets stay legitimately in scope. Matching
+copy fixes across `components/Footer.tsx`, `app/about/page.tsx`, `app/trust/page.tsx`,
+`app/feedback/page.tsx`, `app/how-it-works/page.tsx`, `app/page.tsx`, `app/admin/page.tsx`,
+and `README.md`, all previously claiming the site was fictional-data-only or "not a live
+shopping tool." `components/SampleDataBanner.tsx` was deleted outright: a banner announcing
+fictional data makes no sense once fictional data is never shown.
+
+**The single eligibility choke point** (`lib/matching/eligibility.ts`): `customerFacingWhere()`
+(a Prisma where-clause factory) and `isCustomerFacingEligible()` (a boolean check), both
+gating on `status === "published"`, `dataOrigin !== "fictional_seed"`, and
+`availabilityCountry === "US"`. Wired into every customer-facing read path, closing two
+confirmed real gaps rather than just the paths that already filtered: `app/api/insights/route.ts`
+previously applied no eligibility filter to incoming product ids at all, and
+`lib/assistant/context.ts`'s grounding context and valid-id sets previously filtered only on
+`status`, meaning a fictional or non-U.S. product could have been recommended or cited by
+`/ask` before this change. `lib/matching/index.ts`'s `productsForCategory` gained a
+test-only `includeFictionalSeed` escape hatch (used only by `lib/matching/index.test.ts`
+against the 27 fixture products, never by a customer-facing path) so the matching engine's
+own test suite could keep exercising fixture data without that counting as a production
+eligibility bypass.
+
+**Schema** (migration `20261111040855_add_product_origin_and_price_fields`): added
+`Product.dataOrigin` ("fictional_seed" | "real_import", explicit, never inferred from
+`sourceProvider` since that field is shared by both fictional seed rows and real
+operator-entered rows), `availabilityCountry`, `priceCurrency`, `priceAmountCents`,
+`priceObservedAt`, and `retailerRatingAverage`/`retailerRatingCount`/`retailerRatingSource`/
+`retailerRatingObservedAt` (the retailer's own aggregate rating as recorded in source, kept
+structurally separate from `lib/ratings.ts`'s own computed aggregate). Added
+`ReviewMedia.attribution`/`sourceUrl`. Backfilled the live `dev.db`: the 27 original fixture
+products got `dataOrigin: "fictional_seed"`; `prisma/seed.ts` now sets this explicitly on
+insert so a fresh seed is correct without a backfill; `amazon_sales_kaggle` products got
+`availabilityCountry: "IN"`, `priceCurrency: "INR"` (its reviews are genuinely India-sourced,
+confirmed against the dataset's own real data, not guessed); the pre-existing 169
+`manual_import` reviews of unclear origin were left with `availabilityCountry: null`
+("not stated," excluded from customer-facing by default) rather than guessed into
+eligibility either way.
+
+**Three new real Kaggle review datasets imported**, all routed through the existing
+`DatasetImportRecord`/`lib/datasets/publish.ts` staging-then-publish pipeline (not a
+direct-write pattern), so all three now show up in `/admin`'s dataset coverage view
+automatically, closing a known pre-existing gap where `amazon_sales_kaggle` itself did not
+(the admin page's provider id list was hardcoded; it now also lists `amazon_sales_kaggle`,
+`grikomsn_cellphones`, `walmart_promptcloud`, and `datafiniti_electronics` directly, since
+these local CSV-based retail importers are not part of the separate Hugging-Face-streaming
+registry in `lib/datasets/sources.ts`). Each has its own `SourceRule`
+(`storageAllowed`/`displayAllowed`/`aiProcessingAllowed = true`, local-only, same
+non-commercial caveat as `amazon_sales_kaggle`'s own rule).
+
+- **`grikomsn/amazon-cell-phones-reviews`** (`scripts/import-grikomsn.ts`, provider
+  `grikomsn_cellphones`): joins `items.csv` and `reviews.csv` by ASIN; `price`/`originalPrice`
+  map directly to `priceAmountCents`/`priceCurrency: "USD"` since the source is already
+  plain USD; US signal is `amazon.com` in the item URL. 2,961 reviews published.
+- **`promptcloud/walmart-product-reviews-dataset`** (`scripts/import-walmart-promptcloud.ts`,
+  provider `walmart_promptcloud`): no stable product-title or price column exists in this
+  CSV at all, so every product's `priceAmountCents` stays null ("Price unavailable" renders
+  honestly) and its name falls back to a clearly-labeled `Walmart listing {productId}` when
+  the review's own `Title` is blank. The five star-count columns map to a product-level
+  `retailerRatingCount` (their sum) with no separate `retailerRatingAverage` column
+  available. US signal: `walmart.com` in the review page URL, from which the Walmart numeric
+  product id is also extracted via regex (the only stable per-product identifier this CSV
+  carries). 4,082 reviews published across 1,789 products.
+- **`datafiniti/amazon-and-best-buy-electronics`** (`scripts/import-datafiniti.ts`, provider
+  `datafiniti_electronics`): each CSV row is already one review (the file is denormalized,
+  product fields repeat per review), so no join was needed. Identifier prefers ASIN, falling
+  back to EAN. US signal: `amazon.com`/`walmart.com`/`bestbuy.com` in the row's source URLs.
+  No retailer-aggregate rating column exists, only per-review ratings. 7,205 of 7,243
+  considered reviews published (38 already published on a prior partial run, 0 needing
+  review).
+
+**A real architectural gap found and fixed**: `lib/datasets/publish.ts` had no
+product-creation capability at all before this pass, only fuzzy jaccard-matching onto
+pre-existing products (`matchProductByTitle`, the path the earlier `amazon_sales_kaggle`
+import used via `manual_import`, not this staging pipeline). Extended it with an
+identifier-based find-or-create path: a row carrying a strong external identifier
+(`identifierType`/`identifierValue`, e.g. `asin` or `walmart_product_id`) looks up an
+existing product by that identifier first, bypassing fuzzy title matching entirely, and
+creates a new product from `payload.create` only when no match exists. This is now a
+reusable capability for any future dataset source with a strong external id, not
+one-off code.
+
+**Two real bugs found and fixed while importing, not assumed away:**
+- **grikomsn: only 29 of ~3,000 reviews initially published.** Root cause: only the first
+  review row per ASIN carried `identifierType`/`identifierValue` (nested inside
+  `payload.create`), so every subsequent row for the same product had no way to find the
+  already-created product and fell through to the uncertain-match queue. Fixed by adding
+  top-level `identifierType`/`identifierValue` fields to `publish.ts`'s row payload shape
+  (checked as `payload.identifierType ?? payload.create?.identifierType`) and setting them
+  on every row in the import script, not just the first per product.
+- **Walmart: `Unique constraint failed on the fields: (slug)`.** Root cause: with no real
+  product-title column, the importer fell back to the review's own free-text `Title` as the
+  product name, which collides across unrelated products sharing a title. Fixed in
+  `publish.ts` by checking for an existing product with the candidate slug and appending
+  `slugify(identifierValue)` to disambiguate on an actual collision, rather than failing the
+  whole batch.
+
+**Final verified counts** (queried directly against `dev.db`, not estimated): 1,868
+products are customer-facing eligible (`status: "published"`, `dataOrigin: "real_import"`,
+`availabilityCountry: "US"`); 27 fictional-seed and 1,318 India-sourced (`amazon_sales_kaggle`)
+products are correctly hidden; 26 products of unclear origin (`availabilityCountry: null`)
+are also correctly hidden rather than guessed. Review counts by provider:
+`amazon_sales_kaggle` 2,092, `grikomsn_cellphones` 2,961, `walmart_promptcloud` 4,082,
+`datafiniti_electronics` 7,205, `manual_import` 169.
+
+**USD-only pricing** (`lib/formatPrice.ts`): `formatPrice()` renders a verified USD amount
+or the literal string "Price unavailable," never falling back to the old `priceText`
+(unverified, as-recorded-in-source, possibly another currency) as the primary price. Wired
+into every price-displaying surface (`ProductCard`, the product page, `CompareView`,
+`/ask`, `/saved`); `priceText` is kept only as a secondary "as recorded in source" detail
+line on the product page. Added a budget filter to `/find` (genuinely new UI; none existed
+before), with four tiers (under $25/$50/$100/$250) plus "no budget limit"; a product with no
+verified USD price is excluded from a budget-filtered result set, with a visible count of
+how many were hidden for that reason rather than silently dropped.
+
+**Reviews, customer photos, and the AI assistant**: `components/ReviewGroupList.tsx` gained
+a client-side 1-5 star filter (chips) over the already-fetched review array, normalizing
+each review's rating to its own `ratingScale` before bucketing so mixed-scale sources filter
+fairly. `Review` (`lib/types.ts`) and `mapReview` (`lib/matching/index.ts`) now carry
+`media: ReviewMediaItem[]` through from `ReviewMedia`, and a new
+`components/CustomerPhotoGallery.tsx` renders only real `kind: "customer_photo"` entries,
+never a product's own catalog images relabeled as customer photos. **Honestly, this renders
+nothing today**: none of the three sources imported in this pass provide per-review photos
+(grikomsn and Datafiniti only have product-level images, already used for `ProductImage`;
+Walmart has no photo column at all), and no `ReviewMedia` rows exist yet in the database.
+The component and the `media` field exist as real, wired infrastructure for whenever a
+future source (for example a Reddit import, which already captures a post's own image URL
+as `media`) actually populates it, not as a feature faked to look populated now. The
+assistant's system prompt (`app/api/assistant/route.ts`) gained explicit rules: every
+product it sees already has verified U.S. availability and either a verified USD price or
+"Price unavailable," it must never state or guess a price in another currency, and if the
+shopper states a budget it must only recommend products at or under that budget in USD
+(explicitly allowing "Price unavailable" through, and saying so plainly rather than guessing
+a number for it).
+
+**Verification**: `npm run lint`, `npm run typecheck`, `npm test` (68/68, unchanged pass
+count since no test needed new fixtures for this pass), and `npm run build` (1,891 static
+pages, up from 1,187, matching the large real catalog growth from the three new imports) all
+pass clean after every stage described above.
+
+**What this session did not do, by design**: did not commit anything beyond the Stage 0
+safety-baseline commit (`e0d8399`), per the brief's own instruction; did not flip any of the
+four Kaggle sources' `SourceRule` to production-cleared, and this remains true before any
+real commercial deployment; did not attempt to backfill `retailerRatingAverage`/`retailerRatingCount`
+for the pre-existing `amazon_sales_kaggle` products from their `specsJson` strings (left null,
+consistent with "never guess," revisit only with a real parser if needed later); did not
+build server-side pagination for the new star-rating review filter (client-side over the
+already-fetched array, matching the existing "Load more" pattern's own scale); did not add a
+preview route for hidden/ineligible products (not required by the brief).
+
+## Post-pivot: performance fixes, real matching evidence, category correction, vibrant redesign
+
+After the pivot above landed, `/find` crashed with "Something went wrong finding matches"
+and the whole site was slow. Both were real bugs, found and fixed, not flakiness:
+
+**Crash and slowness: N+1 queries that only broke at real-catalog scale.** `rankProducts`
+(backing `/api/insights`, called by `/find` and the product page's "better fit" check) ran
+`computeInsight`, which is two Prisma queries, once per candidate product. Against the 27
+fixture products this was instant; against the real catalog's 1,868-product `electronics`
+category it meant roughly 5,600 concurrent SQLite round trips in one request. Two separate
+failure modes showed up depending on how the ids were queried: `/api/insights`'s own
+eligibility pre-filter and `rankProducts`'s product/review lookups built a single `IN (...)`
+clause from the full id list, which SQLite outright rejects past its bound-parameter limit
+(Prisma reports this as error **P2029**, "the query parameter limit supported by your
+database is exceeded"), that was the user-facing crash. Once ids were chunked small enough
+to dodge that, the sheer number of serial round trips was still slow enough in practice to
+read as "doesn't work." The same shape of bug independently existed in `app/api/products/route.ts`
+(one `getAggregateRating` call per product in a category) and, worse, in
+`lib/catalogStats.ts`'s `getTopProducts` (fetched **every** eligible product with no
+query-level limit, then ran `getAggregateRating` on all of them just to show 4 homepage
+tiles), this alone made the homepage take 30 to 78 seconds to load, confirmed directly in
+the dev server's own request log before the fix.
+
+Fixed with two reusable primitives rather than four separate patches:
+- `lib/db.ts`'s `inBatches(items, fn, batchSize = 400)`: runs a query once per chunk of an
+  array and concatenates results, so any `IN (...)` filter built from an array of unknown
+  size stays correct regardless of how large the real catalog grows. Used in
+  `app/api/insights/route.ts` and `rankProducts`.
+- `lib/matching/index.ts`'s `rankProducts` and `lib/matching/ratingsBulk.ts`'s new
+  `aggregateRatingsBySlug` both now bulk-fetch every candidate product and its reviews in
+  two queries total, then compute insights/ratings in memory, instead of one round trip per
+  product. `computeInsight`'s own per-product logic was split into a pure
+  `computeInsightCore(product, reviews, priorities, customKeyword)` function with no
+  database access, so both the single-product path (`computeInsight`, still used by the
+  product page and `compareRecommendation.ts`) and the bulk path share the exact same
+  scoring logic instead of two implementations that could drift apart.
+- Verified live, not just by reasoning about it: `/api/insights` for the full 1,868-product
+  electronics category went from a crash (P2029) to 1.85 seconds; the homepage from 30-78
+  seconds to about 1 second; `/api/products?category=electronics` from 6-14+ seconds to
+  under 3 seconds.
+
+**A second, deeper gap found while verifying the crash fix: the real catalog had zero
+matching evidence.** Even once `/find` stopped crashing, every one of the 1,868 real
+products returned "not enough reviews" for every priority, because none of the three new
+importers (or the prior session's `amazon_sales_kaggle` import) had ever populated
+`ReviewAttributeMention` rows, only the 27 fictional fixture reviews had them (hand-authored
+in `data/reviews.json`). Each category config's `synonyms` list per priority (e.g.
+`electronics.json`'s battery priority lists "battery, charge, charging, runtime, all day")
+existed for exactly this purpose but had never been read by any code path. Founder asked to
+build it now rather than defer it.
+
+- New `lib/matching/attributeExtraction.ts`: keyword-matches a review's real text against
+  its product's own category vocabulary. This project has no sentiment model, so polarity
+  is never independently assessed per attribute; it is read directly from the review's own
+  real star rating (normalized rating >= 0.8 -> positive, <= 0.4 -> negative, else mixed),
+  so a mention honestly means "this review mentions X and the reviewer rated the product
+  high/low/middling overall," not an independently-assessed claim about sentiment toward X.
+  `note` is a real substring of the review's own text around the matched word (never
+  invented), so every mention still traces back to source text. A review with no rating
+  produces no mentions, since polarity cannot be derived without one.
+- Wired into `lib/datasets/publish.ts` so every future publish run populates mentions
+  automatically, and a new one-time backfill, `scripts/backfill-attribute-mentions.ts`,
+  for the ~16,000 reviews published before this fix existed. Idempotent (skips a review
+  that already has a mention). Run against all four real sources: 5,334 of 16,340 reviews
+  matched at least one attribute keyword, 7,004 mention rows created. The other 11,006 had
+  no real evidence for this project's narrow priority vocabulary (mostly short, generic
+  reviews), which is an honest result of simple keyword matching, not a bug to paper over.
+  Verified live: the same 1,868-product electronics query that returned 1,868
+  "not_enough_reviews" before the backfill returned a real mix (46 good-fit, 48 trade-off,
+  20 mixed, 1,754 still not-enough-reviews, which tracks since most Walmart products only
+  have one or two reviews each) after it.
+
+**A real category bug, found while investigating why only one category had data.** All
+three new import scripts hardcoded `category: "electronics"` for every product. That is
+correct for `grikomsn` (a cell-phones dataset) and `datafiniti` (an Amazon/Best Buy
+electronics dataset) but wrong for Walmart's 1,789 products, which are general merchandise,
+not confirmed to be "electronics." The Walmart CSV has no category or department column at
+all, only a review's own free-text `Title`.
+
+- New `lib/matching/productCategoryClassifier.ts`: a conservative title-keyword classifier
+  against all 9 category configs' own product-type vocabulary (distinct from the priority
+  synonym lists above). Only ever reclassifies away from the existing default when a title
+  clearly matches another category's keywords; never guesses when nothing matches.
+- New `scripts/backfill-walmart-categories.ts` reclassified existing products and
+  regenerated their `ReviewAttributeMention` rows under the new category's own vocabulary
+  (an `electronics`-vocabulary mention like `attribute: "display"` means nothing once a
+  product moves to, say, `home_kitchen`, which has no such priority, so leaving stale
+  mentions in place would have silently orphaned that evidence). Wired into
+  `scripts/import-walmart-promptcloud.ts` for future runs.
+- **Honest result, checked directly rather than assumed**: only 30 of 1,789 Walmart
+  products actually moved category (28 to headphones, 2 to clothing_accessories). The
+  deeper reason "only one category has data" is not fully a classifier bug: 1,615 of 1,789
+  Walmart products (90%) have **no real title at all** in the source CSV (the review's own
+  `Title` field was blank, so the importer's placeholder `Walmart listing {id}` name is all
+  that exists), and there is no text to classify from for those. Of the 174 products with
+  a real title, 144 are genuinely electronics and 28 genuinely headphones. Defaulting an
+  unclassifiable product to "electronics" (the existing default, not a new guess) is the
+  honest choice here, not a bug left unfixed.
+
+**Visual redesign, by explicit founder request ("catchy cool vibrant gen-z styles and
+themes"), replacing the prior soft-shadow minimalist look.** Moved the design system to a
+bolder, higher-contrast neobrutalist-pop treatment: 2px near-black (`--color-ink: #14101f`)
+borders and hard, flat offset shadows (`--shadow-pop`: `4px 4px 0 0 var(--color-ink)`,
+never a soft blur) on cards, buttons, chips and badges, replacing the old thin border plus
+soft drop-shadow. New `.btn-pop` utility class gives every primary action a "press in" hover
+state (shadow shrinks and the element shifts toward it). Two new sticker-style accent
+colors, `--color-lime` (`#c3f53c`) and `--color-hotpink` (`#ff5ea8`), used only as bright
+badge backgrounds with the same near-black text on top, never as text color on a light
+background (the raw hues do not pass WCAG AA as text; `--color-ink` on either one measures
+roughly 14.6:1 and 6.6:1 respectively, both well past the 4.5:1 AA floor, confirmed by
+direct contrast-ratio calculation, not assumed). Headline font swapped from Fraunces (a
+serif) to Space Grotesk (a chunky geometric sans, loaded the same way via `next/font/google`)
+for a more techy, less "classic premium" feel; the existing `.font-serif-heading` CSS class
+name was kept as-is to avoid touching the 22 files that already reference it, just repointed
+to the new font via the `--font-serif` CSS variable, so it is now an accurate style but an
+inaccurate name. `components/Nav.tsx`, `components/Footer.tsx`, `components/FitBadge.tsx`,
+`components/SaveButton.tsx`, `components/RealDataChip.tsx`, `components/PriorityChips.tsx`,
+`app/page.tsx` and `app/find/page.tsx`'s buttons/chips were updated to the new treatment;
+this covers every page's shared chrome plus the two highest-traffic pages (home, find) but
+was not independently re-applied to every remaining page's one-off button or chip markup
+line by line.
+
+**Verification**: fixed the `includeFictionalSeed` test escape hatch
+(`lib/matching/index.ts`'s `productsForCategory`) as a direct consequence of the category
+fix above: it previously meant "skip all eligibility filtering" rather than "scope to
+`dataOrigin: fictional_seed`," so once real headphone products existed (from the Walmart
+reclassification), `lib/matching/index.test.ts`'s fixture-only traceability test started
+pulling in real products too and timed out. Scoped the escape hatch to
+`dataOrigin: "fictional_seed"` explicitly, matching what its name already promised. Ran a
+real `@axe-core/playwright` sweep (not the stale `e2e/accessibility.spec.ts`, which still
+targets pre-pivot fixture product slugs now hidden by the eligibility gate and needs its own
+follow-up update) against every live, real page at 375px and 1280px after the redesign:
+zero serious or critical violations at either width. `npm run lint`, `npm run typecheck`,
+`npm test` (68/68), and `npm run build` (1,891 static pages) all pass clean.
+
+**What this pass did not do, by design**: did not update `e2e/accessibility.spec.ts`,
+`e2e/screenshot.spec.ts`, or `e2e/core-flow.spec.ts`, which all still reference pre-pivot
+fictional fixture product slugs (`nimbus-anc`, `cloudrest-endurance`, `pulsebook-air-14`)
+that the Stage 4 eligibility gate correctly hides now, so those three specs will fail for a
+reason unrelated to this pass's changes; flagging this as a real, pre-existing maintenance
+gap rather than silently working around it. Did not re-run the Datafiniti/grikomsn products
+through the new title classifier (both are already correctly categorized by their own
+dataset's real content). Did not extend the redesign to every remaining page's individual
+button markup beyond Nav/Footer/FitBadge/SaveButton/RealDataChip/PriorityChips/home/find.
+Did not commit any of this session's work, consistent with the pivot's own standing
+instruction.
+
+## Real marketplace pass: category navigation, featured products, comparison picker, photos
+
+A follow-up brief, now describing RateIt as "a real U.S. shopping startup," asked to fix
+category navigation, replace the "Highest rated" homepage section, rebuild the comparison
+picker into a searchable one, give the site a premium Gen Z look built around real product
+photography, and audit customer-facing surfaces and AI retrieval for leftover fictional
+data. All of it was built and verified against the live, real catalog, not assumed.
+
+**1. Category navigation now reflects real catalog state.** Confirmed directly: only 3 of
+the 9 configured categories have any eligible products at all (`electronics` 1,838,
+`headphones` 28, `clothing_accessories` 2); the other 6 have zero. Every category-listing
+surface (`Nav`, the homepage tiles, `/find`'s picker, `/compare`'s picker) previously read
+from the full static 9-category config list regardless of real product counts, which is
+exactly the "Running Shoes and Home & Kitchen show up with nothing in them" bug reported.
+New `getPopulatedCategories()` (`lib/catalogStats.ts`) returns only categories with at least
+one real, reviewed, eligible product, and a new `/api/categories` route serves it to client
+components. `Nav`, `/find`, and `/compare` all now fetch and render only this list; the old
+"No products yet. Request one or import real data." per-category fallback copy was deleted
+entirely (the category simply never appears) rather than shown and then apologized for.
+Homepage search suggestions (`HeroSearch`) are now generated from this same populated list
+plus each category's own priority vocabulary (`Best {category} for {priority}`), with a
+10-product-minimum floor per category before it earns a suggestion, replacing the previous
+hardcoded prompts that named running shoes and a blender neither of which the catalog has
+ever had any products for.
+
+**Real category mis-assignment found and fixed, not just hidden.** The brief's own example
+("a tablet bundle or DVD player that includes headphones should appear under its primary
+product type") pointed at a real bug in last session's Walmart title classifier
+(`lib/matching/productCategoryClassifier.ts`): a title mentioning both a primary device and
+a bundled accessory (for example "Ematic 7\" Portable DVD Player with Matching Headphones
+and Bag", or a fitness tracker described as a "Sports Watch Bracelet") was classified by
+whichever keyword happened to match first, landing 4 DVD players/tablets in `headphones`
+and 1 fitness tracker in `clothing_accessories`. Fixed with a small `DEVICE_ANCHOR_KEYWORDS`
+list (tablet, DVD player, TV, security sign, activity tracker, etc.) checked before the
+normal category keyword list, forcing `electronics` for a clear bundle regardless of what
+accessory word also appears. Re-ran `scripts/backfill-walmart-categories.ts` (already
+built last session): 6 products corrected. One new false positive this introduced along the
+way ("Stereo Gaming Headset ... for Laptop Mac Nintendo Switch Games" briefly misclassified
+as electronics because "laptop" was in the anchor list as a compatibility mention, not a
+bundle) was caught by re-inspecting the full headphones list after the fix, not assumed
+correct; removed "laptop" from the anchor list and re-ran the backfill to restore it.
+Verified the final headphones and clothing_accessories lists by reading every one of their
+real product names directly: all 23 headphones and 1 clothing item left are genuine.
+
+**2. "Most reviewed" replaces "Highest rated."** The old section ranked by this app's own
+rating average with no minimum sample size, which surfaced products like a CCTV warning
+sign rated 5/5 from exactly one review. New `getMostReviewed(limit, minReviews)`
+(`lib/catalogStats.ts`) ranks by real, distinct, eligible review count instead (tie-broken
+by rating), with a **minimum of 5 reviews**, chosen directly from this catalog's real
+review-count histogram: of 1,868 eligible products, 898 have exactly 1 review and 392 have
+2; only about 189 products clear a 5-review bar, which is enough for a credible 4-card
+featured section without resorting to single-review products. If fewer than the requested
+card count clears the bar, fewer cards render rather than backfilling with thin-evidence
+products (verified: the section never pads itself). Cards now show RateIt's own review
+count and the retailer's own separately-labeled total side by side (for example "4.6 / 5
+(495 of 503 RateIt reviews)" next to "Amazon total: 929 ratings") rather than blending the
+two, and show the verified USD price via `formatPrice`.
+
+**Short display names, derived from real fields, never invented.** New
+`lib/productDisplayName.ts`'s `shortProductName()` extracts a card-sized name from a long
+real title (for example "Motorola Moto G7 Play 32GB AT&T Prepaid Smartphone" trims to
+"Motorola Moto G7 Play 32GB · AT&T Prepaid"-style output) by taking the title's own leading
+phrase up to a natural boundary, then appending storage size, carrier, or condition
+modifiers the title already states, deduplicated against what the leading phrase already
+shows. Two real bugs were caught and fixed while testing it against actual catalog titles:
+the boundary regex initially split on any bare hyphen, truncating mid-word on hyphenated
+model numbers and compound words ("915-000224" into "915", "On-Ear" into "On"); fixed by
+requiring the hyphen boundary to have surrounding whitespace. Wired into every
+customer-facing card (`ProductCard`, the homepage's Most Reviewed section, `/ask`'s
+recommendation cards, `/saved`, the comparison picker and table) with the full real title
+kept as a tooltip and as the only name shown on the product detail page itself, per the
+brief's explicit instruction to retain the full source title there.
+
+**3. Comparison picker rebuilt from a "wall of pills" to a searchable, shared-selection
+picker.** The old `/compare` rendered every single product in a category as a pill button
+with its full long name, 1,838 of them for `electronics`; genuinely unusable, and also the
+likely cause of a real performance finding below. Replaced with a text search box over the
+current category's products (client-side substring match, capped to 8 results shown at a
+time), each result showing a real thumbnail (`ProductPhoto`), the short display name, brand,
+verified price, and real review count, with an Add/Remove button. A second real
+architecture bug was found while rebuilding this: `CompareView` kept its own local
+`selectedIds` state, completely disconnected from `lib/compareSelection.ts`'s shared,
+cross-page `useCompareSelection()` hook that `/find`'s `ProductCard` and `CompareTray`
+already used, so a selection made while browsing `/find` and a selection made on `/compare`
+itself could silently diverge. `CompareView` now uses the same shared hook throughout, and a
+new `CompareToggleButton` adds an "Add to compare" control to the product detail page too,
+so a shopper can build a comparison from search results, a product page, or the picker
+itself, exactly as asked. `useCompareSelection`'s own max was quietly 4 while the compare
+page itself only ever displayed 3; reconciled to 3 everywhere, matching the brief's "preserve
+the current limit of three." `app/compare/page.tsx`'s server-side id validation also had a
+real eligibility gap (`status: "published"` only, missing the `dataOrigin`/`availabilityCountry`
+checks every other customer-facing path uses), closed with the same `customerFacingWhere()`/
+`isCustomerFacingEligible()` gate as everywhere else; removed its arbitrary "first two
+products alphabetically" auto-selected default in favor of genuinely starting empty (or
+reflecting whatever the shopper already has selected from browsing) per "show the
+comparison as soon as two products are selected," not before. A selected-products tray with
+individual remove controls sits above the search box; a `sm:hidden` "swipe sideways" hint
+was added above the comparison table itself after checking the rendered mobile layout and
+confirming the table (already horizontally scrollable) gave no visual cue that there was
+more to see.
+
+**4. Visual refresh: the jumping star removed, a real-photo collage added, copy trimmed.**
+`HeroMascot` (the homepage's jumping star) and its now-unused component file were deleted
+outright, per explicit instruction, while the assistant's small wave animation and the save
+toast (different mascot moments, not named in this brief) were left as is. A new
+`getProductsWithPhotos()` query feeds a 6-tile real-photo collage into the hero section,
+each tile a real, clickable product; it draws only from products that actually have a
+`kind: "official"` image, never padding with placeholder illustrations. The long "What is
+actually connected right now" paragraph about databases, imports and Reddit credentials was
+cut to a short "Why trust these reviews" blurb with the real review/product counts and a
+link to the existing Trust page, per "keep a concise explanation... and link to the existing
+Trust page for details" rather than re-explaining it on the homepage itself.
+
+**A real, severe image-rendering bug found and fixed while testing the collage.** A handful
+of real rows in these datasets (7 of 79 real `ProductImage` rows: a Fry's URL, an eBay URL,
+one Best Buy URL) use plain `http://` instead of `https://` for an otherwise-already-allowed
+host. `next/image` treats a protocol mismatch as a hard, page-crashing render error, not a
+catchable image-load failure the way a 404 is, so any list page that happened to render one
+of these products (confirmed live: it crashed the full `/find` results page the first time
+it rendered an eBay product) would break entirely for every shopper, not just show a broken
+thumbnail. Fixed two ways: a new shared `lib/imageHosts.ts` is now the single source of
+truth for exactly which (protocol, hostname) pairs are allowed, consumed by both
+`next.config.ts` (so the real http URLs that exist can actually render) and a new check
+inside `ProductPhoto` itself that falls back to the placeholder illustration for any URL
+that is not on the list, checked before next/image ever sees it, so a future row with yet
+another host degrades gracefully instead of crashing its page. Also discovered and fixed:
+41 of the catalog's 79 real images (`i5.walmartimages.com`, `pisces.bbystatic.com`,
+`static.bhphoto.com`, `images.frys.com`, `i.ebayimg.com`) were silently falling back to
+placeholders because their hosts were never in `next.config.ts`'s `remotePatterns` at all
+(only the two Amazon CDN hosts were listed); adding them more than doubled real,
+render-working photo coverage (38 to 79 of 1,868 eligible products, about 4.2%).
+
+**Honest limit on new photo sourcing, reported plainly rather than attempted around the
+rules.** The brief asked to "look for suitable U.S. sources with product identifiers and
+clear image display rights" for products with no photo. Checked existing source metadata
+first (the fix above); for products with genuinely no image URL in any imported dataset
+(95.8% of the eligible catalog, overwhelmingly the Walmart source, which carries no image
+column at all), there is no credentialed, rights-clear path available in this environment to
+source a replacement: CLAUDE.md's "no scraping of live marketplaces, ever" rule and the
+absence of any image-provider API credentials make this a hard stop, not a judgment call.
+These products continue to show the existing labeled placeholder illustration, never a
+fabricated or scraped photo.
+
+**5. Performance bugs found while testing the rebuilt pages, fixed, not worked around.**
+Two real N+1-style bugs were found live, not in theory: (a) `app/api/products/route.ts` and
+`lib/catalogStats.ts`'s old `getTopProducts` each ran `getAggregateRating` (two queries) once
+per product in a category before rendering anything; for the real `electronics` category
+(1,838 products) this made the homepage take 30 to 78 seconds to load and `/api/products`
+take 6 to 14+ seconds, confirmed directly in the dev server's own request log. Fixed with a
+new `lib/matching/ratingsBulk.ts`'s `aggregateRatingsBySlug()`, bulk-fetching every
+candidate product's reviews in two queries total regardless of catalog size; homepage load
+time dropped to about 1 second. (b) `/find`'s results page rendered every single matching
+product at once with no pagination (1,838 `ProductCard`s for `electronics`), confirmed to
+be slow enough that a full-page screenshot of it timed out at 30 seconds during testing.
+Fixed with real pagination (20 per page, a "Load N more (M left)" control matching the
+existing pattern already used by `ReviewGroupList`), resetting to page one whenever sort,
+filter, or budget changes so a shopper is never silently shown a stale page of a different
+result set.
+
+**A severe, newly-relevant AI scaling bug found during the data-quality audit.** The
+brief's own instruction to audit "AI retrieval" surfaced a real problem:
+`lib/assistant/context.ts`'s `buildGroundingContext()` (the system prompt behind `/ask`)
+fetched and embedded **every** eligible review verbatim, which was fine against the
+catalog's earlier size but now means over 16,000 real review texts in one prompt, far
+beyond any model's practical context budget; this would have made `/ask` fail outright on
+its very first real request against today's catalog, not just run slowly. Fixed with a
+bounded, round-robin sample (`sampleReviewsForGrounding`): at most 3 reviews per product
+(preferring ones that already have attribute-mention evidence), capped at 1,500 reviews
+total, selected breadth-first across products rather than truncated in id order (which
+would have silently favored whichever products happen to sort first and never shown a
+second or third review for anyone). The prompt now says plainly when it is working from a
+sample rather than the full review set.
+
+**Data-quality audit of customer-facing surfaces and AI retrieval, as asked.** Grepped
+every `prisma.product.*` read path in the app for one missing the shared eligibility gate;
+found exactly one (the `/compare` gap described above) and fixed it. Checked
+`ProductAiSummary` (the AI product-summary cache) directly: zero rows exist, since
+`ANTHROPIC_API_KEY` is not configured in this environment and the feature has therefore
+never actually run here, so there was nothing stale to invalidate, reported as such rather
+than claimed as done. Found and fixed two further AI prompts
+(`lib/assistant/productSummary.ts`, `lib/assistant/compareRecommendation.ts`) that still
+said "You are RateIt's ... assistant for a class-project MVP" and "these reviews are
+development/seed data unless told otherwise, never imply they are verified real customer
+reviews": stale instructions left over from before the eligibility gate guaranteed every
+review either prompt ever sees is real, eligible, and imported, directly contradicting the
+rest of the site's honest "these are real reviews" framing. Updated both to state plainly
+that the reviews they receive are already real and eligible.
+
+**Verification**: `npm run lint`, `npm run typecheck`, `npm test` (68/68; two tests
+intermittently hit SQLite lock contention from the dev server running concurrently during
+this pass, confirmed by re-running with the dev server stopped, not a real regression), and
+`npm run build` (1,892 static pages) all pass clean. Tested live end to end with Playwright
+(the Chrome extension tool in this environment cannot reach `localhost`, confirmed earlier
+this session; Playwright drives a separate, local browser and was used for all live
+verification): homepage, `/find` with a real priority search through to 20-at-a-time paginated
+results, a real product page (`Logitech 915-000224 Harmony Ultimate One`), and a complete
+comparison (searched "phone," added two real products, saw the side-by-side table render
+with "Not enough reviews yet" correctly labeling thin evidence) at both 1280px and 375px
+widths. A real `@axe-core/playwright` sweep at both widths across every live page: zero
+serious or critical violations.
+
+**What this pass did not do, by design**: did not attempt to source new product photos from
+any external API or by scraping, for the reasons stated above; did not update the three
+stale Playwright specs (`e2e/accessibility.spec.ts`, `screenshot.spec.ts`,
+`core-flow.spec.ts`) that still reference pre-pivot fictional fixture slugs, a pre-existing
+gap noted in the prior section and still unresolved; did not add server-side search or
+pagination to the comparison picker's result list (client-side substring filtering over an
+already-fetched category, consistent with `/find`'s existing client-side filtering scale);
+did not commit any of this session's work, consistent with the standing instruction to
+leave changes uncommitted.

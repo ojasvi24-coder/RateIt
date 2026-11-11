@@ -26,6 +26,15 @@ export interface AttributeMention {
   note: string;
 }
 
+export interface ReviewMediaItem {
+  id: string;
+  url: string;
+  kind: "customer_photo" | string;
+  attribution: string | null;
+  sourceUrl: string | null;
+  verified: boolean;
+}
+
 export interface Review {
   id: string;
   productId: string;
@@ -43,6 +52,8 @@ export interface Review {
   attributeMentions: AttributeMention[];
   /** ISO date string, or null if the source did not provide one. */
   publishedAt: string | null;
+  /** Real customer-submitted photos tied to this review. Empty until a source provides them. */
+  media: ReviewMediaItem[];
 }
 
 /**
@@ -70,6 +81,21 @@ export interface Product {
   /** Category-specific spec sheet, e.g. { "Battery life": "30 hours" }. Null if none stated. */
   specs: Record<string, string> | null;
   images: ProductImage[];
+  /** "fictional_seed" (never customer-facing) or "real_import". See lib/matching/eligibility.ts. */
+  dataOrigin: string;
+  /** ISO 3166-1 alpha-2, e.g. "US". Null means not stated, never guessed. */
+  availabilityCountry: string | null;
+  /** ISO 4217, e.g. "USD". Null means no currency could be parsed from the source. */
+  priceCurrency: string | null;
+  /** Integer cents. Null means "Price unavailable" should render. */
+  priceAmountCents: number | null;
+  priceObservedAt: string | null;
+  /** The retailer's own aggregate rating as recorded in source, kept structurally
+   * separate from this app's own computeAggregateRating. */
+  retailerRatingAverage: number | null;
+  retailerRatingCount: number | null;
+  retailerRatingSource: string | null;
+  retailerRatingObservedAt: string | null;
 }
 
 export interface ProductImage {

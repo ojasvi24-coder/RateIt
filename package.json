@@ -12,6 +12,9 @@
     "test:e2e": "playwright test",
     "import:reddit": "tsx scripts/import-reddit.ts",
     "import:kaggle-sales": "tsx scripts/import-kaggle-sales.ts",
+    "import:grikomsn": "tsx scripts/import-grikomsn.ts",
+    "import:walmart": "tsx scripts/import-walmart-promptcloud.ts",
+    "import:datafiniti": "tsx scripts/import-datafiniti.ts",
     "dataset": "tsx scripts/dataset-cli.ts"
   },
   "dependencies": {

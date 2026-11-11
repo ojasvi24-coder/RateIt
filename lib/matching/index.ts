@@ -1,7 +1,8 @@
 import "server-only";
-import { prisma } from "@/lib/db";
+import { prisma, inBatches } from "@/lib/db";
 import { computeAggregateRating } from "@/lib/ratings";
 import { getCategoryConfig } from "@/lib/matching/categories";
+import { customerFacingWhere, isCustomerFacingEligible } from "@/lib/matching/eligibility";
 import type {
   AggregateRating,
   AttributeFit,
@@ -28,7 +29,7 @@ const CONTEXT_BOOST_WEIGHT = 1;
 const BASE_WEIGHT = 1;
 
 type DbProduct = Prisma.ProductGetPayload<{ include: { images: true } }>;
-type DbReview = Prisma.ReviewGetPayload<{ include: { attributeMentions: true } }>;
+type DbReview = Prisma.ReviewGetPayload<{ include: { attributeMentions: true; media: true } }>;
 
 function mapProduct(row: DbProduct): Product {
   return {
@@ -48,6 +49,15 @@ function mapProduct(row: DbProduct): Product {
       sourceUrl: img.sourceUrl,
       verified: img.verified,
     })),
+    dataOrigin: row.dataOrigin,
+    availabilityCountry: row.availabilityCountry,
+    priceCurrency: row.priceCurrency,
+    priceAmountCents: row.priceAmountCents,
+    priceObservedAt: row.priceObservedAt ? row.priceObservedAt.toISOString() : null,
+    retailerRatingAverage: row.retailerRatingAverage,
+    retailerRatingCount: row.retailerRatingCount,
+    retailerRatingSource: row.retailerRatingSource,
+    retailerRatingObservedAt: row.retailerRatingObservedAt ? row.retailerRatingObservedAt.toISOString() : null,
   };
 }
 
@@ -69,32 +79,65 @@ function mapReview(row: DbReview, productSlug: string): Review {
       note: m.note,
     })),
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+    media: row.media.map((m) => ({
+      id: m.id,
+      url: m.url,
+      kind: m.kind,
+      attribution: m.attribution,
+      sourceUrl: m.sourceUrl,
+      verified: m.verified,
+    })),
   };
 }
 
-export async function getProduct(slug: string): Promise<Product | null> {
+export async function getProduct(
+  slug: string,
+  options?: { requireEligible?: boolean },
+): Promise<Product | null> {
+  const requireEligible = options?.requireEligible ?? true;
   const row = await prisma.product.findUnique({ where: { slug }, include: { images: true } });
-  return row ? mapProduct(row) : null;
+  if (!row) return null;
+  if (requireEligible && !isCustomerFacingEligible(row)) return null;
+  return mapProduct(row);
 }
 
 export async function productsForCategory(
   categoryId: CategoryId,
-  options?: { includeDrafts?: boolean },
+  options?: { includeDrafts?: boolean; includeFictionalSeed?: boolean },
 ): Promise<Product[]> {
+  // includeFictionalSeed is a test-only escape hatch (see lib/matching/index.test.ts): it
+  // exercises the matching engine directly against the hand-authored fixture products,
+  // scoped explicitly to dataOrigin: "fictional_seed" so it keeps meaning exactly that even
+  // once real imported products land in the same category (as the real headphones import
+  // now does), rather than reading as "every product in this category, eligible or not."
+  // Never used by a customer-facing read path, which always goes through
+  // customerFacingWhere() instead.
+  const where: Prisma.ProductWhereInput = options?.includeFictionalSeed
+    ? {
+        category: categoryId,
+        dataOrigin: "fictional_seed",
+        status: options?.includeDrafts ? undefined : "published",
+      }
+    : { category: categoryId, ...customerFacingWhere() };
   const rows = await prisma.product.findMany({
-    where: { category: categoryId, status: options?.includeDrafts ? undefined : "published" },
+    where,
     orderBy: { name: "asc" },
     include: { images: true },
   });
   return rows.map(mapProduct);
 }
 
-export async function reviewsForProduct(slug: string): Promise<Review[]> {
+export async function reviewsForProduct(
+  slug: string,
+  options?: { requireEligible?: boolean },
+): Promise<Review[]> {
+  const requireEligible = options?.requireEligible ?? true;
   const product = await prisma.product.findUnique({ where: { slug } });
   if (!product) return [];
+  if (requireEligible && !isCustomerFacingEligible(product)) return [];
   const rows = await prisma.review.findMany({
     where: { productId: product.id },
-    include: { attributeMentions: true },
+    include: { attributeMentions: true, media: true },
     orderBy: { publishedAt: "desc" },
   });
   return rows.map((r) => mapReview(r, slug));
@@ -265,17 +308,38 @@ export interface ComputeInsightOptions {
   productId: string;
   priorities: PriorityKey[];
   customKeyword?: string;
+  /** Test-only escape hatch (see lib/matching/index.test.ts), defaults to true. */
+  requireEligible?: boolean;
 }
 
 export async function computeInsight({
   productId,
   priorities,
   customKeyword,
+  requireEligible = true,
 }: ComputeInsightOptions): Promise<Insight> {
-  const product = await getProduct(productId);
+  const product = await getProduct(productId, { requireEligible });
   if (!product) throw new Error(`Unknown product: ${productId}`);
+  const reviews = await reviewsForProduct(productId, { requireEligible });
+  return computeInsightCore(product, reviews, priorities, customKeyword);
+}
+
+/**
+ * The actual insight computation, with no database access of its own: takes a product and
+ * its reviews already loaded. Pulled out of computeInsight so rankProducts can bulk-fetch
+ * every candidate product's data in two queries total and compute insights for all of them
+ * in memory, instead of running computeInsight's own two queries once per product (which
+ * was fine at fixture scale but becomes thousands of round trips against a catalog of real
+ * imported products).
+ */
+function computeInsightCore(
+  product: Product,
+  reviews: Review[],
+  priorities: PriorityKey[],
+  customKeyword?: string,
+): Insight {
+  const productId = product.id;
   const categoryConfig = getCategoryConfig(product.category);
-  const reviews = await reviewsForProduct(productId);
   const goodFit: AttributeFit[] = [];
   const tradeOffs: AttributeFit[] = [];
   const conflicts: Conflict[] = [];
@@ -354,16 +418,48 @@ export async function computeInsight({
   };
 }
 
+/**
+ * Ranks many products in two database queries total, regardless of how many ids are
+ * passed in. Previously this ran computeInsight (two queries each) once per id, which was
+ * fine against a handful of fixture products but became thousands of round trips against
+ * a real imported catalog (the real-world trigger: /find pages a whole category, which can
+ * now be 1,000+ products), slow enough in practice to time out the request.
+ */
 export async function rankProducts(
   productIds: string[],
   priorities: PriorityKey[],
   customKeyword?: string,
+  options?: { requireEligible?: boolean },
 ): Promise<{ productId: string; insight: Insight }[]> {
-  const rows = await Promise.all(
-    productIds.map(async (productId) => ({
-      productId,
-      insight: await computeInsight({ productId, priorities, customKeyword }),
-    })),
+  const requireEligible = options?.requireEligible ?? true;
+
+  const productRows = await inBatches(productIds, (chunk) =>
+    prisma.product.findMany({
+      where: { slug: { in: chunk }, ...(requireEligible ? customerFacingWhere() : {}) },
+      include: { images: true },
+    }),
   );
+
+  const reviewRows = await inBatches(productRows.map((p) => p.id), (chunk) =>
+    prisma.review.findMany({
+      where: { productId: { in: chunk } },
+      include: { attributeMentions: true, media: true },
+      orderBy: { publishedAt: "desc" },
+    }),
+  );
+
+  const reviewsByProductDbId = new Map<string, DbReview[]>();
+  for (const row of reviewRows) {
+    const list = reviewsByProductDbId.get(row.productId);
+    if (list) list.push(row);
+    else reviewsByProductDbId.set(row.productId, [row]);
+  }
+
+  const rows = productRows.map((row) => {
+    const product = mapProduct(row);
+    const reviews = (reviewsByProductDbId.get(row.id) ?? []).map((r) => mapReview(r, row.slug));
+    return { productId: row.slug, insight: computeInsightCore(product, reviews, priorities, customKeyword) };
+  });
+
   return rows.sort((a, b) => b.insight.score - a.insight.score);
 }

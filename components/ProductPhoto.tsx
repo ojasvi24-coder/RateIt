@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import type { CategoryId, ProductImage } from "@/lib/types";
+import { isAllowedImageUrl } from "@/lib/imageHosts";
 import { ProductIllustration } from "./illustrations/ProductIllustration";
 
 /**
@@ -23,7 +24,12 @@ export function ProductPhoto({
 }) {
   const [failed, setFailed] = useState(false);
 
-  if (!photo || failed) {
+  // next/image throws a hard render error (not a catchable load error) for a src whose
+  // protocol+host is not in next.config.ts's remotePatterns, which a handful of real rows
+  // in these datasets hit (http:// instead of https:// for the same otherwise-allowed
+  // host). Checked up front so one such row degrades to the placeholder instead of
+  // crashing the whole page it renders on.
+  if (!photo || failed || !isAllowedImageUrl(photo.url)) {
     return <ProductIllustration category={category} className={className} />;
   }
 

@@ -71,6 +71,7 @@ async function main() {
         priceText: p.priceText,
         specsJson: p.specs ? JSON.stringify(p.specs) : null,
         status: "published",
+        dataOrigin: "fictional_seed",
       },
       create: {
         slug: p.id,
@@ -81,6 +82,7 @@ async function main() {
         priceText: p.priceText,
         specsJson: p.specs ? JSON.stringify(p.specs) : null,
         status: "published",
+        dataOrigin: "fictional_seed",
       },
     });
   }

@@ -26,6 +26,26 @@ model Product {
   specsJson   String?
   /// "draft" (newly ingested, not yet reviewed) or "published" (visible in search/results)
   status      String   @default("draft")
+  /// "fictional_seed" (the data/products.json fixtures loaded by prisma/seed.ts, never
+  /// customer-facing) or "real_import" (everything else). Set explicitly by prisma/seed.ts
+  /// for its own rows; every other write path leaves the default. Never inferred from
+  /// sourceProvider, since "manual_import" is shared by the seed and real operator entries.
+  dataOrigin  String   @default("real_import")
+  /// ISO 3166-1 alpha-2 (e.g. "US"). Null means not stated, never guessed from a domain
+  /// or a category string without a real signal.
+  availabilityCountry String?
+  /// ISO 4217 (e.g. "USD"). Null means no currency could be parsed from the source.
+  priceCurrency        String?
+  /// Integer cents. Null means "Price unavailable" renders, never 0 or omitted.
+  priceAmountCents     Int?
+  priceObservedAt      DateTime?
+  /// The retailer's own aggregate rating as recorded in the source, kept structurally
+  /// separate from lib/ratings.ts's computeAggregateRating (RateIt's own, computed only
+  /// from reviews actually stored here).
+  retailerRatingAverage    Float?
+  retailerRatingCount      Int?
+  retailerRatingSource     String?
+  retailerRatingObservedAt DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -35,13 +55,14 @@ model Product {
   aiSummary   ProductAiSummary?
 
   @@index([category, status])
+  @@index([dataOrigin, availabilityCountry, status])
 }
 
 model ProductIdentifier {
   id        String  @id @default(cuid())
   productId String
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  /// gtin | upc | ean | mpn | model
+  /// gtin | upc | ean | mpn | model | asin
   type      String
   value     String
 
@@ -68,7 +89,8 @@ model Review {
   id                      String    @id @default(cuid())
   productId               String
   product                 Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
-  /// manual_import | amazon | google | reddit
+  /// manual_import | amazon | google | reddit | amazon_sales_kaggle | grikomsn_cellphones |
+  /// walmart_promptcloud | datafiniti_electronics
   sourceProvider          String
   /// marketplace | forum | video | creator
   sourceType              String    @default("marketplace")
@@ -112,12 +134,14 @@ model ReviewAttributeMention {
 }
 
 model ReviewMedia {
-  id       String  @id @default(cuid())
-  reviewId String
-  review   Review  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
-  url      String
-  kind     String  @default("customer_photo")
-  verified Boolean @default(false)
+  id          String  @id @default(cuid())
+  reviewId    String
+  review      Review  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  url         String
+  kind        String  @default("customer_photo")
+  attribution String?
+  sourceUrl   String?
+  verified    Boolean @default(false)
 
   @@index([reviewId])
 }
@@ -216,7 +240,8 @@ model DatasetImportCheckpoint {
 /// SourceRule row for this `source` explicitly allows it; see DECISIONS.md.
 model DatasetImportRecord {
   id             String   @id @default(cuid())
-  /// amazon_dataset | yelp | google_local | imdb_dataset
+  /// amazon_dataset | yelp | google_local | imdb_dataset | amazon_kaggle |
+  /// grikomsn_cellphones | walmart_promptcloud | datafiniti_electronics
   source         String
   datasetId      String
   config         String

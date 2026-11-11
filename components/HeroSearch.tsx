@@ -3,15 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-const SUGGESTED = [
-  "Best headphones under $200 for studying",
-  "Noise cancelling headphones for 12 hour flights",
-  "Marathon training shoe for wide feet",
-  "Trail running shoes with good grip in the wet",
-  "Find a compact blender for smoothies",
-];
-
-export function HeroSearch() {
+export function HeroSearch({ suggestions }: { suggestions: string[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
 
@@ -48,19 +40,21 @@ export function HeroSearch() {
           Search
         </button>
       </form>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-[var(--color-text-muted)]">Try:</span>
-        {SUGGESTED.map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => go(s)}
-            className="chip text-[var(--color-text-muted)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary-dark)] bg-[var(--color-bg-raised)]"
-          >
-            {s}
-          </button>
-        ))}
-      </div>
+      {suggestions.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-[var(--color-text-muted)]">Try:</span>
+          {suggestions.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => go(s)}
+              className="chip text-[var(--color-text-muted)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary-dark)] bg-[var(--color-bg-raised)]"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

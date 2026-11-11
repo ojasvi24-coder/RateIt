@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import type { AggregateRating, Insight, Product } from "@/lib/types";
+import { formatPrice } from "@/lib/formatPrice";
+import { shortProductName } from "@/lib/productDisplayName";
 import { FitBadge } from "./FitBadge";
 import { ProductPhoto } from "./ProductPhoto";
 import { RealDataChip } from "./RealDataChip";
@@ -47,12 +49,14 @@ export function ProductCard({
             className="w-16 h-16 shrink-0 rounded-[var(--radius-card)]"
           />
           <div>
-            <h3 className="font-serif-heading text-xl leading-tight">{product.name}</h3>
+            <h3 className="font-serif-heading text-xl leading-tight" title={product.name}>
+              {shortProductName(product.name)}
+            </h3>
             <p className="text-sm text-[var(--color-text-muted)]">
               {product.brand}
-              {product.priceText ? ` · ${product.priceText}` : ""}
+              {` · ${formatPrice(product)}`}
             </p>
-            {photo ? <RealDataChip /> : null}
+            {product.retailerRatingSource ? <RealDataChip source={product.retailerRatingSource} /> : null}
           </div>
         </div>
         <div className="flex flex-col items-end gap-2">

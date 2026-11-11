@@ -53,6 +53,7 @@ next-env.d.ts
 # the repo root, not relative to prisma/schema.prisma)
 /dev.db
 /dev.db-journal
+/dev.db.backup-*
 
 # kaggle-amazon-import worker: never commit credentials or downloaded dataset content
 workers/kaggle-amazon-import/kaggle.json

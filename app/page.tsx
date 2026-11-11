@@ -1,111 +1,168 @@
 import Link from "next/link";
 import { HeroSearch } from "@/components/HeroSearch";
-import { HeroMascot } from "@/components/mascot/HeroMascot";
 import { ProductIllustration } from "@/components/illustrations/ProductIllustration";
-import { getCatalogStats, getTopProducts } from "@/lib/catalogStats";
-import { getAllCategoryConfigs } from "@/lib/matching/categories";
+import { ProductPhoto } from "@/components/ProductPhoto";
+import { getCatalogStats, getMostReviewed, getPopulatedCategories, getProductsWithPhotos } from "@/lib/catalogStats";
+import { getCategoryConfig } from "@/lib/matching/categories";
+import { formatPrice } from "@/lib/formatPrice";
+import { shortProductName } from "@/lib/productDisplayName";
 
 export const dynamic = "force-dynamic";
 
-const SOURCE_LABELS: Record<string, string> = {
-  marketplace: "marketplace",
-  forum: "forum",
-  video: "video",
-  creator: "creator",
-};
+const TILE_BADGES = ["badge-purple", "badge-lime", "badge-hotpink", "badge-coral", "badge-sunshine", "badge-mint"] as const;
 
-const TILE_BADGES = ["badge-purple", "badge-coral", "badge-sunshine", "badge-mint"] as const;
+/** The review count floor for the homepage "Most reviewed" section: chosen directly from
+ * this catalog's real review-count distribution (see DECISIONS.md), not an arbitrary
+ * round number. Fewer than this many real reviews is not a credible "featured" signal. */
+const MOST_REVIEWED_MIN_REVIEWS = 5;
+const MOST_REVIEWED_MAX_CARDS = 4;
+
+/** Minimum real products before a category earns a suggested search prompt: a category
+ * with only one or two products would make a suggestion feel broken even though it is
+ * technically non-empty. */
+const SUGGESTION_MIN_PRODUCTS = 10;
+
+function buildSearchSuggestions(categories: { category: string; label: string; count: number }[]): string[] {
+  const suggestions: string[] = [];
+  for (const cat of categories) {
+    if (cat.count < SUGGESTION_MIN_PRODUCTS) continue;
+    const cfg = getCategoryConfig(cat.category);
+    const [first, second] = cfg.priorities;
+    if (first) suggestions.push(`Best ${cfg.label.toLowerCase()} for ${first.label.toLowerCase()}`);
+    if (second) suggestions.push(`Best ${cfg.label.toLowerCase()} for ${second.label.toLowerCase()}`);
+  }
+  return suggestions.slice(0, 5);
+}
 
 export default async function Home() {
-  const [stats, topProducts] = await Promise.all([getCatalogStats(), getTopProducts(4)]);
-  const sourceTypesPresent = Object.entries(stats.sourceTypeCounts).filter(([, count]) => count > 0);
-  const categories = getAllCategoryConfigs();
+  const [stats, categories, mostReviewed, photoProducts] = await Promise.all([
+    getCatalogStats(),
+    getPopulatedCategories(),
+    getMostReviewed(MOST_REVIEWED_MAX_CARDS, MOST_REVIEWED_MIN_REVIEWS),
+    getProductsWithPhotos(6),
+  ]);
+  const suggestions = buildSearchSuggestions(categories);
 
   return (
     <div className="flex flex-col gap-20 pb-20">
-      <section className="border-b border-[var(--color-border)] bg-[var(--color-bg-sunken)]">
-        <div className="max-w-3xl mx-auto px-4 pt-16 pb-14 flex flex-col items-center text-center gap-6">
-          <span className="eyebrow">Reviews that matter to you</span>
-          <h1 className="text-5xl sm:text-6xl font-serif-heading leading-[1.05] max-w-2xl flex items-center justify-center gap-3 flex-wrap">
-            Find your next favorite. Backed by real reviews.
-            <HeroMascot />
+      <section className="border-b-2 border-[var(--color-ink)] bg-[var(--color-bg-sunken)]">
+        <div className="max-w-5xl mx-auto px-4 pt-16 pb-14 flex flex-col items-center text-center gap-6">
+          <span className="badge badge-lime border-2 border-[var(--color-ink)] shadow-[var(--shadow-pop-sm)] sticker-tilt text-sm px-4 py-1.5">
+            Reviews that matter to you
+          </span>
+          <h1 className="text-5xl sm:text-6xl font-serif-heading leading-[1.05] max-w-2xl">
+            Find your next favorite.{" "}
+            <span className="text-[var(--color-primary-dark)]">Backed by real reviews.</span>
           </h1>
           <p className="text-[var(--color-text-muted)] max-w-xl text-base">
-            Describe what you need, or search a product by name. RateIt reads the reviews
-            stored in its own database, matches them to your priorities, and tells you what
-            fits, what is a trade-off, and who said it, always with a link to the source.
+            Describe what you need, or search a product by name. RateIt matches real reviews
+            to your priorities and tells you what fits, what is a trade-off, and who said
+            it, always with a link to the source.
           </p>
-          <HeroSearch />
+          <div className="w-full max-w-2xl">
+            <HeroSearch suggestions={suggestions} />
+          </div>
           <Link
             href="/find"
-            className="text-sm font-medium text-[var(--color-primary-dark)] underline"
+            className="text-sm font-semibold text-[var(--color-primary-dark)] underline"
           >
             Or pick your priorities instead, no AI required
           </Link>
+
+          {photoProducts.length > 0 && (
+            <ul className="w-full grid grid-cols-3 sm:grid-cols-6 gap-3 mt-4">
+              {photoProducts.map((product) => (
+                <li key={product.id}>
+                  <Link
+                    href={`/products/${product.id}`}
+                    className="card card-interactive flex items-center justify-center p-2 aspect-square overflow-hidden"
+                    title={product.name}
+                  >
+                    <ProductPhoto
+                      photo={product.images.find((img) => img.kind === "official") ?? product.images[0]}
+                      category={product.category}
+                      name={product.name}
+                      className="w-full h-full rounded-[calc(var(--radius-card)-0.4rem)]"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
 
-      <section className="max-w-5xl mx-auto px-4 flex flex-col gap-5">
-        <div className="flex items-baseline justify-between gap-3 flex-wrap">
-          <h2 className="text-2xl font-serif-heading">Browse by category</h2>
-          <Link href="/find" className="text-sm font-medium text-[var(--color-primary-dark)] underline">
-            See all products
-          </Link>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {categories.map((cfg, index) => {
-            const count = stats.categoryCounts[cfg.category] ?? 0;
-            const badgeClass = TILE_BADGES[index % TILE_BADGES.length];
-            return (
-              <Link
-                key={cfg.category}
-                href={`/find?category=${cfg.category}`}
-                className="card card-interactive group p-5 flex items-center gap-4"
-              >
-                <ProductIllustration category={cfg.category} className="w-14 h-14 shrink-0" />
-                <div className="flex flex-col gap-1.5">
-                  <p className="font-medium text-[var(--color-text)]">{cfg.label}</p>
-                  {count > 0 ? (
-                    <span className={`badge ${badgeClass} self-start`}>
-                      {count} product{count === 1 ? "" : "s"} in our database
-                    </span>
-                  ) : (
-                    <span className="text-xs text-[var(--color-text-muted)]">
-                      No products yet. Request one or import real data.
-                    </span>
-                  )}
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {topProducts.length > 0 && (
+      {categories.length > 0 && (
         <section className="max-w-5xl mx-auto px-4 flex flex-col gap-5">
           <div className="flex items-baseline justify-between gap-3 flex-wrap">
-            <h2 className="text-2xl font-serif-heading">Highest rated in our database</h2>
+            <h2 className="text-2xl font-serif-heading">Browse by category</h2>
+            <Link href="/find" className="text-sm font-medium text-[var(--color-primary-dark)] underline">
+              See all products
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {categories.map((cat, index) => {
+              const badgeClass = TILE_BADGES[index % TILE_BADGES.length];
+              return (
+                <Link
+                  key={cat.category}
+                  href={`/find?category=${cat.category}`}
+                  className="card card-interactive group p-5 flex items-center gap-4"
+                >
+                  <ProductIllustration category={cat.category} className="w-14 h-14 shrink-0" />
+                  <div className="flex flex-col gap-1.5">
+                    <p className="font-medium text-[var(--color-text)]">{cat.label}</p>
+                    <span
+                      className={`badge ${badgeClass} self-start border-2 border-[var(--color-ink)] shadow-[var(--shadow-pop-sm)]`}
+                    >
+                      {cat.count} product{cat.count === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {mostReviewed.length > 0 && (
+        <section className="max-w-5xl mx-auto px-4 flex flex-col gap-5">
+          <div className="flex items-baseline justify-between gap-3 flex-wrap">
+            <h2 className="text-2xl font-serif-heading">Most reviewed</h2>
             <Link href="/find" className="text-sm font-medium text-[var(--color-primary-dark)] underline">
               Find what fits you
             </Link>
           </div>
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {topProducts.map(({ product, rating }) => (
+            {mostReviewed.map(({ product, rating }) => (
               <li key={product.id}>
                 <Link
                   href={`/products/${product.id}`}
                   className="card card-interactive flex flex-col gap-3 p-4 h-full"
                 >
-                  <ProductIllustration category={product.category} className="w-14 h-14" />
+                  <ProductPhoto
+                    photo={product.images.find((img) => img.kind === "official") ?? product.images[0]}
+                    category={product.category}
+                    name={product.name}
+                    className="w-14 h-14"
+                  />
                   <div>
-                    <p className="font-serif-heading text-lg leading-tight">{product.name}</p>
+                    <p className="font-serif-heading text-lg leading-tight">{shortProductName(product.name)}</p>
                     <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{product.brand}</p>
                   </div>
-                  <p className="text-sm text-[var(--color-text)] mt-auto">
-                    {rating.average !== null
-                      ? `${rating.average} / 5 (${rating.sampleSize} of ${rating.totalReviews} reviews rated)`
-                      : `${rating.totalReviews} reviews, not enough rated yet`}
-                  </p>
+                  <div className="mt-auto flex flex-col gap-1">
+                    <p className="text-sm text-[var(--color-text)]">
+                      {rating.average !== null
+                        ? `${rating.average} / 5 (${rating.sampleSize} of ${rating.totalReviews} RateIt reviews)`
+                        : `${rating.totalReviews} RateIt reviews, not enough rated yet`}
+                    </p>
+                    {product.retailerRatingCount !== null && (
+                      <p className="text-xs text-[var(--color-text-muted)]">
+                        {product.retailerRatingSource ?? "Retailer"} total: {product.retailerRatingCount} ratings
+                      </p>
+                    )}
+                    <p className="text-sm font-medium text-[var(--color-text)]">{formatPrice(product)}</p>
+                  </div>
                 </Link>
               </li>
             ))}
@@ -114,37 +171,17 @@ export default async function Home() {
       )}
 
       <section className="max-w-5xl mx-auto px-4">
-        <div className="card p-6 sm:p-8 flex flex-col gap-4">
-          <h2 className="text-xl font-serif-heading">What is actually connected right now</h2>
+        <div className="card p-6 sm:p-8 flex flex-col gap-3">
+          <h2 className="text-xl font-serif-heading">Why trust these reviews</h2>
           <p className="text-sm text-[var(--color-text)] max-w-2xl">
-            RateIt only claims coverage it can show you. Today that is{" "}
-            <strong>{stats.totalReviews} reviews</strong> across{" "}
-            <strong>{stats.totalProducts} products</strong>, stored in our own database.
-            Most of this is illustrative sample data, not real customer reviews; any real,
-            imported review carries its own source attribution and says so.{" "}
-            {sourceTypesPresent.length > 0 && (
-              <>
-                They are tagged by source type (
-                {sourceTypesPresent
-                  .map(([type, count]) => `${count} ${SOURCE_LABELS[type] ?? type}`)
-                  .join(", ")}
-                ) so you can see where each claim says it came from.
-              </>
-            )}
+            Every product shown has verified U.S. availability, a verified current USD price
+            or an honest &ldquo;Price unavailable,&rdquo; and reviews that trace back to a
+            real, cited source. Today that is <strong>{stats.totalReviews} reviews</strong>{" "}
+            across <strong>{stats.totalProducts} products</strong>.
           </p>
-          <p className="text-sm text-[var(--color-text-muted)] max-w-2xl">
-            There is no live Amazon or Google feed; a real Amazon dataset was imported
-            once, locally, for development (see Trust and sources). Reddit has a real,
-            working adapter that needs an operator to add API credentials. See{" "}
-            <Link href="/trust" className="underline text-[var(--color-blue)]">
-              Trust and sources
-            </Link>{" "}
-            for exactly what each would need, and what{" "}
-            <Link href="/ask" className="underline text-[var(--color-blue)]">
-              Ask RateIt
-            </Link>{" "}
-            can and cannot do with what is here today.
-          </p>
+          <Link href="/trust" className="text-sm font-semibold text-[var(--color-primary-dark)] underline self-start">
+            See Trust and sources for the full picture
+          </Link>
         </div>
       </section>
 
@@ -157,7 +194,7 @@ export default async function Home() {
             <li>You guess which reviewer is actually like you.</li>
           </ul>
         </div>
-        <div className="rounded-[var(--radius-card)] border border-[var(--color-primary)] bg-[var(--color-primary-bg)] p-5">
+        <div className="rounded-[var(--radius-card)] border-2 border-[var(--color-ink)] bg-[var(--color-primary-bg)] p-5 shadow-[var(--shadow-pop)]">
           <h3 className="font-medium text-[var(--color-primary-dark)]">With RateIt</h3>
           <ul className="mt-3 flex flex-col gap-2 text-sm text-[var(--color-text)]">
             <li>You pick what matters to you: comfort, travel, battery, and more.</li>
@@ -172,12 +209,12 @@ export default async function Home() {
           <div>
             <h2 className="text-xl font-serif-heading">Ready to see it for yourself?</h2>
             <p className="text-sm text-[var(--color-text-muted)] mt-1">
-              Three clicks, under a minute, using illustrative sample data.
+              Three clicks, under a minute, with real reviews.
             </p>
           </div>
           <Link
             href="/find"
-            className="rounded-full bg-[var(--color-primary-dark)] text-white px-6 py-3 text-sm font-medium whitespace-nowrap"
+            className="btn-pop bg-[var(--color-primary-dark)] text-white px-6 py-3 text-sm whitespace-nowrap"
           >
             Find what fits you
           </Link>

@@ -1,6 +1,8 @@
-import "server-only";
 import { createHash } from "crypto";
 import { prisma } from "@/lib/db";
+import { slugify } from "@/lib/ingestion/slug";
+import { getCategoryConfig, isKnownCategory } from "@/lib/matching/categories";
+import { extractAttributeMentions } from "@/lib/matching/attributeExtraction";
 
 /**
  * The missing half of the dataset pipeline: everything in lib/datasets and
@@ -60,6 +62,36 @@ interface DatasetRowPayload {
   asin?: string;
   externalReviewId?: string;
   helpfulVotes?: number;
+  /** Real attribution, when the source carries it: a reviewer name or "source" fallback,
+   * and a link to the original listing (never a guess, never fabricated). */
+  sourceName?: string;
+  sourceUrl?: string;
+  /** Present on every row of a strong-identifier source (even rows 2..N for the same
+   * listing, which carry no `create`): lets every row find the product an earlier row in
+   * the same run may have already created, without needing a fuzzy title re-match. */
+  identifierType?: string;
+  identifierValue?: string;
+  /**
+   * Present only on the first row for a given listing: creates a brand-new product when
+   * the identifier lookup above finds nothing. A strong external identifier (e.g.
+   * ASIN/UPC/EAN) is required, never a fuzzy title match, since this creates a live,
+   * customer-facing product.
+   */
+  create?: {
+    identifierType: string;
+    identifierValue: string;
+    name: string;
+    brand: string;
+    category: string;
+    summary: string;
+    priceAmountCents?: number;
+    priceCurrency?: string;
+    availabilityCountry?: string;
+    retailerRatingAverage?: number;
+    retailerRatingCount?: number;
+    retailerRatingSource?: string;
+    images?: { url: string; kind?: string }[];
+  };
 }
 
 export interface PublishOptions {
@@ -150,17 +182,6 @@ export async function publishEligibleRecords(
   const touchedSlugs = new Set<string>();
 
   for (const record of records) {
-    if (!record.productSlug || (record.matchConfidence ?? 0) < PUBLISH_MATCH_THRESHOLD) {
-      needsReview++;
-      continue;
-    }
-
-    const product = await prisma.product.findUnique({ where: { slug: record.productSlug } });
-    if (!product) {
-      needsReview++;
-      continue;
-    }
-
     const existingByExternalId = await prisma.review.findUnique({
       where: { sourceProvider_externalReviewId: { sourceProvider: source, externalReviewId: record.externalId } },
     });
@@ -185,6 +206,66 @@ export async function publishEligibleRecords(
       continue;
     }
 
+    // Fuzzy title-match path (e.g. amazon_kaggle): trust only at or above the threshold.
+    let product =
+      record.productSlug && (record.matchConfidence ?? 0) >= PUBLISH_MATCH_THRESHOLD
+        ? await prisma.product.findUnique({ where: { slug: record.productSlug } })
+        : null;
+
+    // Strong-identifier find-or-create path: used by sources with no pre-existing catalog
+    // to match onto (a real external id like ASIN/UPC/EAN is definitionally higher
+    // confidence than jaccard title matching, so it bypasses PUBLISH_MATCH_THRESHOLD).
+    // identifierType/identifierValue are present on EVERY row of such a source (not just
+    // the first), so row 2..N for the same listing finds the product an earlier row in
+    // this same run already created, instead of each falling through to needsReview.
+    const identifierType = payload.identifierType ?? payload.create?.identifierType;
+    const identifierValue = payload.identifierValue ?? payload.create?.identifierValue;
+    if (!product && identifierType && identifierValue) {
+      const existingIdentifier = await prisma.productIdentifier.findUnique({
+        where: { type_value: { type: identifierType, value: identifierValue } },
+      });
+      if (existingIdentifier) {
+        product = await prisma.product.findUnique({ where: { id: existingIdentifier.productId } });
+      } else if (payload.create) {
+        const c = payload.create;
+        // Names/brands are not guaranteed unique (e.g. a source with no real product
+        // title field at all may fall back to a reviewer-written headline, which
+        // genuinely repeats across unrelated products). The identifier always is, so
+        // disambiguate with it rather than risk a slug collision between two different
+        // real products.
+        const baseSlug = slugify(`${c.brand}-${c.name}`);
+        const collision = await prisma.product.findUnique({ where: { slug: baseSlug } });
+        const slug = collision ? `${baseSlug}-${slugify(identifierValue)}` : baseSlug;
+        product = await prisma.product.create({
+          data: {
+            slug,
+            category: c.category,
+            name: c.name,
+            brand: c.brand,
+            summary: c.summary,
+            status: "published",
+            availabilityCountry: c.availabilityCountry ?? null,
+            priceCurrency: c.priceCurrency ?? null,
+            priceAmountCents: c.priceAmountCents ?? null,
+            priceObservedAt: c.priceAmountCents != null ? new Date() : null,
+            retailerRatingAverage: c.retailerRatingAverage ?? null,
+            retailerRatingCount: c.retailerRatingCount ?? null,
+            retailerRatingSource: c.retailerRatingSource ?? null,
+            retailerRatingObservedAt: c.retailerRatingAverage != null ? new Date() : null,
+            identifiers: { create: [{ type: identifierType, value: identifierValue }] },
+            images: c.images
+              ? { create: c.images.map((img) => ({ url: img.url, kind: img.kind ?? "official" })) }
+              : undefined,
+          },
+        });
+      }
+    }
+
+    if (!product) {
+      needsReview++;
+      continue;
+    }
+
     const contentHash = contentHashFor(product.id, source, payload.text);
     const existingByContent = await prisma.review.findUnique({ where: { contentHash } });
     if (existingByContent) {
@@ -201,8 +282,8 @@ export async function publishEligibleRecords(
         productId: product.id,
         sourceProvider: source,
         sourceType: "marketplace",
-        sourceName: source,
-        sourceUrl: null,
+        sourceName: payload.sourceName ?? source,
+        sourceUrl: payload.sourceUrl ?? null,
         externalReviewId: record.externalId,
         externalProductId: payload.asin,
         rating: payload.rating,
@@ -214,6 +295,23 @@ export async function publishEligibleRecords(
         contentHash,
       },
     });
+
+    // Keyword-match the review text against the product's own category vocabulary so the
+    // rule-based matching engine behind /find has real evidence to rank on. See
+    // lib/matching/attributeExtraction.ts for exactly what this does and does not claim.
+    if (isKnownCategory(product.category)) {
+      const mentions = extractAttributeMentions(
+        payload.text,
+        payload.rating,
+        payload.ratingScale,
+        getCategoryConfig(product.category),
+      );
+      if (mentions.length > 0) {
+        await prisma.reviewAttributeMention.createMany({
+          data: mentions.map((m) => ({ reviewId: review.id, attribute: m.attribute, polarity: m.polarity, note: m.note })),
+        });
+      }
+    }
 
     await prisma.datasetImportRecord.update({
       where: { id: record.id },

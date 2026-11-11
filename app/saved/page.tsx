@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useSavedItems } from "@/lib/savedItems";
 import type { AggregateRating, Product } from "@/lib/types";
-import { ProductIllustration } from "@/components/illustrations/ProductIllustration";
+import { formatPrice } from "@/lib/formatPrice";
+import { shortProductName } from "@/lib/productDisplayName";
+import { ProductPhoto } from "@/components/ProductPhoto";
 import { SaveButton } from "@/components/SaveButton";
 import { EmptyState } from "@/components/EmptyState";
 
@@ -59,14 +61,23 @@ export default function SavedPage() {
               key={product.id}
               className="rounded-lg border border-[var(--color-border)] p-4 flex items-center gap-4"
             >
-              <ProductIllustration category={product.category} className="w-14 h-14 shrink-0" />
+              <ProductPhoto
+                photo={product.images.find((img) => img.kind === "official") ?? product.images[0]}
+                category={product.category}
+                name={product.name}
+                className="w-14 h-14 shrink-0"
+              />
               <div className="flex-1">
-                <Link href={`/products/${product.id}`} className="font-serif-heading text-lg underline">
-                  {product.name}
+                <Link
+                  href={`/products/${product.id}`}
+                  className="font-serif-heading text-lg underline"
+                  title={product.name}
+                >
+                  {shortProductName(product.name)}
                 </Link>
                 <p className="text-sm text-[var(--color-text-muted)]">
                   {product.brand}
-                  {product.priceText ? ` · ${product.priceText}` : ""}
+                  {` · ${formatPrice(product)}`}
                   {rating.average !== null ? ` · ${rating.average}/5` : ""}
                 </p>
               </div>

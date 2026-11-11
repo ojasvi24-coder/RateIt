@@ -32,8 +32,8 @@ export default function FeedbackPage() {
       <div>
         <h1 className="text-4xl font-serif-heading">Tell us about your last purchase</h1>
         <p className="mt-3 text-sm text-[var(--color-text)]">
-          This is a class project. Your answers help us understand how shoppers actually
-          research purchases, so we can test whether RateIt actually helps.
+          Your answers help us understand how shoppers actually research purchases, so we
+          can test whether RateIt actually helps.
         </p>
       </div>
 

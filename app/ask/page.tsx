@@ -4,8 +4,10 @@ import { Suspense, useEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { Product, Review } from "@/lib/types";
+import { formatPrice } from "@/lib/formatPrice";
+import { shortProductName } from "@/lib/productDisplayName";
 import { ReviewCard } from "@/components/ReviewCard";
-import { ProductIllustration } from "@/components/illustrations/ProductIllustration";
+import { ProductPhoto } from "@/components/ProductPhoto";
 import { AssistantMascot } from "@/components/mascot/AssistantMascot";
 
 interface Recommendation {
@@ -175,17 +177,23 @@ function AskPageInner() {
                 {turn.result.recommendations.map((rec) => (
                   <div key={rec.product.id} className="card p-5 flex flex-col gap-4">
                     <div className="flex items-center gap-4">
-                      <ProductIllustration category={rec.product.category} className="w-14 h-14 shrink-0" />
+                      <ProductPhoto
+                        photo={rec.product.images.find((img) => img.kind === "official") ?? rec.product.images[0]}
+                        category={rec.product.category}
+                        name={rec.product.name}
+                        className="w-14 h-14 shrink-0"
+                      />
                       <div>
                         <Link
                           href={`/products/${rec.product.id}`}
                           className="font-serif-heading text-xl underline"
+                          title={rec.product.name}
                         >
-                          {rec.product.name}
+                          {shortProductName(rec.product.name)}
                         </Link>
                         <p className="text-sm text-[var(--color-text-muted)]">
                           {rec.product.brand}
-                          {rec.product.priceText ? ` · ${rec.product.priceText}` : ""}
+                          {` · ${formatPrice(rec.product)}`}
                         </p>
                       </div>
                     </div>

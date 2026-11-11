@@ -25,10 +25,10 @@ export function PriorityChips({
               aria-pressed={isSelected}
               disabled={isDisabled}
               onClick={() => onToggle(priority.key)}
-              className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-200 ${
+              className={`rounded-full border-2 px-4 py-2 text-sm font-semibold transition-colors duration-200 ${
                 isSelected
-                  ? "border-[var(--color-primary)] bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)]"
-                  : "border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)]"
+                  ? "border-[var(--color-ink)] bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)] shadow-[var(--shadow-pop-sm)]"
+                  : "border-[var(--color-border-strong)] text-[var(--color-text)] hover:border-[var(--color-ink)]"
               } ${isDisabled ? "opacity-50 cursor-not-allowed" : ""}`}
             >
               {isSelected ? <span aria-hidden="true">{"✓ "}</span> : null}

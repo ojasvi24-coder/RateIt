@@ -16,8 +16,12 @@ export default function AboutPage() {
       <div>
         <h1 className="text-4xl font-serif-heading">About RateIt</h1>
         <p className="mt-3 text-[var(--color-text)]">
-          RateIt is a project from UC Berkeley ENGIN 183C, the Connected Life Challenge
-          Lab, Fall 2026.
+          RateIt matches a shopper&rsquo;s own priorities to real review evidence, so you
+          can see what fits, what is a trade-off, and who said it.
+        </p>
+        <p className="mt-2 text-xs text-[var(--color-text-muted)]">
+          RateIt began as a project from UC Berkeley ENGIN 183C, the Connected Life
+          Challenge Lab, Fall 2026, and remains a non-commercial build.
         </p>
       </div>
 

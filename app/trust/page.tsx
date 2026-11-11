@@ -40,18 +40,16 @@ export default function TrustPage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-2xl font-serif-heading">Where our review data comes from right now</h2>
         <p className="text-sm text-[var(--color-text)]">
-          Most products and reviews shipped with this build are fictional, illustrative
-          sample data, built to test the matching and comparison experience, not real
-          customer reviews. A separate set of real product listings and reviews has also
-          been imported from a public dataset (the Amazon Sales Dataset, via Kaggle), for
-          local, non-commercial development use only; these are labeled wherever they
-          appear and never blended into the fictional set. We are not connected to a live
-          Amazon or Google feed; this was a one-time, operator-run local import, not a
-          running connection. Our Reddit collector is real and uses Reddit&apos;s own API,
-          not scraping, but it also needs credentials this project does not have
-          configured yet. Our review pipeline can also accept real reviews an operator
-          supplies directly. Any review that is real says so in its source link, the same
-          way every review here does.
+          Every product shown here has verified U.S. availability. Reviews and photos come
+          from real customer review datasets, imported locally for this non-commercial
+          build and never scraped live from a running site. Each one links back to its
+          original source where the source allows it. A separate fictional data set exists
+          for local testing only and is never shown on this site. We are not connected to a
+          live feed from any retailer; every import is a one-time, operator-run local
+          download, not a running connection. Our Reddit collector is real and uses
+          Reddit&apos;s own API, not scraping, but it also needs credentials this project
+          does not have configured yet. Our review pipeline can also accept real reviews an
+          operator supplies directly.
         </p>
       </section>
 
@@ -76,7 +74,7 @@ export default function TrustPage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-2xl font-serif-heading">Report a problem</h2>
         <p className="text-sm text-[var(--color-text)]">
-          This is a class project. If something looks wrong, use the{" "}
+          If something looks wrong, use the{" "}
           <a href="/feedback" className="underline text-[var(--color-blue)]">
             feedback form
           </a>

@@ -1,23 +1,26 @@
 # RateIt
 
-An AI-powered product discovery and review research MVP, grown from a UC Berkeley ENGIN
-183C (Connected Life Challenge Lab, Fall 2026) class project. See `CLAUDE.md` for the
-product rules this repo follows, and `DECISIONS.md` for every default chosen and
+A product discovery and review matching site: it reads real review evidence and matches
+it to a shopper's own stated priorities. Began as a UC Berkeley ENGIN 183C (Connected Life
+Challenge Lab, Fall 2026) project and remains a non-commercial build. See `CLAUDE.md` for
+the product rules this repo follows, and `DECISIONS.md` for every default chosen and
 everything that is faked, stubbed, or still needs real credentials to finish.
 
-The seed data spans 9 categories (headphones, running shoes, electronics, home and
-kitchen, beauty and personal care, clothing and accessories, sports/fitness/outdoor,
-gaming/toys/hobbies, and tools/automotive/pet supplies) and is fictional, illustrative
-sample data, labeled as such everywhere it appears. Real review data can be added through
-the ingestion pipeline (`/admin/import`); see "Ingestion" below.
+The catalog spans 9 categories (headphones, running shoes, electronics, home and kitchen,
+beauty and personal care, clothing and accessories, sports/fitness/outdoor, gaming/toys/
+hobbies, and tools/automotive/pet supplies). Customer-facing data is real, with verified
+U.S. availability; a separate fictional fixture set exists only for local development and
+tests, and is never shown on a customer-facing surface. Real review data can be added
+through the ingestion pipeline (`/admin/import`) or the dataset importers under `scripts/`;
+see "Ingestion" below.
 
-**Readiness**: this is a working MVP, not production-ready. No production database is
-provisioned (SQLite here is dev-only), no real auth provider is wired up, no real product
-photography exists, and Amazon and Google review sources are honest stubs, not live
-integrations. Reddit has a real, working collector against Reddit's own API, but it also
-needs credentials not currently configured. Each of these needs an account, credentials,
-or approval only the project owner can obtain; see `DECISIONS.md` for exactly what each
-one requires.
+**Readiness**: this is a working build, not a production deployment. No production
+database is provisioned (SQLite here is dev-only), no real auth provider is wired up, and
+Amazon and Google review sources beyond the named, locally-imported datasets are honest
+stubs, not live integrations. Reddit has a real, working collector against Reddit's own
+API, but it also needs credentials not currently configured. Each of these needs an
+account, credentials, or approval only the project owner can obtain; see `DECISIONS.md`
+for exactly what each one requires.
 
 ## Stack
 
@@ -42,7 +45,7 @@ not a sourced GIF, and is disabled under `prefers-reduced-motion: reduce`.
 npm install
 cp .env.example .env         # DATABASE_URL, already set to a local SQLite file
 npx prisma migrate dev       # creates prisma's local SQLite database and applies the schema
-npx prisma db seed           # loads the fictional headphones/running-shoes fixture data
+npx prisma db seed           # loads fixture data for local dev/tests, not customer-facing
 npm run dev
 ```
 
@@ -241,13 +244,14 @@ a production server on port 4321 automatically; it also writes screenshots to
 /lib/types.ts                 shared data model
 /prisma/schema.prisma         the real data model: Product, Review, ingestion run/issue
                            tracking, the AI summary cache, feedback
-/prisma/seed.ts                migrates the fictional fixture data into the database
+/prisma/seed.ts                loads fixture data for local dev/tests into the database
 /data/categories/              one category config per file, 9 today: priorities,
                            synonyms, tags (config, not data; stays as code, loaded by
                            lib/matching/categories.ts). CategoryId is a plain string, not
                            a fixed union, so this list is the real source of truth.
-/data/products.json             original fictional fixture data, consumed by the seed
-/data/reviews.json               script, not read by the app directly anymore
+/data/products.json             fixture data for local dev/tests, consumed by the seed
+/data/reviews.json               script, not read by the app directly anymore, never
+                           customer-facing
 /e2e                       Playwright smoke, accessibility, admin/saved, and screenshot
                            specs
 /reference                 drop prototype screenshots and slide exports here

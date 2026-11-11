@@ -31,7 +31,16 @@ export default async function AdminPage() {
 
   const adapters = [manualImportAdapter, redditAdapter, ...STUB_ADAPTERS];
   const kaggleAmazonStatus = await getKaggleAmazonStatus();
-  const datasetSourceIds = [...Object.keys(DATASET_SOURCES), KAGGLE_AMAZON_SOURCE_ID];
+  // These local CSV-based retail importers (scripts/import-*.ts) are not part of the
+  // streaming-dataset registry in lib/datasets/sources.ts (that file only covers Hugging
+  // Face streamable sources), so their provider ids are listed here directly.
+  const retailImportSourceIds = [
+    "amazon_sales_kaggle",
+    "grikomsn_cellphones",
+    "walmart_promptcloud",
+    "datafiniti_electronics",
+  ];
+  const datasetSourceIds = [...Object.keys(DATASET_SOURCES), KAGGLE_AMAZON_SOURCE_ID, ...retailImportSourceIds];
   const coverage = await Promise.all(datasetSourceIds.map((id) => getSourceCoverage(id)));
 
   return (
@@ -64,10 +73,9 @@ export default async function AdminPage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-serif-heading">Review provenance</h2>
         <p className="text-xs text-[var(--color-text-muted)]">
-          Where every stored review actually came from, by provider. All real-world dataset
-          sources are disabled for display today (see Dataset publication coverage below), so
-          every review here is expected to be <code>manual_import</code> (this project&apos;s
-          fictional, labeled sample data).
+          Where every stored review actually came from, by provider. A provider only
+          appears here once its <code>SourceRule</code> allows storage; see Dataset
+          publication coverage below for staged versus published counts per source.
         </p>
         <ul className="flex flex-col gap-2">
           {reviewsByProvider.map((row) => (
@@ -87,7 +95,7 @@ export default async function AdminPage() {
         <p className="text-xs text-[var(--color-text-muted)]">
           Staged vs. published per dataset source, queried from the database, not estimated. A
           source only moves rows from staged to published when it is both storage- and
-          display-allowed (see <code>lib/datasets/publish.ts</code>); none are today.
+          display-allowed (see <code>lib/datasets/publish.ts</code>).
         </p>
         <ul className="flex flex-col gap-2">
           {coverage.map((c) => (

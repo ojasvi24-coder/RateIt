@@ -1,12 +1,10 @@
 import type { NextConfig } from "next";
+import { ALLOWED_IMAGE_HOSTS } from "./lib/imageHosts";
 
 const nextConfig: NextConfig = {
   /* config options here */
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "m.media-amazon.com" },
-      { protocol: "https", hostname: "images-na.ssl-images-amazon.com" },
-    ],
+    remotePatterns: ALLOWED_IMAGE_HOSTS,
   },
   turbopack: {
     rules: {

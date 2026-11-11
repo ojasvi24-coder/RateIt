@@ -20,10 +20,10 @@ export function SaveButton({ productId, className }: { productId: string; classN
       }}
       aria-pressed={saved}
       aria-label={saved ? "Remove from saved" : "Save for later"}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${
+      className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-semibold ${
         saved
-          ? "border-[var(--color-primary)] bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)]"
-          : "border-[var(--color-border)] text-[var(--color-text-muted)]"
+          ? "border-[var(--color-ink)] bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)] shadow-[var(--shadow-pop-sm)]"
+          : "border-[var(--color-border-strong)] text-[var(--color-text-muted)]"
       } ${className ?? ""}`}
     >
       <span aria-hidden="true">{saved ? "★" : "☆"}</span>

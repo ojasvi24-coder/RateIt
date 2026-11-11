@@ -68,9 +68,8 @@ export default function HowItWorksPage() {
             explainable rules, not a machine learning model.
           </li>
           <li>
-            Most of the data shipped with this build is fictional, illustrative sample
-            data. A separate, real dataset has also been imported for local development;
-            see the Trust page for how we label sources.
+            Every product shown here is real, with verified U.S. availability; see the
+            Trust page for exactly where the data comes from.
           </li>
           <li>Matching works the same way across every category in the catalog.</li>
         </ul>

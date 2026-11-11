@@ -6,32 +6,45 @@ import { PriorityChips } from "@/components/PriorityChips";
 import { ProductCard } from "@/components/ProductCard";
 import { EmptyState } from "@/components/EmptyState";
 import { CompareTray } from "@/components/CompareTray";
-import { getAllCategoryConfigs, isKnownCategory } from "@/lib/matching/categories";
+import { getCategoryConfig } from "@/lib/matching/categories";
+import { hasVerifiedUsdPrice } from "@/lib/formatPrice";
 import type { AggregateRating, CategoryId, Insight, Product, PriorityKey } from "@/lib/types";
+import type { PopulatedCategory } from "@/lib/catalogStats";
 
 type SortKey = "match" | "rating";
 type FilterKey = "all" | "good_fit";
+type BudgetKey = "any" | "25" | "50" | "100" | "250";
 
-const CATEGORY_CONFIGS = Object.fromEntries(getAllCategoryConfigs().map((cfg) => [cfg.category, cfg]));
-const DEFAULT_CATEGORY = getAllCategoryConfigs()[0].category;
+const BUDGET_MAX_CENTS: Record<BudgetKey, number | null> = {
+  any: null,
+  "25": 2500,
+  "50": 5000,
+  "100": 10000,
+  "250": 25000,
+};
 
 const MAX_PRIORITIES = 3;
+const RESULTS_PAGE_SIZE = 20;
 
 type ResultRow = { productId: string; insight: Insight };
 
 function defaultPrioritiesFor(category: CategoryId): PriorityKey[] {
-  return CATEGORY_CONFIGS[category].priorities.slice(0, 3).map((p) => p.key);
+  return getCategoryConfig(category).priorities.slice(0, 3).map((p) => p.key);
 }
 
 function FindPageInner() {
   const searchParams = useSearchParams();
   const categoryFromUrl = searchParams.get("category");
-  const initialCategory =
-    categoryFromUrl && isKnownCategory(categoryFromUrl) ? categoryFromUrl : DEFAULT_CATEGORY;
 
-  const [category, setCategory] = useState<CategoryId>(initialCategory);
+  // Which categories a shopper can actually pick: only ones with at least one real,
+  // reviewed product (see getPopulatedCategories). Starts empty until the fetch resolves,
+  // so the category picker and everything that depends on a chosen category waits for it
+  // rather than defaulting to a hardcoded category that might not have any products.
+  const [populatedCategories, setPopulatedCategories] = useState<PopulatedCategory[]>([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+  const [category, setCategory] = useState<CategoryId | null>(null);
   const [step, setStep] = useState<"priorities" | "results">("priorities");
-  const [selected, setSelected] = useState<PriorityKey[]>(defaultPrioritiesFor(initialCategory));
+  const [selected, setSelected] = useState<PriorityKey[]>([]);
   const [customPriority, setCustomPriority] = useState("");
   const [results, setResults] = useState<ResultRow[] | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -40,11 +53,39 @@ function FindPageInner() {
   const [productsLoaded, setProductsLoaded] = useState(false);
   const [sort, setSort] = useState<SortKey>("match");
   const [filter, setFilter] = useState<FilterKey>("all");
+  const [budget, setBudget] = useState<BudgetKey>("any");
+  // A real category can hold 1,000+ matching products; rendering every ProductCard at
+  // once is unusable (and was slow enough to be a real performance problem). Shown count
+  // resets to one page whenever the result set itself would change shape.
+  const [shownCount, setShownCount] = useState(RESULTS_PAGE_SIZE);
   const [, startTransition] = useTransition();
 
-  const categoryConfig = CATEGORY_CONFIGS[category];
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/categories")
+      .then((res) => res.json())
+      .then((data: { categories: PopulatedCategory[] }) => {
+        if (cancelled) return;
+        setPopulatedCategories(data.categories);
+        setCategoriesLoaded(true);
+        const fromUrl = data.categories.find((c) => c.category === categoryFromUrl);
+        const initial = fromUrl?.category ?? data.categories[0]?.category;
+        if (initial) {
+          setCategory(initial);
+          setSelected(defaultPrioritiesFor(initial));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Only ever run once: the category param is read as an initial value, same as before.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const categoryConfig = category ? getCategoryConfig(category) : null;
 
   useEffect(() => {
+    if (!category) return;
     let cancelled = false;
     startTransition(() => setProductsLoaded(false));
     fetch(`/api/products?category=${category}`)
@@ -94,6 +135,7 @@ function FindPageInner() {
       if (!response.ok) throw new Error("Request failed");
       const data = (await response.json()) as { results: ResultRow[] };
       setResults(data.results);
+      setShownCount(RESULTS_PAGE_SIZE);
       setStep("results");
     } catch {
       setError("Something went wrong finding matches. Please try again.");
@@ -102,18 +144,47 @@ function FindPageInner() {
     }
   };
 
+  if (!categoriesLoaded) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-10">
+        <p className="text-sm text-[var(--color-text-muted)]">Loading categories...</p>
+      </div>
+    );
+  }
+
+  if (!category || !categoryConfig) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-10">
+        <EmptyState
+          title="No products yet"
+          body="RateIt has no real, reviewed products stored right now. Check back soon, or request a product."
+          action={{ href: "/feedback", label: "Request a product" }}
+        />
+      </div>
+    );
+  }
+
   if (step === "results" && results) {
-    const rows = results
+    const maxCents = BUDGET_MAX_CENTS[budget];
+    const preBudgetRows = results
       .map((row) => {
         const match = categoryProducts.find((p) => p.product.id === row.productId);
         return match ? { ...row, rating: match.rating, product: match.product } : null;
       })
       .filter((r): r is NonNullable<typeof r> => r !== null)
-      .filter((r) => filter === "all" || r.insight.overallFitLabel === "good_fit")
+      .filter((r) => filter === "all" || r.insight.overallFitLabel === "good_fit");
+
+    const rows = preBudgetRows
+      .filter((r) => {
+        if (maxCents === null) return true;
+        return hasVerifiedUsdPrice(r.product) && (r.product.priceAmountCents as number) <= maxCents;
+      })
       .sort((a, b) => {
         if (sort === "rating") return (b.rating.average ?? -1) - (a.rating.average ?? -1);
         return b.insight.score - a.insight.score;
       });
+
+    const excludedForPrice = maxCents === null ? 0 : preBudgetRows.length - rows.length;
 
     return (
       <div className="max-w-5xl mx-auto px-4 py-10 flex flex-col gap-6">
@@ -141,7 +212,10 @@ function FindPageInner() {
             <select
               id="sort-select"
               value={sort}
-              onChange={(e) => setSort(e.target.value as SortKey)}
+              onChange={(e) => {
+                setSort(e.target.value as SortKey);
+                setShownCount(RESULTS_PAGE_SIZE);
+              }}
               className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg-raised)] px-2 py-1.5"
             >
               <option value="match">Best match to your priorities</option>
@@ -155,26 +229,70 @@ function FindPageInner() {
             <select
               id="filter-select"
               value={filter}
-              onChange={(e) => setFilter(e.target.value as FilterKey)}
+              onChange={(e) => {
+                setFilter(e.target.value as FilterKey);
+                setShownCount(RESULTS_PAGE_SIZE);
+              }}
               className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg-raised)] px-2 py-1.5"
             >
               <option value="all">All results</option>
               <option value="good_fit">Good fit only</option>
             </select>
           </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="budget-select" className="text-[var(--color-text-muted)]">
+              Budget
+            </label>
+            <select
+              id="budget-select"
+              value={budget}
+              onChange={(e) => {
+                setBudget(e.target.value as BudgetKey);
+                setShownCount(RESULTS_PAGE_SIZE);
+              }}
+              className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg-raised)] px-2 py-1.5"
+            >
+              <option value="any">No budget limit</option>
+              <option value="25">Under $25</option>
+              <option value="50">Under $50</option>
+              <option value="100">Under $100</option>
+              <option value="250">Under $250</option>
+            </select>
+          </div>
         </div>
+
+        {excludedForPrice > 0 && (
+          <p className="text-xs text-[var(--color-text-muted)]">
+            {excludedForPrice} {excludedForPrice === 1 ? "result" : "results"} hidden for this budget because no
+            verified USD price is on file.
+          </p>
+        )}
 
         {rows.length === 0 ? (
           <EmptyState
             title="No matches yet"
-            body="Try choosing different priorities or the other filter, or check back as more review data is added."
+            body="Try choosing different priorities, the other filter, or a higher budget, or check back as more review data is added."
           />
         ) : (
-          <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {rows.map((row) => (
-              <ProductCard key={row.productId} product={row.product} insight={row.insight} rating={row.rating} />
-            ))}
-          </ul>
+          <>
+            <p className="text-sm text-[var(--color-text-muted)]">
+              {rows.length} product{rows.length === 1 ? "" : "s"} match
+            </p>
+            <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {rows.slice(0, shownCount).map((row) => (
+                <ProductCard key={row.productId} product={row.product} insight={row.insight} rating={row.rating} />
+              ))}
+            </ul>
+            {shownCount < rows.length && (
+              <button
+                type="button"
+                onClick={() => setShownCount((c) => c + RESULTS_PAGE_SIZE)}
+                className="btn-pop self-start bg-[var(--color-bg-raised)] px-5 py-2.5 text-sm text-[var(--color-text)]"
+              >
+                Load {Math.min(RESULTS_PAGE_SIZE, rows.length - shownCount)} more ({rows.length - shownCount} left)
+              </button>
+            )}
+          </>
         )}
         <CompareTray category={category} />
       </div>
@@ -195,16 +313,16 @@ function FindPageInner() {
         <div>
           <span className="block text-sm font-medium text-[var(--color-text)] mb-2">Category</span>
           <ul className="flex flex-wrap gap-2" aria-label="Category">
-            {Object.values(CATEGORY_CONFIGS).map((cfg) => (
+            {populatedCategories.map((cfg) => (
               <li key={cfg.category}>
                 <button
                   type="button"
                   aria-pressed={category === cfg.category}
                   onClick={() => changeCategory(cfg.category)}
-                  className={`rounded-full border px-4 py-2 text-sm font-medium ${
+                  className={`rounded-full border-2 px-4 py-2 text-sm font-semibold ${
                     category === cfg.category
-                      ? "border-[var(--color-primary)] bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)]"
-                      : "border-[var(--color-border)] text-[var(--color-text)]"
+                      ? "border-[var(--color-ink)] bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)] shadow-[var(--shadow-pop-sm)]"
+                      : "border-[var(--color-border-strong)] text-[var(--color-text)]"
                   }`}
                 >
                   {cfg.label}
@@ -214,68 +332,58 @@ function FindPageInner() {
           </ul>
         </div>
 
-        {productsLoaded && categoryProducts.length === 0 ? (
-          <EmptyState
-            title={`No products in ${categoryConfig.label} yet`}
-            body="This category's matching logic is ready, it just has no products stored yet. Request this product, or if you operate RateIt, import real reviews for it."
-            action={{ href: "/feedback", label: "Request a product" }}
+        <PriorityChips
+          priorities={categoryConfig.priorities}
+          selected={selected}
+          onToggle={togglePriority}
+          max={MAX_PRIORITIES}
+        />
+
+        <div>
+          <label htmlFor="custom-priority" className="block text-sm font-medium text-[var(--color-text)]">
+            Add your own priority (optional)
+          </label>
+          <p className="text-xs text-[var(--color-text-muted)] mt-1">
+            We will do a plain keyword match against review text and label it as such.
+          </p>
+          <input
+            id="custom-priority"
+            type="text"
+            value={customPriority}
+            onChange={(e) => setCustomPriority(e.target.value)}
+            placeholder="for example, lightweight"
+            className="mt-2 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg-raised)] px-3 py-2 text-sm"
           />
-        ) : (
-          <>
-            <PriorityChips
-              priorities={categoryConfig.priorities}
-              selected={selected}
-              onToggle={togglePriority}
-              max={MAX_PRIORITIES}
-            />
+        </div>
 
-            <div>
-              <label htmlFor="custom-priority" className="block text-sm font-medium text-[var(--color-text)]">
-                Add your own priority (optional)
-              </label>
-              <p className="text-xs text-[var(--color-text-muted)] mt-1">
-                We will do a plain keyword match against review text and label it as such.
-              </p>
-              <input
-                id="custom-priority"
-                type="text"
-                value={customPriority}
-                onChange={(e) => setCustomPriority(e.target.value)}
-                placeholder="for example, lightweight"
-                className="mt-2 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg-raised)] px-3 py-2 text-sm"
-              />
-            </div>
+        {error && <p className="text-sm text-[var(--color-primary-dark)]">{error}</p>}
 
-            {error && <p className="text-sm text-[var(--color-primary-dark)]">{error}</p>}
-
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => runSearch(selected)}
-                disabled={isLoading || categoryProducts.length === 0}
-                className="rounded-full bg-[var(--color-primary-dark)] text-white px-6 py-3 text-sm font-medium disabled:opacity-60"
-              >
-                {isLoading ? "Finding matches..." : "Show my results"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const defaults = defaultPrioritiesFor(category);
-                  setSelected(defaults);
-                  setCustomPriority("");
-                  runSearch(defaults);
-                }}
-                disabled={isLoading || categoryProducts.length === 0}
-                className="rounded-full border border-[var(--color-border)] px-6 py-3 text-sm font-medium text-[var(--color-text)] disabled:opacity-60"
-              >
-                Skip, use defaults
-              </button>
-              {!productsLoaded && (
-                <span className="text-xs text-[var(--color-text-muted)]">Loading products...</span>
-              )}
-            </div>
-          </>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => runSearch(selected)}
+            disabled={isLoading || categoryProducts.length === 0}
+            className="btn-pop bg-[var(--color-primary-dark)] text-white px-6 py-3 text-sm disabled:opacity-60"
+          >
+            {isLoading ? "Finding matches..." : "Show my results"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const defaults = defaultPrioritiesFor(category);
+              setSelected(defaults);
+              setCustomPriority("");
+              runSearch(defaults);
+            }}
+            disabled={isLoading || categoryProducts.length === 0}
+            className="btn-pop bg-[var(--color-bg-raised)] px-6 py-3 text-sm text-[var(--color-text)] disabled:opacity-60"
+          >
+            Skip, use defaults
+          </button>
+          {!productsLoaded && (
+            <span className="text-xs text-[var(--color-text-muted)]">Loading products...</span>
+          )}
+        </div>
       </div>
     </div>
   );

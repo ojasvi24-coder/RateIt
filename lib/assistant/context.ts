@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getAllCategoryConfigs } from "@/lib/matching/categories";
+import { customerFacingWhere } from "@/lib/matching/eligibility";
+import { formatPrice } from "@/lib/formatPrice";
 
 /**
  * Compact text serialization of the full published catalog for the assistant's system
@@ -42,34 +44,81 @@ export async function disallowedReviewIds(productSlug?: string): Promise<Set<str
   return new Set(rows.map((r) => r.id));
 }
 
+/** Per-product cap applied before the overall cap below, so one heavily-reviewed product
+ * cannot crowd out every other product's evidence within the sample. */
+const MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE = 3;
+/** Hard ceiling on how many review texts are ever sent to the model in one grounding
+ * context. The real imported catalog now holds 16,000+ eligible reviews; sending all of
+ * them verbatim would exceed any model's context window and make /ask fail outright, not
+ * just run slowly. Chosen to keep the full prompt (this plus the product list) comfortably
+ * inside a typical context budget while still covering most of the catalog's products. */
+const MAX_GROUNDING_REVIEWS = 1500;
+
+/**
+ * Selects a bounded, breadth-first sample of reviews rather than truncating in id order
+ * (which would silently favor whichever products happen to sort first and never show
+ * review 4+ for any one product). Round-robins across products so coverage spreads across
+ * as many real products as the cap allows, and within each product prefers reviews that
+ * already have attribute-mention evidence (the more analyzable ones) over ones that do not.
+ */
+function sampleReviewsForGrounding<T extends { productId: string; attributeMentions: unknown[] }>(
+  reviews: T[],
+): T[] {
+  const byProduct = new Map<string, T[]>();
+  for (const review of reviews) {
+    const list = byProduct.get(review.productId);
+    if (list) list.push(review);
+    else byProduct.set(review.productId, [review]);
+  }
+  for (const list of byProduct.values()) {
+    list.sort((a, b) => b.attributeMentions.length - a.attributeMentions.length);
+    if (list.length > MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE) list.length = MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE;
+  }
+
+  const sampled: T[] = [];
+  let round = 0;
+  while (sampled.length < MAX_GROUNDING_REVIEWS) {
+    let addedThisRound = 0;
+    for (const list of byProduct.values()) {
+      if (round >= list.length) continue;
+      sampled.push(list[round]);
+      addedThisRound++;
+      if (sampled.length >= MAX_GROUNDING_REVIEWS) break;
+    }
+    if (addedThisRound === 0) break;
+    round++;
+  }
+  return sampled;
+}
+
 export async function buildGroundingContext(): Promise<string> {
   const categoryLines = getAllCategoryConfigs()
     .map((c) => `${c.category}: priorities = ${c.priorities.map((p) => p.key).join(", ")}`)
     .join("\n");
 
   const products = await prisma.product.findMany({
-    where: { status: "published" },
+    where: customerFacingWhere(),
     orderBy: { id: "asc" },
   });
 
   const productLines = products
-    .map(
-      (p) =>
-        `[${p.slug}] ${p.name} (${p.brand}, ${p.category}), ${p.priceText ?? "price not stated"}. ${p.summary}`,
-    )
+    .map((p) => `[${p.slug}] ${p.name} (${p.brand}, ${p.category}), ${formatPrice(p)}. ${p.summary}`)
     .join("\n");
 
   const disallowedProviders = await allowedForAiProcessing();
   const reviews = await prisma.review.findMany({
     where: {
-      product: { status: "published" },
+      product: customerFacingWhere(),
       ...(disallowedProviders ? { sourceProvider: { notIn: [...disallowedProviders] } } : {}),
     },
     include: { attributeMentions: true, product: { select: { slug: true } } },
     orderBy: { id: "asc" },
   });
 
-  const reviewLines = reviews
+  const sampledReviews = sampleReviewsForGrounding(reviews);
+  const omittedCount = reviews.length - sampledReviews.length;
+
+  const reviewLines = sampledReviews
     .map((r) => {
       const mentions = r.attributeMentions
         .map((m) => `${m.attribute}:${m.polarity} (${m.note})`)
@@ -83,10 +132,10 @@ export async function buildGroundingContext(): Promise<string> {
     "CATEGORIES AND PRIORITIES",
     categoryLines,
     "",
-    "PRODUCTS (status=published only)",
+    "PRODUCTS (published, real, verified U.S. availability only)",
     productLines,
     "",
-    "REVIEWS (one per line)",
+    `REVIEWS (one per line${omittedCount > 0 ? `; a ${MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE}-per-product, ${MAX_GROUNDING_REVIEWS}-total sample of this catalog's real reviews, not the full set; say so if asked about total review counts` : ""})`,
     reviewLines,
   ].join("\n");
 }
@@ -94,10 +143,10 @@ export async function buildGroundingContext(): Promise<string> {
 export async function buildValidIdSets(): Promise<{ productSlugs: Set<string>; reviewIds: Set<string> }> {
   const disallowedProviders = await allowedForAiProcessing();
   const [products, reviews] = await Promise.all([
-    prisma.product.findMany({ where: { status: "published" }, select: { slug: true } }),
+    prisma.product.findMany({ where: customerFacingWhere(), select: { slug: true } }),
     prisma.review.findMany({
       where: {
-        product: { status: "published" },
+        product: customerFacingWhere(),
         ...(disallowedProviders ? { sourceProvider: { notIn: [...disallowedProviders] } } : {}),
       },
       select: { id: true },

@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/db";
 import { getAllCategoryConfigs, isKnownCategory } from "@/lib/matching/categories";
+import { customerFacingWhere, isCustomerFacingEligible } from "@/lib/matching/eligibility";
+import { getPopulatedCategories } from "@/lib/catalogStats";
 import type { CategoryId, PriorityKey } from "@/lib/types";
 import { CompareView } from "@/components/CompareView";
 
 const CATEGORY_CONFIGS = Object.fromEntries(getAllCategoryConfigs().map((cfg) => [cfg.category, cfg]));
-const DEFAULT_CATEGORY = getAllCategoryConfigs()[0].category;
 
 export default async function ComparePage({
   searchParams,
@@ -14,27 +15,33 @@ export default async function ComparePage({
   const { ids, p, category: categoryParam } = await searchParams;
 
   const requestedIds = ids?.split(",").map((s) => s.trim()) ?? [];
+  const populated = await getPopulatedCategories();
+  const defaultCategory = populated[0]?.category ?? getAllCategoryConfigs()[0].category;
 
   let category: CategoryId;
   if (categoryParam && isKnownCategory(categoryParam)) {
     category = categoryParam;
   } else if (requestedIds[0]) {
     const firstProduct = await prisma.product.findUnique({ where: { slug: requestedIds[0] } });
-    category = firstProduct && isKnownCategory(firstProduct.category) ? firstProduct.category : DEFAULT_CATEGORY;
+    const eligible = firstProduct && isCustomerFacingEligible(firstProduct);
+    category = eligible && isKnownCategory(firstProduct.category) ? firstProduct.category : defaultCategory;
   } else {
-    category = DEFAULT_CATEGORY;
+    category = defaultCategory;
   }
 
   const categoryConfig = CATEGORY_CONFIGS[category];
+  // customerFacingWhere() here is the same eligibility gate every other customer-facing
+  // read path uses; without it a fictional, non-US, or draft product could be validated as
+  // a legitimate id to compare, same class of gap already closed elsewhere.
   const categoryProducts = await prisma.product.findMany({
-    where: { category, status: "published" },
+    where: { category, ...customerFacingWhere() },
     select: { slug: true },
-    orderBy: { name: "asc" },
   });
   const categoryProductSlugs = new Set(categoryProducts.map((p2) => p2.slug));
-  const validRequestedIds = requestedIds.filter((id) => categoryProductSlugs.has(id));
-  const initialIds =
-    validRequestedIds.length > 0 ? validRequestedIds.slice(0, 3) : categoryProducts.slice(0, 2).map((p2) => p2.slug);
+  // No arbitrary fallback pair when no ids are given: CompareView reads the shopper's own
+  // shared, cross-page selection (lib/compareSelection.ts) instead, which may already have
+  // products in it from browsing, or may be empty (the picker then just starts empty).
+  const initialIds = requestedIds.filter((id) => categoryProductSlugs.has(id)).slice(0, 3);
 
   const allPriorityKeys = categoryConfig.priorities.map((pr) => pr.key);
   const parsedPriorities = p

@@ -31,7 +31,7 @@ export function FitBadge({ label, className }: { label: FitLabel; className?: st
   const cfg = CONFIG[label];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium border border-[var(--color-border)] ${className ?? ""}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold border-2 border-[var(--color-ink)] shadow-[var(--shadow-pop-sm)] ${className ?? ""}`}
       style={{ backgroundColor: cfg.bg, color: cfg.fg }}
     >
       <span aria-hidden="true">{cfg.icon}</span>

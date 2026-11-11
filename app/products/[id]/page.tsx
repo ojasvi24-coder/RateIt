@@ -11,6 +11,8 @@ import {
   reviewsForProduct,
 } from "@/lib/matching";
 import { prisma } from "@/lib/db";
+import { customerFacingWhere } from "@/lib/matching/eligibility";
+import { formatPrice } from "@/lib/formatPrice";
 import type { PriorityKey } from "@/lib/types";
 import { FitBadge } from "@/components/FitBadge";
 import { ReviewCard } from "@/components/ReviewCard";
@@ -18,8 +20,10 @@ import { ReviewGroupList } from "@/components/ReviewGroupList";
 import { ConflictPanel } from "@/components/ConflictPanel";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { AiProductSummary } from "@/components/AiProductSummary";
+import { CustomerPhotoGallery } from "@/components/CustomerPhotoGallery";
 import { RealDataChip } from "@/components/RealDataChip";
 import { SaveButton } from "@/components/SaveButton";
+import { CompareToggleButton } from "@/components/CompareToggleButton";
 import type { Review, SourceType } from "@/lib/types";
 
 const SOURCE_TYPE_ORDER: SourceType[] = ["marketplace", "forum", "video", "creator"];
@@ -38,7 +42,7 @@ function groupBySourceType(reviews: Review[]): { sourceType: SourceType; reviews
 }
 
 export async function generateStaticParams() {
-  const products = await prisma.product.findMany({ where: { status: "published" }, select: { slug: true } });
+  const products = await prisma.product.findMany({ where: customerFacingWhere(), select: { slug: true } });
   return products.map((p) => ({ id: p.slug }));
 }
 
@@ -111,21 +115,27 @@ export default async function ProductPage({
         <div>
           <div className="flex items-start justify-between gap-3">
             <p className="text-sm text-[var(--color-text-muted)]">{product.brand}</p>
-            <SaveButton productId={product.id} />
+            <div className="flex items-center gap-2">
+              <CompareToggleButton productId={product.id} />
+              <SaveButton productId={product.id} />
+            </div>
           </div>
-          {photo ? (
+          {product.retailerRatingSource ? (
             <p className="mt-1">
-              <RealDataChip />
+              <RealDataChip source={product.retailerRatingSource} />
             </p>
           ) : null}
           <h1 className="text-4xl font-serif-heading mt-1">{product.name}</h1>
           <p className="mt-2 text-[var(--color-text)]">{product.summary}</p>
           <p className="mt-2 text-sm text-[var(--color-text-muted)]">
-            {product.priceText ?? "Price not stated"}
+            {formatPrice(product)}
             {rating.average !== null
               ? ` · ${rating.average} out of 5 average (${rating.sampleSize} of ${rating.totalReviews} reviews rated, our data only, normalized to /5)`
               : ` · Not enough rated reviews yet (${rating.totalReviews} reviews on file)`}
           </p>
+          {product.priceText ? (
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">As recorded in source: {product.priceText}</p>
+          ) : null}
         </div>
       </div>
 
@@ -205,6 +215,8 @@ export default async function ProductPage({
       )}
 
       <ConflictPanel conflicts={insight.conflicts} category={product.category} />
+
+      <CustomerPhotoGallery reviews={reviews} />
 
       {peopleLikeYouReviews.length > 0 && (
         <section aria-labelledby="people-like-you-heading" className="flex flex-col gap-4">
