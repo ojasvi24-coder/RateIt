@@ -1,4 +1,4 @@
-﻿-- CreateSchema
+-- CreateSchema
 CREATE SCHEMA IF NOT EXISTS "public";
 
 -- CreateTable
@@ -285,4 +285,3 @@ ALTER TABLE "IngestionIssue" ADD CONSTRAINT "IngestionIssue_ingestionRunId_fkey"
 
 -- AddForeignKey
 ALTER TABLE "ProductAiSummary" ADD CONSTRAINT "ProductAiSummary_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-

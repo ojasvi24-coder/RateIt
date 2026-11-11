@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "postinstall": "prisma generate --config prisma7.config.ts",
-    "build": "prisma migrate deploy --config prisma7.config.ts && next build",
+    "build": "(prisma migrate resolve --rolled-back 20261111050000_init_postgres --config prisma7.config.ts || true) && prisma migrate deploy --config prisma7.config.ts && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
