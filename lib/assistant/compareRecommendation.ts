@@ -1,11 +1,11 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { generateText, Output } from "ai";
+import { groq } from "@ai-sdk/groq";
 import { z } from "zod";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { computeInsight, getProduct, reviewsForProduct } from "@/lib/matching";
 import { disallowedReviewIds } from "@/lib/assistant/context";
 import type { PriorityKey } from "@/lib/types";
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "llama-3.3-70b-versatile";
 
 const CompareRecommendationSchema = z.object({
   recommendedProductId: z
@@ -49,14 +49,14 @@ Rules, no exceptions:
 /**
  * Grounded AI recommendation across a specific set of products the shopper is actively
  * comparing, used only when the shopper clicks "Get AI recommendation" on /compare (not
- * run automatically), so the real Anthropic API cost is opt-in. Returns null when
- * ANTHROPIC_API_KEY is unset, any product is missing, or the call fails.
+ * run automatically), so the real API cost is opt-in. Returns null when GROQ_API_KEY is
+ * unset, any product is missing, or the call fails.
  */
 export async function generateCompareRecommendation(
   productIds: string[],
   priorities: PriorityKey[],
 ): Promise<CompareRecommendationResult | null> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return null;
   if (productIds.length < 2) return null;
 
@@ -79,17 +79,16 @@ export async function generateCompareRecommendation(
 
   const userMessage = `Priorities: ${priorities.join(", ")}\n\n${sections.join("\n\n")}`;
 
-  let parsed: z.infer<typeof CompareRecommendationSchema> | null;
+  let parsed: z.infer<typeof CompareRecommendationSchema> | undefined;
   try {
-    const client = new Anthropic({ apiKey });
-    const response = await client.messages.parse({
-      model: MODEL,
-      max_tokens: 1024,
-      system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: userMessage }],
-      output_config: { format: zodOutputFormat(CompareRecommendationSchema) },
+    const result = await generateText({
+      model: groq(MODEL),
+      maxOutputTokens: 1024,
+      system: SYSTEM_PROMPT,
+      prompt: userMessage,
+      output: Output.object({ schema: CompareRecommendationSchema }),
     });
-    parsed = response.parsed_output;
+    parsed = result.output;
   } catch (error) {
     console.error("compare recommendation failed", error);
     return null;

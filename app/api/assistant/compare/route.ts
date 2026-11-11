@@ -4,10 +4,10 @@ import { generateCompareRecommendation } from "@/lib/assistant/compareRecommenda
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
-      { error: "The AI assistant is not configured on this server. Set ANTHROPIC_API_KEY to enable it." },
+      { error: "The AI assistant is not configured on this server. Set GROQ_API_KEY to enable it." },
       { status: 503 },
     );
   }

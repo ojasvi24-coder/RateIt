@@ -25,10 +25,11 @@ also why datasets with a noncommercial license are in scope for local use: see
   price, durability. Running shoes shipped second once matching proved category-agnostic;
   the site now spans nine categories, data-driven from `data/categories/*.json`.
 - Rule-based matching is the backbone for `/find`, `/products/[id]`, and `/compare`. `/ask`
-  layers Claude on top, grounded only in real, published, customer-facing-eligible review
-  data, bound by the same "cite it or say not stated" rule. It is off by default: it only
-  runs when an operator sets `ANTHROPIC_API_KEY`, and degrades to a clear "not configured"
-  message otherwise, so the core site never depends on it.
+  layers an LLM on top (via the Vercel AI SDK, currently Groq's Llama 3.3 70B), grounded
+  only in real, published, customer-facing-eligible review data, bound by the same "cite it
+  or say not stated" rule. It is off by default: it only runs when an operator sets
+  `GROQ_API_KEY`, and degrades to a clear "not configured" message otherwise, so the core
+  site never depends on it.
 
 Hypotheses (never present as proven):
 - Contextual, priority-matched review summaries help shoppers decide with more confidence
@@ -71,10 +72,10 @@ Hypotheses (never present as proven):
    confidence-gated dataset importers for named, inspected, locally-downloaded datasets
    (see `DECISIONS.md` for exactly which ones and their license terms). Never fill a stub
    in with scraped or invented data instead of leaving it honestly disconnected.
-9. Keep dependencies lean, but real operation needs a real backend: a database (Prisma,
-   SQLite in dev with a documented path to Postgres in prod; see DECISIONS.md), and the
-   Anthropic API for `/ask` and the product-page AI summary when `ANTHROPIC_API_KEY` is
-   set. Both AI features read only from the database (never fetch anything external),
+9. Keep dependencies lean, but real operation needs a real backend: a real Postgres
+   database (Prisma; see DECISIONS.md), and an LLM via the Vercel AI SDK for `/ask` and the
+   product-page AI summary when `GROQ_API_KEY` is set. Both AI features read only from the
+   database (never fetch anything external),
    filter their output server-side against real, customer-facing-eligible product and
    review ids before showing it, and respect the same U.S./USD eligibility as every other
    surface, so they cannot introduce unlabeled, ineligible, or hallucinated data. Neither

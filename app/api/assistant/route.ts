@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { generateText, NoObjectGeneratedError, Output } from "ai";
+import { groq } from "@ai-sdk/groq";
 import { z } from "zod";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { buildGroundingContext, buildValidIdSets } from "@/lib/assistant/context";
 import { getProduct, reviewsForProduct } from "@/lib/matching";
 import type { Product, Review } from "@/lib/types";
@@ -69,12 +69,11 @@ ${groundingContext}`;
 }
 
 export async function POST(request: Request) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
       {
-        error:
-          "The AI assistant is not configured on this server. Set ANTHROPIC_API_KEY to enable it.",
+        error: "The AI assistant is not configured on this server. Set GROQ_API_KEY to enable it.",
       },
       { status: 503 },
     );
@@ -97,20 +96,22 @@ export async function POST(request: Request) {
 
   const [groundingContext, validIds] = await Promise.all([buildGroundingContext(), buildValidIdSets()]);
 
-  const client = new Anthropic({ apiKey });
-
-  let parsed;
+  let parsed: z.infer<typeof AssistantResponseSchema> | undefined;
   try {
-    const response = await client.messages.parse({
-      model: "claude-opus-5-5",
-      max_tokens: 2048,
-      system: [{ type: "text", text: systemPrompt(groundingContext), cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: query }],
-      output_config: { format: zodOutputFormat(AssistantResponseSchema) },
+    const result = await generateText({
+      model: groq("llama-3.3-70b-versatile"),
+      maxOutputTokens: 2048,
+      system: systemPrompt(groundingContext),
+      prompt: query,
+      output: Output.object({ schema: AssistantResponseSchema }),
     });
-    parsed = response.parsed_output;
+    parsed = result.output;
   } catch (error) {
-    console.error("assistant request failed", error);
+    if (NoObjectGeneratedError.isInstance(error)) {
+      console.error("assistant produced an invalid response", error.text);
+    } else {
+      console.error("assistant request failed", error);
+    }
     return NextResponse.json({ error: "The assistant could not complete that request." }, { status: 502 });
   }
 

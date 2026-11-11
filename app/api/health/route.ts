@@ -16,7 +16,7 @@ export async function GET() {
     overallOk = false;
   }
 
-  checks.ai_assistant = process.env.ANTHROPIC_API_KEY ? "ok" : "error";
+  checks.ai_assistant = process.env.GROQ_API_KEY ? "ok" : "error";
   checks.admin = process.env.ADMIN_ACCESS_TOKEN ? "ok" : "error";
 
   return NextResponse.json(

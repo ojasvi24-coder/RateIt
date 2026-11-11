@@ -1,11 +1,11 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { generateText, Output } from "ai";
+import { groq } from "@ai-sdk/groq";
 import { z } from "zod";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { prisma } from "@/lib/db";
 import { getProduct, reviewsForProduct } from "@/lib/matching";
 import { disallowedReviewIds } from "@/lib/assistant/context";
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "llama-3.3-70b-versatile";
 
 const ProductSummarySchema = z.object({
   pros: z.array(z.string()).max(5).describe("Recurring positives, each under 15 words."),
@@ -63,11 +63,11 @@ function parseCachedPayload(payload: string): Omit<ProductSummaryResult, "genera
 /**
  * Grounded AI summary for one product, cached in ProductAiSummary and only regenerated
  * when the review count has changed, so a page view does not always cost a live API
- * call. Returns null when ANTHROPIC_API_KEY is unset, the product has no reviews, or the
+ * call. Returns null when GROQ_API_KEY is unset, the product has no reviews, or the
  * call fails, so callers can render nothing rather than an error.
  */
 export async function generateProductSummary(productId: string): Promise<ProductSummaryResult | null> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return null;
 
   const product = await getProduct(productId);
@@ -93,17 +93,16 @@ export async function generateProductSummary(productId: string): Promise<Product
 
   const userMessage = `Product: ${product.name} by ${product.brand} (${product.category}).\n\nReviews:\n${reviewLines}`;
 
-  let parsed: z.infer<typeof ProductSummarySchema> | null;
+  let parsed: z.infer<typeof ProductSummarySchema> | undefined;
   try {
-    const client = new Anthropic({ apiKey });
-    const response = await client.messages.parse({
-      model: MODEL,
-      max_tokens: 1024,
-      system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: userMessage }],
-      output_config: { format: zodOutputFormat(ProductSummarySchema) },
+    const result = await generateText({
+      model: groq(MODEL),
+      maxOutputTokens: 1024,
+      system: SYSTEM_PROMPT,
+      prompt: userMessage,
+      output: Output.object({ schema: ProductSummarySchema }),
     });
-    parsed = response.parsed_output;
+    parsed = result.output;
   } catch (error) {
     console.error(`product summary generation failed for ${productId}`, error);
     return null;

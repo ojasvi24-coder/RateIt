@@ -27,7 +27,7 @@ Next.js 16 (App Router) with TypeScript and Tailwind CSS v4. Prisma 7 + Postgres
 adapter `@prisma/adapter-pg`) for both local development and production; see "Database"
 below for exactly how local dev connects. Core matching (`/find`, `/products/[id]`, `/compare`) is
 simple, explainable rule-based logic in `/lib/matching`, not a machine learning model. AI
-(Claude, via the Anthropic API) is layered on top for natural-language search (`/ask`,
+(via the Vercel AI SDK, currently Groq's Llama 3.3 70B) is layered on top for natural-language search (`/ask`,
 also reachable from the Home search bar) and a grounded per-product summary, both optional
 and both degrading cleanly without an API key.
 
@@ -68,17 +68,17 @@ Everything else works with zero configuration. To enable the AI features:
 
 ```bash
 cp .env.example .env.local
-# edit .env.local and set ANTHROPIC_API_KEY=sk-ant-...
+# edit .env.local and set GROQ_API_KEY=gsk_... (free key at console.groq.com)
 npm run dev
 ```
 
 Without a key, `/ask` shows a plain "not configured" message and the product-page AI
 summary section simply does not render, instead of either one erroring. Each query or
-summary that does run is a real, metered call to the Anthropic API (`claude-opus-5-5`),
-grounded only in reviews actually stored in the database and filtered server-side so it
-can never cite a product or review id that does not actually exist there. Product-page
-summaries are cached per product and only regenerated when that product's review count
-changes.
+summary that does run is a real call to Groq's API (`llama-3.3-70b-versatile`, via the
+Vercel AI SDK), grounded only in reviews actually stored in the database and filtered
+server-side so it can never cite a product or review id that does not actually exist
+there. Product-page summaries are cached per product and only regenerated when that
+product's review count changes.
 
 ### Enabling admin (`/admin`, ingestion status and the import form), optional
 
@@ -209,7 +209,7 @@ a production server on port 4321 automatically; it also writes screenshots to
 /app/api/products/[slug]   GET: one product by slug, for the saved-items page.
 /app/api/feedback          POST: saves a feedback form submission to the database.
 /app/api/assistant         POST: free-text need -> grounded LLM recommendation, reading
-                           the live database. Needs ANTHROPIC_API_KEY.
+                           the live database. Needs GROQ_API_KEY.
 /app/api/admin/import      POST: runs the manual_import ingestion adapter. Token-gated.
 /app/api/admin/import/reddit POST: runs the real Reddit Data API collector for one post
                            URL + product slug. Token-gated.
@@ -279,7 +279,7 @@ the 9 categories is flat.
 Deployed to Vercel (project `rate-it`), with a real Postgres database connected through the
 Vercel Marketplace. `npm run build` runs `prisma migrate deploy` before `next build`, so
 every deploy applies any new migration automatically using Vercel's own injected
-`DATABASE_URL`. `ANTHROPIC_API_KEY` and `ADMIN_ACCESS_TOKEN` are optional environment
+`DATABASE_URL`. `GROQ_API_KEY` and `ADMIN_ACCESS_TOKEN` are optional environment
 variables for the AI and admin features respectively, set per environment in the Vercel
 project settings. Not production-ready as a real commercial product as-is; see "Readiness"
 above and `DECISIONS.md` for what is still faked, stubbed, or local-only (the NC-licensed

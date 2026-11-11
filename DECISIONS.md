@@ -1723,3 +1723,72 @@ database starts empty. None of this session's real imported review/product data 
 only in the local, gitignored `dev.db`) has been moved there yet; the Vercel deployment will
 build successfully and show a genuinely empty, but structurally correct, catalog until that
 data is copied over or the import scripts are re-run against the real `DATABASE_URL`.
+
+## One-time data transfer: local SQLite into the real Postgres database
+
+The production site built successfully but showed no products, since the real catalog only
+ever existed in the local, gitignored `dev.db`. Rather than re-running every import script
+against production (slow, and some of those scripts talk to external APIs), wrote a single
+one-time script, `scripts/migrate-sqlite-data-to-postgres.ts`, that reads `dev.db` directly
+with Node's built-in `node:sqlite` (`DatabaseSync`) and writes through the app's own,
+Postgres-configured Prisma client. Node's built-in reader was necessary because the app's
+Prisma client is now Postgres-only end to end (see above) and cannot open a SQLite file at
+all; `node:sqlite` sidesteps that entirely by never going through Prisma for the read side.
+
+Copies `SourceRule`, `Product`, `ProductIdentifier`, `ProductImage`, `Review`,
+`ReviewAttributeMention`, `ReviewMedia` in that dependency order, batched 500 rows at a time
+via `createMany({ skipDuplicates: true })`. Deliberately does **not** copy
+`DatasetImportRecord`, `DatasetImportCheckpoint`, `IngestionRun`, or `IngestionIssue`: these
+are staging/audit tables for the import pipeline itself, not customer-facing data, and
+re-running an import later would regenerate them naturally. Two SQLite storage quirks had to
+be discovered empirically, not assumed, before the script's field mapping was correct:
+`DateTime` columns are stored as ISO 8601 strings with a `+00:00` offset, and `Boolean` is
+stored as `0`/`1` integers, not native booleans.
+
+Ran once, successfully, verified by comparing to the pre-transfer local counts: `SourceRule`
+13, `Product` 3257, `ProductIdentifier` 3229, `ProductImage` 1440, `Review` 16527,
+`ReviewAttributeMention` 7248, `ReviewMedia` 0. The script is kept in the repo (not deleted
+after the run) as a record of exactly how the transfer worked, in case it is ever needed
+again; it is not part of any build or deploy step and does nothing unless invoked by hand.
+
+## AI assistant: switched from the paid Anthropic API to Groq's free tier
+
+The founder asked whether `/ask` and the product-page AI summary could run on a free model
+instead of a paid Anthropic API key, since this remains a non-commercial class project with
+no funding behind it. Migrated all three structured-output call sites (`app/api/assistant
+/route.ts`, `lib/assistant/productSummary.ts`, `lib/assistant/compareRecommendation.ts`)
+from the direct `@anthropic-ai/sdk` (`client.messages.parse` with `zodOutputFormat`) to the
+Vercel AI SDK (`ai`, `generateText` with `output: Output.object({ schema })`) paired with
+`@ai-sdk/groq`, calling Groq's API directly with the founder's own `GROQ_API_KEY`, not routed
+through Vercel's AI Gateway billing (the founder explicitly wants genuine free-tier usage,
+not a gateway-metered path). Model chosen: `llama-3.3-70b-versatile`, confirmed in the
+installed package's own bundled capability table to support structured object generation.
+
+`GROQ_API_KEY` replaces `ANTHROPIC_API_KEY` everywhere: the health check
+(`app/api/health/route.ts`), the "not configured" UI copy in `app/ask/page.tsx` and
+`components/CompareView.tsx`, `.env.example`, `CLAUDE.md`, and `README.md`. The same
+degrade-gracefully behavior is unchanged: without a key, `/ask` and the AI summary return a
+clear "not configured" message, and every rule-based surface (`/find`, `/products/[id]`,
+`/compare`) is completely unaffected either way. `@anthropic-ai/sdk` was removed from
+dependencies once confirmed (via grep) that nothing else imported it.
+
+**A second, unrelated build failure surfaced immediately after this migration**, initially
+mistaken for a transient issue (retried once, failed identically): `npm run build` reported
+`P1001 Can't reach database server at base` during `generateStaticParams`, even though
+`npm test` had just passed moments earlier against the same real database. The actual cause
+had nothing to do with Groq: an earlier `vercel env pull .env.local --yes` run (pulling this
+project's Development-environment variables for an unrelated purpose, see above) had written
+the literal placeholder text `"[SENSITIVE]"` for `DATABASE_URL`, `DATABASE_URL_POOLED`,
+`POSTGRES_URL`, and `PRISMA_DATABASE_URL` into `.env.local`, which is the Vercel CLI's own
+redaction behavior for env vars marked "Sensitive" on the dashboard (it cannot decrypt them
+to plaintext for a CLI pull). Next.js loads `.env.local` with higher precedence than `.env`,
+so this placeholder silently overrode the real, working connection string that `.env` already
+had, only during `next build`'s own env-loading path. Fixed by deleting those four placeholder
+lines from `.env.local`, letting the real value in `.env` take effect again; `.env.local` now
+only carries `ADMIN_ACCESS_TOKEN` and Vercel CLI metadata, nothing database-related. Full
+verification suite (lint, typecheck, test, build) passed clean afterward.
+
+**Still open**: the founder has not yet obtained a Groq API key, so `GROQ_API_KEY` is unset
+in both local `.env.local` and Vercel's project environment variables; `/ask` and the
+product-page AI summary currently show their "not configured" state everywhere, which is
+the intended, honest default until a key is set in both places.

@@ -425,7 +425,7 @@ export function CompareView({
           )}
           {recStatus === "not_configured" && (
             <p className="text-sm text-[var(--color-text)]">
-              The AI assistant is not set up on this server. Add <code>ANTHROPIC_API_KEY</code>{" "}
+              The AI assistant is not set up on this server. Add <code>GROQ_API_KEY</code>{" "}
               to enable it.
             </p>
           )}

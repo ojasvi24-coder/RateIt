@@ -143,7 +143,7 @@ function AskPageInner() {
               <div className="rounded-lg border border-[var(--color-gold)] bg-[var(--color-gold-bg)] p-4 text-sm text-[var(--color-text)]">
                 <p className="font-medium">The AI assistant is not set up on this server.</p>
                 <p className="mt-1">
-                  Add an <code>ANTHROPIC_API_KEY</code> to <code>.env.local</code> and restart
+                  Add a <code>GROQ_API_KEY</code> to <code>.env.local</code> and restart
                   the dev server to enable it. In the meantime, try{" "}
                   <Link href="/find" className="underline text-[var(--color-blue)]">
                     the priority picker
