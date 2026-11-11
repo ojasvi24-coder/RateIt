@@ -417,7 +417,7 @@ export function CompareView({
             )}
           </div>
           <p className="text-xs text-[var(--color-text-muted)]">
-            Uses Claude (Anthropic) to read only the reviews shown above for these products.
+            Uses an AI model (via Groq) to read only the reviews shown above for these products.
             This is a real, metered API call, run only when you click the button.
           </p>
           {recStatus === "loading" && (

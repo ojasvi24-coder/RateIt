@@ -33,10 +33,15 @@ interface Turn {
   errorMessage: string | null;
 }
 
+// Ordered deliberately: the first two match categories this catalog actually has real,
+// reviewed products in (headphones, phones), verified to return a confident answer.
+// The last one (running shoes) has zero real products right now, verified to honestly
+// return "not enough data" rather than fail or guess, so a shopper's first click also
+// shows that this app will say so plainly instead of making something up.
 const EXAMPLES = [
-  "I need headphones for 12 hour flights and I wear glasses",
+  "A comfortable pair of headphones for long flights",
+  "A reliable prepaid phone for an older parent",
   "A marathon training shoe for someone with wide feet",
-  "Something for hot summer trail runs with good grip",
 ];
 
 function AskPageInner() {
@@ -103,7 +108,7 @@ function AskPageInner() {
           <AssistantMascot active={isBusy} />
         </h1>
         <p className="mt-3 text-sm text-[var(--color-text)]">
-          Describe what you need, in your own words. This uses Claude (Anthropic) to read
+          Describe what you need, in your own words. This uses an AI model (via Groq) to read
           the reviews actually stored in this app&apos;s database, nothing else. It will only
           cite reviews that actually exist here, and says so when the data is too thin to
           answer confidently.

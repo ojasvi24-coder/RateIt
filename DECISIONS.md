@@ -1921,3 +1921,47 @@ rate-limited request up to 3 times during this testing, which is sensible for a 
 429 but pushed one request's total latency to 56 seconds; if this proves disruptive in
 practice, the fix would be capping or disabling that retry behavior for this endpoint
 specifically, trading a slower eventual success for a fast, honest "try again" response.
+
+5. **The same "schema forces a lie" bug existed one level deeper, per recommendation, not
+   just at the top level.** `AssistantResponseSchema`'s per-recommendation
+   `supportingReviewIds` was also `z.array(z.string()).min(1)`. A real production query (a
+   prepaid-phone question) failed with `/recommendations/2/supportingReviewIds ... got 0,
+   want 1`: the model wanted to mention a third product but had zero review ids it was
+   confident enough to cite for it, which is exactly the honest answer. The route already
+   drops any recommendation left with zero *valid* supporting review ids after parsing
+   (`safeRecommendations`'s final filter), so letting the model return an empty array here
+   is safe, not a missing safeguard; the `.min(1)` was only ever forcing an invalid
+   response instead of letting that existing filter do its job. Removed it here, and
+   proactively in `lib/assistant/productSummary.ts`'s `supportingReviewIds` too (same
+   shape, same risk: a `notEnoughData: true` summary can honestly cite zero reviews, and
+   nothing downstream required a non-empty array there either).
+
+**While rewriting `/ask`'s default example prompts to reflect what the catalog can actually
+answer (a separate, founder-requested change), confirmed directly against the live database
+that the two "built-in" default prompts in product history's example set, now replaced,
+describe a category this catalog does not have at all.** Measured: 1,843 `electronics`
+products with 14,194 reviews (almost entirely older prepaid/feature cell phones, from the
+`grikomsn` Amazon cell-phone dataset), 24 `headphones` products with 51 reviews, 1
+`clothing_accessories` product with 3 reviews, and zero running-shoe products of any kind.
+The old examples ("a marathon training shoe...", "hot summer trail runs...") would reliably
+return "not enough data" on first click, which is honest but a poor first impression for a
+feature meant to demonstrate value immediately. Rewrote `EXAMPLES` in `app/ask/page.tsx` to:
+two prompts verified (by direct repeated calls, not assumed) to reliably return a real,
+confident, schema-valid answer ("a comfortable pair of headphones for long flights,"
+"a reliable prepaid phone for an older parent"), then one prompt kept from a category with
+zero real products ("a marathon training shoe for someone with wide feet"), deliberately
+placed last so a shopper's first click demonstrates the honest "not enough data" behavior
+as an intentional feature of this app, not a broken one. Noted directly: the underlying
+LLM call is not fully deterministic, so even a well-supported query can occasionally return
+"not enough data" on a given run (observed roughly 1 in 4 on the headphones prompt before
+simplifying its phrasing from a compound, multi-clause ask to a plainer one, after which it
+returned a confident answer on every repeated test); this is accepted as inherent to a real
+LLM call, not something to engineer around further for a set of three example prompts.
+
+Also fixed, found while in this area: `app/ask/page.tsx` and `components/CompareView.tsx`
+still told shoppers the assistant "uses Claude (Anthropic)," and
+`components/AiProductSummary.tsx`'s product-page summary byline still said "Generated...by
+Claude," both stale leftovers from before the Groq migration that this session's earlier
+work had missed. Fixed to describe the real backend (an AI model via Groq) without naming
+a specific model in UI copy, consistent with this project's rule against hype words and
+over-specific claims in customer-facing text.

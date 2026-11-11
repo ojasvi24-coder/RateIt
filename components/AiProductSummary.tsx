@@ -15,7 +15,7 @@ export async function AiProductSummary({ productId }: { productId: string }) {
           AI-generated summary
         </h2>
         <span className="text-xs text-[var(--color-text-muted)]">
-          Generated from stored reviews by Claude {summary.cached ? "(cached) " : ""}
+          Generated from stored reviews by AI {summary.cached ? "(cached) " : ""}
           {formatRelativeDate(summary.generatedAt)}
         </span>
       </div>

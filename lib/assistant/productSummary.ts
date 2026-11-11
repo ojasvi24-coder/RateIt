@@ -27,7 +27,8 @@ const ProductSummarySchema = z.object({
     .describe("Who or what situation this product fits best, based only on the reviews given."),
   supportingReviewIds: z
     .array(z.string())
-    .min(1)
+    // No .min(1): a notEnoughData: true summary can honestly have zero supporting
+    // review ids; nothing downstream requires a non-empty array.
     .describe("Review ids from the data that back up this summary. Never invent an id."),
   notEnoughData: z.boolean().describe("True if there are too few reviews to summarize confidently."),
 });

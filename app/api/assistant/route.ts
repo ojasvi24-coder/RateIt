@@ -21,7 +21,9 @@ const AssistantResponseSchema = z.object({
           .describe("Short verdict for this product relative to the shopper's stated need, under 40 words."),
         supportingReviewIds: z
           .array(z.string())
-          .min(1)
+          // No .min(1): the route already drops any recommendation left with zero valid
+          // supporting review ids after filtering (see safeRecommendations below), so an
+          // honest empty array here is safe, not a missing one.
           .describe("Review ids from the REVIEWS list that support the verdict. Never invent an id."),
       }),
     )
