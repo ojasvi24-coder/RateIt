@@ -1847,3 +1847,34 @@ surfaced in that live response, worth noting but out of scope here, not touched:
 imported Walmart products have `brand: "Not stated"` with no price captured, and at least one
 imported review's text has visible mojibake (`IÃ¢â¬â¢ve` instead of `I've`), consistent with a
 Latin-1/UTF-8 decoding mismatch somewhere in that import path.
+
+**Pushed to production, then two more real failures surfaced there that local testing had
+not hit, both caught by reading live Vercel function logs (`vercel logs`), not by guessing:**
+
+1. **A genuine schema bug, not a prompt problem.** `AssistantResponseSchema.recommendations`
+   was `z.array(...).min(1)`. When the shopper's question genuinely has no good match in the
+   grounding context, the honest answer is zero recommendations with `notEnoughData: true`,
+   exactly what the model tried to return, and Groq's own schema validation then rejected it:
+   `jsonschema: '/recommendations' does not validate with /properties/recommendations/
+   minItems: minItems: got 0, want 1`. The schema was forcing a lie. Removed `.min(1)`;
+   `notEnoughData` already carries the "nothing fit" signal, so an empty array is a valid,
+   honest response, not a missing one. Reverified against the exact query that produced
+   this in production ("12 hour battery... glasses"): now returns a clean
+   `recommendations: []`, `notEnoughData: true` response instead of a 502.
+
+2. **Groq's 8,000-tokens-per-minute limit is shared across this whole app's account, not
+   per endpoint.** Production logs showed a `/api/assistant` request rejected at "Requested
+   10939" immediately after several `/products/[id]` page loads, each of which calls
+   `generateProductSummary()` (a separate, real Groq call) on any product view whose AI
+   summary isn't cached yet, which is every product on this freshly-transferred production
+   database. Ordinary browsing can exhaust the shared quota moments before an unrelated
+   `/ask` request, even when that request alone would fit comfortably. Decided not to build
+   retry/backoff for this: Groq's own `retry-after` was 36 to 59 seconds in the observed
+   failures, far too long to usefully retry within a user-facing request, and a queuing
+   system is disproportionate engineering for a non-commercial class project's free-tier
+   usage. Instead, `/api/assistant` now distinguishes this case from a real failure: a Groq
+   429 or 413 (rate limit or request-too-large) now returns a specific, honest "The assistant
+   is temporarily busy. Please try again in a moment." (HTTP 429) instead of the generic
+   "could not complete that request," so a shopper (or the founder, testing it) can tell a
+   transient free-tier limit apart from an actual bug. This is a known, accepted limitation
+   of running the free tier under concurrent load, not something considered fully solved.

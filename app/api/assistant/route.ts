@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { generateText, NoObjectGeneratedError, Output } from "ai";
+import { APICallError, generateText, NoObjectGeneratedError, Output } from "ai";
 import { groq } from "@ai-sdk/groq";
 import { z } from "zod";
 import { buildGroundingContext, buildValidIdSets } from "@/lib/assistant/context";
@@ -25,7 +25,8 @@ const AssistantResponseSchema = z.object({
           .describe("Review ids from the REVIEWS list that support the verdict. Never invent an id."),
       }),
     )
-    .min(1)
+    // No .min(1): when nothing in the grounding context actually fits, the honest
+    // answer is zero recommendations with notEnoughData set, not a forced guess.
     .max(3),
   comparisonNote: z
     .string()
@@ -112,6 +113,16 @@ export async function POST(request: Request) {
       console.error("assistant produced an invalid response", error.text);
     } else {
       console.error("assistant request failed", error);
+    }
+    // Groq's free tier shares one rate limit across every call this app makes to it
+    // (this endpoint, product-page summaries, compare recommendations); busy traffic can
+    // exhaust it even when this one request is well within the usual grounding budget.
+    // That is a distinct, honest "try again shortly" state, not a real failure.
+    if (APICallError.isInstance(error) && (error.statusCode === 429 || error.statusCode === 413)) {
+      return NextResponse.json(
+        { error: "The assistant is temporarily busy. Please try again in a moment." },
+        { status: 429 },
+      );
     }
     return NextResponse.json({ error: "The assistant could not complete that request." }, { status: 502 });
   }
