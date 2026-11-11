@@ -1878,3 +1878,46 @@ not hit, both caught by reading live Vercel function logs (`vercel logs`), not b
    "could not complete that request," so a shopper (or the founder, testing it) can tell a
    transient free-tier limit apart from an actual bug. This is a known, accepted limitation
    of running the free tier under concurrent load, not something considered fully solved.
+
+**Verified the fix against the live site (via `vercel curl`, since direct deployment URLs
+are protected by Vercel Authentication), and it still failed, two more times, each a real
+bug, each only visible under production's real traffic pattern:**
+
+3. **The output token budget was too tight for the model's actual answer length, and it
+   was not a one-time fluke.** After fixing the two issues above, a real query against
+   production failed with "max completion tokens reached before generating a valid
+   document": the model had written 2 of 3 recommendations, then ran out of its 500-token
+   budget before writing `comparisonNote` and `notEnoughData`, producing a truncated,
+   schema-invalid JSON fragment. A shorter-answer query had passed locally with the same
+   500-token budget moments earlier, which is exactly the risk: an LLM's answer length is
+   not fixed, so a budget that happens to fit one response is not a guarantee for the next.
+   Raised `maxOutputTokens` to 900 for `/api/assistant` and 700 for the other two call
+   sites (their schemas are smaller), with real token-budget headroom re-verified below.
+
+4. **The row-count caps on the grounding context (`MAX_GROUNDING_PRODUCTS`,
+   `MAX_GROUNDING_REVIEWS`) were never a real guarantee, only a reasonable-looking guess.**
+   Production logs showed the exact same "Request too large" failure recurring on different
+   queries ("Requested 11010", "11030", "11123") even after they had been recalibrated and
+   verified once. The actual catalog's line lengths vary enough by category and by review
+   (some categories' `summary` text runs much longer than others; some review texts are far
+   longer than the sampled average) that a fixed row count is not a reliable proxy for real
+   tokenizer cost. Added a second, independent backstop in `buildGroundingContext()`:
+   `takeWithinCharBudget()` caps the final serialized PRODUCTS and REVIEWS sections to a
+   hard character length (7,000 and 9,000 respectively) after the row caps already apply,
+   truncating by whole lines, never mid-line, so the total is bounded no matter which
+   specific rows got selected. Measured the real worst case afterward across five
+   representative queries (the two that had failed in production, a clean match, a
+   no-match fallback, and the full-catalog-sample no-query path): 16,375 characters,
+   about 4,094 tokens, the largest of the five, comfortably inside the available budget
+   once the static system prompt (about 450 tokens), the JSON schema definition, the query
+   itself, and the 900-token output reservation are all accounted for against the 8,000
+   token/minute ceiling.
+
+Re-verified all three of the exact queries that had failed in production, now locally
+against the same grounding logic: all three return clean, complete, schema-valid responses.
+Lint, typecheck, the full test suite, and the production build all still pass. Separately
+noticed, not yet acted on: the Vercel AI SDK's own automatic retry logic retried a
+rate-limited request up to 3 times during this testing, which is sensible for a transient
+429 but pushed one request's total latency to 56 seconds; if this proves disruptive in
+practice, the fix would be capping or disabling that retry behavior for this endpoint
+specifically, trading a slower eventual success for a fast, honest "try again" response.

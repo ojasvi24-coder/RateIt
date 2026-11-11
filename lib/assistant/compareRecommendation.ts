@@ -83,7 +83,7 @@ export async function generateCompareRecommendation(
   try {
     const result = await generateText({
       model: groq(MODEL),
-      maxOutputTokens: 500,
+      maxOutputTokens: 700,
       providerOptions: { groq: { reasoningEffort: "low" } },
       system: SYSTEM_PROMPT,
       prompt: userMessage,

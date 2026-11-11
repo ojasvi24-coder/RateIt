@@ -159,6 +159,32 @@ function sampleReviewsForGrounding<T extends { productId: string; attributeMenti
   return sampled;
 }
 
+/**
+ * Row-count caps (MAX_GROUNDING_PRODUCTS, MAX_GROUNDING_REVIEWS) assume a roughly average
+ * line length; real catalog data varies enough (some categories' summaries run much
+ * longer than others, some review texts are far longer than the sampled average) that a
+ * row count alone was not a reliable guarantee against Groq's real tokenizer in
+ * production: the same caps that fit comfortably for one query's selection produced a
+ * "Request too large" rejection for another. This is a hard backstop on the actual
+ * serialized character length, applied after the row caps, truncating by whole lines
+ * (never mid-line) so the budget is enforced regardless of which specific rows get
+ * selected.
+ */
+function takeWithinCharBudget(lines: string[], maxChars: number): string[] {
+  const kept: string[] = [];
+  let total = 0;
+  for (const line of lines) {
+    const next = total + line.length + 1;
+    if (next > maxChars) break;
+    kept.push(line);
+    total = next;
+  }
+  return kept;
+}
+
+const MAX_PRODUCT_LINES_CHARS = 7000;
+const MAX_REVIEW_LINES_CHARS = 9000;
+
 export async function buildGroundingContext(query?: string): Promise<string> {
   const categoryLines = getAllCategoryConfigs()
     .map((c) => `${c.category}: priorities = ${c.priorities.map((p) => p.key).join(", ")}`)
@@ -167,9 +193,10 @@ export async function buildGroundingContext(query?: string): Promise<string> {
   const products = await selectGroundingProducts(query, customerFacingWhere());
   const isFullCatalogSample = !query || products.length === 0;
 
-  const productLines = products
-    .map((p) => `[${p.slug}] ${p.name} (${p.brand}, ${p.category}), ${formatPrice(p)}. ${p.summary}`)
-    .join("\n");
+  const allProductLines = products.map(
+    (p) => `[${p.slug}] ${p.name} (${p.brand}, ${p.category}), ${formatPrice(p)}. ${p.summary}`,
+  );
+  const productLines = takeWithinCharBudget(allProductLines, MAX_PRODUCT_LINES_CHARS).join("\n");
 
   const disallowedProviders = await allowedForAiProcessing();
   const reviews = await prisma.review.findMany({
@@ -182,17 +209,17 @@ export async function buildGroundingContext(query?: string): Promise<string> {
   });
 
   const sampledReviews = sampleReviewsForGrounding(reviews);
-  const omittedCount = reviews.length - sampledReviews.length;
 
-  const reviewLines = sampledReviews
-    .map((r) => {
-      const mentions = r.attributeMentions
-        .map((m) => `${m.attribute}:${m.polarity} (${m.note})`)
-        .join("; ");
-      const tags = JSON.parse(r.reviewerContextTagsJson) as string[];
-      return `[${r.id}] product=${r.product.slug} source=${r.sourceType}/${r.disclosure} context=[${tags.join(", ") || "none"}] :: "${r.text}" :: attributes: ${mentions || "none"}`;
-    })
-    .join("\n");
+  const allReviewLines = sampledReviews.map((r) => {
+    const mentions = r.attributeMentions
+      .map((m) => `${m.attribute}:${m.polarity} (${m.note})`)
+      .join("; ");
+    const tags = JSON.parse(r.reviewerContextTagsJson) as string[];
+    return `[${r.id}] product=${r.product.slug} source=${r.sourceType}/${r.disclosure} context=[${tags.join(", ") || "none"}] :: "${r.text}" :: attributes: ${mentions || "none"}`;
+  });
+  const keptReviewLines = takeWithinCharBudget(allReviewLines, MAX_REVIEW_LINES_CHARS);
+  const reviewLines = keptReviewLines.join("\n");
+  const omittedCount = reviews.length - keptReviewLines.length;
 
   return [
     "CATEGORIES AND PRIORITIES",

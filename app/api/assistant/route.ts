@@ -101,7 +101,7 @@ export async function POST(request: Request) {
   try {
     const result = await generateText({
       model: groq("openai/gpt-oss-120b"),
-      maxOutputTokens: 500,
+      maxOutputTokens: 900,
       providerOptions: { groq: { reasoningEffort: "low" } },
       system: systemPrompt(groundingContext),
       prompt: query,

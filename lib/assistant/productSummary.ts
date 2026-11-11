@@ -108,7 +108,7 @@ export async function generateProductSummary(productId: string): Promise<Product
   try {
     const result = await generateText({
       model: groq(MODEL),
-      maxOutputTokens: 500,
+      maxOutputTokens: 700,
       providerOptions: { groq: { reasoningEffort: "low" } },
       system: SYSTEM_PROMPT,
       prompt: userMessage,
