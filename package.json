@@ -11,13 +11,14 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "import:reddit": "tsx scripts/import-reddit.ts",
+    "import:kaggle-sales": "tsx scripts/import-kaggle-sales.ts",
     "dataset": "tsx scripts/dataset-cli.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",
     "@prisma/adapter-better-sqlite3": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "^12.11.1",
     "next": "16.4.5",
     "prisma": "^7.10.1",
     "react": "19.3.0",
@@ -33,6 +34,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.2.1",
+    "csv-parse": "^7.0.3",
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
     "jsdom": "^29.1.1",

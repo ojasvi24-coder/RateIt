@@ -16,8 +16,9 @@ import { FitBadge } from "@/components/FitBadge";
 import { ReviewCard } from "@/components/ReviewCard";
 import { ReviewGroupList } from "@/components/ReviewGroupList";
 import { ConflictPanel } from "@/components/ConflictPanel";
-import { ProductIllustration } from "@/components/illustrations/ProductIllustration";
+import { ProductPhoto } from "@/components/ProductPhoto";
 import { AiProductSummary } from "@/components/AiProductSummary";
+import { RealDataChip } from "@/components/RealDataChip";
 import { SaveButton } from "@/components/SaveButton";
 import type { Review, SourceType } from "@/lib/types";
 
@@ -85,21 +86,38 @@ export default async function ProductPage({
   const betterFitProduct = betterFit ? categoryProducts.find((prod) => prod.id === betterFit.productId) : undefined;
 
   const priorityQuery = priorities.join(",");
+  const photo = product.images.find((img) => img.kind === "official") ?? product.images[0];
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10 flex flex-col gap-10">
       <div className="flex flex-col sm:flex-row gap-6 items-start">
-        <div className="card flex flex-col items-center justify-center gap-2 p-6 w-40 h-40 shrink-0">
-          <ProductIllustration category={product.category} className="w-20 h-20" />
-          <span className="text-[0.65rem] text-[var(--color-text-muted)] text-center leading-tight">
-            Placeholder illustration, no real photo exists for this product
-          </span>
-        </div>
+        {photo ? (
+          <div className="card p-2 w-40 h-40 shrink-0 overflow-hidden">
+            <ProductPhoto
+              photo={photo}
+              category={product.category}
+              name={product.name}
+              className="w-full h-full rounded-[var(--radius-card)]"
+            />
+          </div>
+        ) : (
+          <div className="card flex flex-col items-center justify-center gap-2 p-6 w-40 h-40 shrink-0">
+            <ProductPhoto photo={undefined} category={product.category} name={product.name} className="w-20 h-20" />
+            <span className="text-[0.65rem] text-[var(--color-text-muted)] text-center leading-tight">
+              Placeholder illustration, no real photo exists for this product
+            </span>
+          </div>
+        )}
         <div>
           <div className="flex items-start justify-between gap-3">
             <p className="text-sm text-[var(--color-text-muted)]">{product.brand}</p>
             <SaveButton productId={product.id} />
           </div>
+          {photo ? (
+            <p className="mt-1">
+              <RealDataChip />
+            </p>
+          ) : null}
           <h1 className="text-4xl font-serif-heading mt-1">{product.name}</h1>
           <p className="mt-2 text-[var(--color-text)]">{product.summary}</p>
           <p className="mt-2 text-sm text-[var(--color-text-muted)]">

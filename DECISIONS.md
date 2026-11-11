@@ -1014,3 +1014,101 @@ Testing: `lib/datasets/publish.test.ts`, 13 new cases (gating, confidence thresh
 idempotency, content-hash dedup, safety ceiling, coverage accuracy) — unit suite total
 64/64, up from 51. `npm run lint`, `npm run typecheck`, and `npm run build` (50 routes, up
 from 49) all pass.
+
+## Kaggle Amazon Sales Dataset import + vibrant redesign (local dev only, 2026-11-11)
+
+A follow-up brief asked to broaden the catalog beyond headphones/running shoes using the
+Kaggle "Amazon Sales Dataset" (karkavelrajaj/amazon-sales-dataset) and give the site a more
+vibrant, premium visual identity, explicitly scoped to local, non-commercial development,
+with instructions to leave the work uncommitted.
+
+**License and provenance, verified live**: fetched the dataset's real Kaggle page.
+License is CC BY-NC-SA 4.0 (NonCommercial). 1 file, `amazon.csv`, 4.74 MB, 1465 rows, 16
+columns, confirmed by direct inspection via a new local-only helper,
+`scripts/kaggle-sales-import/inspect_dataset.py`. Provenance is an uploader re-post of
+Amazon's own listing/review data with no confirmed redistribution authority beyond the
+self-applied NC tag, the same category of concern this project already used to disable
+`amazon_kaggle`/`yelp`/`google_local` for production (see above). The brief's own scope
+(local, non-commercial, class-project dev use, never public/commercial deployment) is
+exactly what the NC license permits, so this source's `SourceRule`
+(`amazon_sales_kaggle`, created by `scripts/import-kaggle-sales.ts` itself, not seeded in
+`prisma/seed.ts`) is set to `storageAllowed`/`displayAllowed`/`aiProcessingAllowed = true`
+**for local use only**, with a loud console warning and a `retentionNote` stating that
+production/public deployment must flip these back to `false` pending real commercial
+clearance. This mirrors, not overrides, the conservative default every other real source
+in this project uses.
+
+**Architecture reused, not duplicated**: the real `manual_import` ingestion adapter
+(`lib/ingestion/`) already does validated, deduped, match-or-create product/review
+ingestion; this work extended it (not the separate, cloud-only `amazon_kaggle` module,
+which is a different dataset with its own, stricter, already-rejected license finding)
+with: a `data/categories/*.json`-backed category check (`isKnownCategory`, replacing a
+hardcoded two-value enum) and optional `specs`/`images` fields on `product.create`,
+threaded into `Product.specsJson`/`ProductImage`. A real, confirmed gap was fixed as part
+of this: `Product` (`lib/types.ts`) had no `images` field at all even though `ProductImage`
+existed as both a Prisma model and a type; `lib/matching/index.ts` and
+`lib/catalogStats.ts` now include and map it.
+
+**Real category mapping, verified against the actual CSV, not guessed**: the dataset's
+`category` column is a pipe-delimited Amazon taxonomy path. Real distinct top-level values
+and counts: Electronics 526, Computers&Accessories 453, Home&Kitchen 448, OfficeProducts
+31, MusicalInstruments 2, HomeImprovement 2, Toys&Games 1, Car&Motorbike 1,
+Health&PersonalCare 1. All nine map cleanly onto existing category configs (mostly
+`electronics` and `home_kitchen`); no new category file was needed.
+
+**Review-splitting, verified against real rows, not guessed**: `review_id`/`user_id` are
+strict Amazon id formats and reliably comma-split into N segments per product row;
+`review_title`/`review_content`/`user_name` are free text and sometimes contain embedded
+commas, over-splitting them relative to N. `scripts/import-kaggle-sales.ts` only does a
+full per-review split when all five columns agree on segment count; otherwise it imports
+the row as a single aggregate review, sourced as "Multiple Amazon customers (aggregated;
+individual reviewers not separable in source data)", never guessing a wrong boundary.
+
+**Honesty-preserving fields**: Amazon's own aggregate `rating`/`rating_count` and
+`actual_price`/`discounted_price`/`discount_percentage` are stored as explicitly labeled
+`specsJson` entries ("not independently verified by RateIt", "historical, not current
+pricing"), never copied onto individual reviews or blended with the count of review texts
+RateIt actually imports. `brand` has no source column in this dataset; it is stored as the
+literal string `"Not stated"` rather than guessed from the product title.
+
+**A real, pre-existing bug found and fixed while verifying in browser**: many of the
+dataset's `img_link` URLs (an older WEBP-derivative Amazon CDN path format) return HTTP 400
+when fetched directly, which crashed `next/image` outright. Fixed by adding
+`components/ProductPhoto.tsx`, a small client component with an `onError` handler that
+falls back to the existing generic SVG illustration, used by both `ProductCard.tsx` and
+the product page, so a dead image degrades gracefully instead of breaking the page.
+
+**Real import run** (`npm run import:kaggle-sales -- --limit 1465 --publish`): 1465 rows
+read, 0 skipped for unmapped category, 2456 review rows built, 1833 individual review
+texts imported (623 duplicate on a rerun of an earlier partial run), 1137 products
+published. Amazon's own reported rating-count sum across imported products: 26,766,377,
+kept explicitly separate from the 1,833 actual review texts RateIt imported, per the
+brief's own requirement.
+
+**Visual redesign**: evolved, not replaced, the existing design system. The "jumping
+yellow star mascot" with bounce/wave/save-celebration animations and most of the
+requested ink-purple/coral/sunshine palette already existed (`components/mascot/*`,
+`app/globals.css`); `--color-primary` moved to a more saturated `#8b2fe0` and one new
+sparing hero-only accent token (`--color-primary-vivid`) was added, keeping
+`--color-primary-dark` (the workhorse body-text/button color) untouched for contrast
+safety. `lib/assistant/context.ts` was generalized from two hardcoded category configs to
+`getAllCategoryConfigs()` so `/ask` and `/compare`'s assistant grounding covers every
+category, not just the original two.
+
+**Stale copy fixed as a direct consequence of real data now existing**: `SampleDataBanner`,
+`Footer`, the homepage's "What is actually connected" card, and the `/trust` and
+`/how-it-works` pages previously made absolute claims ("all products... are fictional",
+"we are not currently connected to Amazon... data", "matching covers headphones and
+running shoes so far") that became false once real data was imported (the last one was
+already false before this session, since seven more fictional categories existed). All
+were corrected to accurately describe mixed real/fictional data without overclaiming.
+
+**What this session did not do, by design**: did not commit any of the above (explicit
+instruction); did not enable `aiProcessingAllowed`/`displayAllowed` for `amazon_sales_kaggle`
+beyond local dev, and documented that production deployment must close them; did not
+attempt to recover or re-host the dead `img_link` URLs; did not add per-category AI
+grounding test coverage beyond confirming every category id appears in the prompt context.
+Testing: added `lib/ingestion/adapters/manual-import.test.ts` (category validation,
+specs/images round-trip) and `lib/assistant/context.test.ts` (all categories present in
+grounding context); unit suite 68/68, up from 64. `npm run lint`, `npm run typecheck`, and
+`npm run build` (1187 static pages, one per published product plus static routes) all pass.

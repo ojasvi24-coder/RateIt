@@ -27,7 +27,7 @@ const MIN_REVIEWS_FOR_CONFIDENCE = 3;
 const CONTEXT_BOOST_WEIGHT = 1;
 const BASE_WEIGHT = 1;
 
-type DbProduct = Prisma.ProductGetPayload<object>;
+type DbProduct = Prisma.ProductGetPayload<{ include: { images: true } }>;
 type DbReview = Prisma.ReviewGetPayload<{ include: { attributeMentions: true } }>;
 
 function mapProduct(row: DbProduct): Product {
@@ -40,6 +40,14 @@ function mapProduct(row: DbProduct): Product {
     category: row.category as CategoryId,
     status: row.status as "draft" | "published",
     specs: row.specsJson ? (JSON.parse(row.specsJson) as Record<string, string>) : null,
+    images: row.images.map((img) => ({
+      id: img.id,
+      url: img.url,
+      kind: img.kind as "official" | "customer" | "placeholder",
+      attribution: img.attribution,
+      sourceUrl: img.sourceUrl,
+      verified: img.verified,
+    })),
   };
 }
 
@@ -65,7 +73,7 @@ function mapReview(row: DbReview, productSlug: string): Review {
 }
 
 export async function getProduct(slug: string): Promise<Product | null> {
-  const row = await prisma.product.findUnique({ where: { slug } });
+  const row = await prisma.product.findUnique({ where: { slug }, include: { images: true } });
   return row ? mapProduct(row) : null;
 }
 
@@ -76,6 +84,7 @@ export async function productsForCategory(
   const rows = await prisma.product.findMany({
     where: { category: categoryId, status: options?.includeDrafts ? undefined : "published" },
     orderBy: { name: "asc" },
+    include: { images: true },
   });
   return rows.map(mapProduct);
 }

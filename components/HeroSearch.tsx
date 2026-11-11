@@ -8,6 +8,7 @@ const SUGGESTED = [
   "Noise cancelling headphones for 12 hour flights",
   "Marathon training shoe for wide feet",
   "Trail running shoes with good grip in the wet",
+  "Find a compact blender for smoothies",
 ];
 
 export function HeroSearch() {

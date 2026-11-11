@@ -55,6 +55,7 @@ export async function getTopProducts(limit: number) {
   const products = await prisma.product.findMany({
     where: { status: "published" },
     orderBy: { name: "asc" },
+    include: { images: true },
   });
   const { getAggregateRating } = await import("@/lib/matching");
   const withRatings = await Promise.all(
@@ -68,6 +69,14 @@ export async function getTopProducts(limit: number) {
         category: row.category as CategoryId,
         status: row.status as "draft" | "published",
         specs: row.specsJson ? (JSON.parse(row.specsJson) as Record<string, string>) : null,
+        images: row.images.map((img) => ({
+          id: img.id,
+          url: img.url,
+          kind: img.kind as "official" | "customer" | "placeholder",
+          attribution: img.attribution,
+          sourceUrl: img.sourceUrl,
+          verified: img.verified,
+        })),
       },
       rating: await getAggregateRating(row.slug),
     })),

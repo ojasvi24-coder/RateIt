@@ -47,8 +47,8 @@ Rules, no exceptions:
 2. Only cite review ids that appear in the REVIEWS list below, by their exact id.
 3. Never invent a product, a review, a review id, a fact, a statistic, or a quote that is
    not present in the data below.
-4. If the shopper's need spans both categories, you may recommend from either, but never
-   mix attributes from one category onto a product in the other.
+4. If the shopper's need spans multiple categories, you may recommend from any of them, but
+   never mix attributes from one category onto a product in another.
 5. If the data does not support a confident recommendation, set notEnoughData to true and
    say so plainly in the summary instead of guessing.
 6. The catalog below may include development/seed data alongside any real imported data.

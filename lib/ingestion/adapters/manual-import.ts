@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { RawImportReview, SourceAdapter } from "@/lib/ingestion/types";
+import { isKnownCategory } from "@/lib/matching/categories";
 
 const ImportRowSchema = z.object({
   product: z.object({
@@ -9,10 +10,23 @@ const ImportRowSchema = z.object({
       .object({
         name: z.string(),
         brand: z.string(),
-        category: z.enum(["headphones", "running_shoes"]),
+        category: z.string().refine(isKnownCategory, {
+          message: "Unknown category id. Must match an existing data/categories/*.json id.",
+        }),
         summary: z.string(),
         priceText: z.string().optional(),
         identifiers: z.array(z.object({ type: z.string(), value: z.string() })).optional(),
+        specs: z.record(z.string(), z.string()).optional(),
+        images: z
+          .array(
+            z.object({
+              url: z.string().url(),
+              kind: z.enum(["official", "customer"]).optional(),
+              attribution: z.string().optional(),
+              sourceUrl: z.string().url().optional(),
+            }),
+          )
+          .optional(),
       })
       .optional(),
   }),

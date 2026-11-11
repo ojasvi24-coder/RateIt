@@ -1,6 +1,6 @@
 import type { CategoryId } from "@/lib/types";
 
-export type ReviewProviderId = "manual_import" | "amazon" | "google" | "reddit";
+export type ReviewProviderId = "manual_import" | "amazon" | "google" | "reddit" | "amazon_sales_kaggle";
 
 export interface SourceAdapterInfo {
   id: ReviewProviderId;
@@ -20,6 +20,11 @@ export interface RawImportProductRef {
     summary: string;
     priceText?: string;
     identifiers?: { type: string; value: string }[];
+    /** Labeled spec-sheet entries, e.g. a source's own reported rating count, kept
+     * visibly separate from RateIt's own data. Rendered as-is in the product page's
+     * generic specs table. */
+    specs?: Record<string, string>;
+    images?: { url: string; kind?: "official" | "customer"; attribution?: string; sourceUrl?: string }[];
   };
 }
 

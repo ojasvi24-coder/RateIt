@@ -67,8 +67,19 @@ async function matchOrCreateProduct(
         summary: create.summary,
         priceText: create.priceText,
         status: "draft",
+        specsJson: create.specs ? JSON.stringify(create.specs) : undefined,
         identifiers: create.identifiers
           ? { create: create.identifiers.map((i) => ({ type: i.type, value: i.value })) }
+          : undefined,
+        images: create.images
+          ? {
+              create: create.images.map((img) => ({
+                url: img.url,
+                kind: img.kind ?? "customer",
+                attribution: img.attribution,
+                sourceUrl: img.sourceUrl,
+              })),
+            }
           : undefined,
       },
     });

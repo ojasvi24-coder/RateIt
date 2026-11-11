@@ -68,11 +68,11 @@ export default function HowItWorksPage() {
             explainable rules, not a machine learning model.
           </li>
           <li>
-            The headphones and running shoes data shipped with this build is fictional,
-            illustrative sample data. Real reviews can be added by the project operator
-            through an import process; see the Trust page for how we label sources.
+            Most of the data shipped with this build is fictional, illustrative sample
+            data. A separate, real dataset has also been imported for local development;
+            see the Trust page for how we label sources.
           </li>
-          <li>Matching covers headphones and running shoes so far.</li>
+          <li>Matching works the same way across every category in the catalog.</li>
         </ul>
       </section>
     </div>

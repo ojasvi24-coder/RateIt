@@ -9,9 +9,11 @@
   --color-border: #ecdfe8;
   --color-border-strong: #d9c3da;
 
-  --color-primary: #7c3aed;
+  --color-primary: #8b2fe0;
   --color-primary-dark: #5b21b6;
-  --color-primary-bg: #ede4fb;
+  --color-primary-bg: #f0e4ff;
+  /* Hero-only accent, sparing use (gradient edges, decorative moments). Never body text. */
+  --color-primary-vivid: #a21caf;
 
   --color-blue: #4338ca;
   --color-blue-bg: #e5e4fb;

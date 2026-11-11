@@ -61,3 +61,12 @@ workers/kaggle-amazon-import/__pycache__/
 workers/kaggle-amazon-import/.pytest_cache/
 workers/kaggle-amazon-import/*.csv
 workers/kaggle-amazon-import/*.csv.gz
+
+# kaggle-sales-import: local-only Python helper + its cache, never commit dataset content
+scripts/kaggle-sales-import/.kagglehub-cache/
+scripts/kaggle-sales-import/.venv/
+scripts/kaggle-sales-import/kaggle.json
+scripts/kaggle-sales-import/*.csv
+scripts/kaggle-sales-import/__pycache__/
+scripts/kaggle-sales-import/*.pem
+scripts/kaggle-sales-import/*.log

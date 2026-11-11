@@ -69,6 +69,7 @@ export interface Product {
   status: "draft" | "published";
   /** Category-specific spec sheet, e.g. { "Battery life": "30 hours" }. Null if none stated. */
   specs: Record<string, string> | null;
+  images: ProductImage[];
 }
 
 export interface ProductImage {

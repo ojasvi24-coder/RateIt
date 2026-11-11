@@ -1,12 +1,5 @@
 import { prisma } from "@/lib/db";
-import headphonesConfig from "@/data/categories/headphones.json";
-import runningShoesConfig from "@/data/categories/running-shoes.json";
-import type { CategoryConfig } from "@/lib/types";
-
-const categoryConfigs: CategoryConfig[] = [
-  headphonesConfig as CategoryConfig,
-  runningShoesConfig as CategoryConfig,
-];
+import { getAllCategoryConfigs } from "@/lib/matching/categories";
 
 /**
  * Compact text serialization of the full published catalog for the assistant's system
@@ -50,7 +43,7 @@ export async function disallowedReviewIds(productSlug?: string): Promise<Set<str
 }
 
 export async function buildGroundingContext(): Promise<string> {
-  const categoryLines = categoryConfigs
+  const categoryLines = getAllCategoryConfigs()
     .map((c) => `${c.category}: priorities = ${c.priorities.map((p) => p.key).join(", ")}`)
     .join("\n");
 

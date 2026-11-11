@@ -133,8 +133,9 @@ export default async function Home() {
             )}
           </p>
           <p className="text-sm text-[var(--color-text-muted)] max-w-2xl">
-            Amazon and Google are not connected. Reddit has a real, working adapter that
-            needs an operator to add API credentials. See{" "}
+            There is no live Amazon or Google feed; a real Amazon dataset was imported
+            once, locally, for development (see Trust and sources). Reddit has a real,
+            working adapter that needs an operator to add API credentials. See{" "}
             <Link href="/trust" className="underline text-[var(--color-blue)]">
               Trust and sources
             </Link>{" "}

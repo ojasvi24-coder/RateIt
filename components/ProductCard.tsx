@@ -3,7 +3,8 @@
 import Link from "next/link";
 import type { AggregateRating, Insight, Product } from "@/lib/types";
 import { FitBadge } from "./FitBadge";
-import { ProductIllustration } from "./illustrations/ProductIllustration";
+import { ProductPhoto } from "./ProductPhoto";
+import { RealDataChip } from "./RealDataChip";
 import { SaveButton } from "./SaveButton";
 import { useCompareSelection } from "@/lib/compareSelection";
 
@@ -33,18 +34,25 @@ export function ProductCard({
   const { isSelected, toggle, ids, max } = useCompareSelection();
   const selected = isSelected(product.id);
   const compareDisabled = !selected && ids.length >= max;
+  const photo = product.images.find((img) => img.kind === "official") ?? product.images[0];
 
   return (
     <li className="card card-interactive p-5 flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <ProductIllustration category={product.category} className="w-12 h-12 shrink-0" />
+          <ProductPhoto
+            photo={photo}
+            category={product.category}
+            name={product.name}
+            className="w-16 h-16 shrink-0 rounded-[var(--radius-card)]"
+          />
           <div>
             <h3 className="font-serif-heading text-xl leading-tight">{product.name}</h3>
             <p className="text-sm text-[var(--color-text-muted)]">
               {product.brand}
               {product.priceText ? ` · ${product.priceText}` : ""}
             </p>
+            {photo ? <RealDataChip /> : null}
           </div>
         </div>
         <div className="flex flex-col items-end gap-2">
