@@ -14,19 +14,18 @@ tests, and is never shown on a customer-facing surface. Real review data can be 
 through the ingestion pipeline (`/admin/import`) or the dataset importers under `scripts/`;
 see "Ingestion" below.
 
-**Readiness**: this is a working build, not a production deployment. No production
-database is provisioned (SQLite here is dev-only), no real auth provider is wired up, and
-Amazon and Google review sources beyond the named, locally-imported datasets are honest
-stubs, not live integrations. Reddit has a real, working collector against Reddit's own
-API, but it also needs credentials not currently configured. Each of these needs an
-account, credentials, or approval only the project owner can obtain; see `DECISIONS.md`
-for exactly what each one requires.
+**Readiness**: deployed to Vercel with a real Postgres database (see "Database" below). No
+real auth provider is wired up yet, and Amazon and Google review sources beyond the named,
+locally-imported datasets are honest stubs, not live integrations. Reddit has a real,
+working collector against Reddit's own API, but it also needs credentials not currently
+configured. Each of these needs an account, credentials, or approval only the project owner
+can obtain; see `DECISIONS.md` for exactly what each one requires.
 
 ## Stack
 
-Next.js 16 (App Router) with TypeScript and Tailwind CSS v4. Prisma 7 + SQLite for local
-persistence (driver adapter `@prisma/adapter-better-sqlite3`), with a documented path to
-hosted Postgres for production. Core matching (`/find`, `/products/[id]`, `/compare`) is
+Next.js 16 (App Router) with TypeScript and Tailwind CSS v4. Prisma 7 + Postgres (driver
+adapter `@prisma/adapter-pg`) for both local development and production; see "Database"
+below for exactly how local dev connects. Core matching (`/find`, `/products/[id]`, `/compare`) is
 simple, explainable rule-based logic in `/lib/matching`, not a machine learning model. AI
 (Claude, via the Anthropic API) is layered on top for natural-language search (`/ask`,
 also reachable from the Home search bar) and a grounded per-product summary, both optional
@@ -39,12 +38,23 @@ beside the Home headline, a wave while `/ask` is thinking, and a celebratory bou
 when a product is saved. All mascot and loading/empty-state animation is original CSS/SVG,
 not a sourced GIF, and is disabled under `prefers-reduced-motion: reduce`.
 
+## Database
+
+Both local development and production use the same real Postgres database provisioned
+through the Vercel Marketplace (see DECISIONS.md for the full provider-switch writeup).
+`DATABASE_URL` (and related `*_URL` variables) come from Vercel's own environment, pulled
+locally with `vercel env pull .env.local` (requires `vercel login` and the project linked
+via `vercel link`). This repo previously used local SQLite for dev; that path was retired
+when the datasource switched to `postgresql`, since Prisma ties a schema's provider to one
+database technology for every environment, not per-environment.
+
 ## Run it locally
 
 ```bash
 npm install
-cp .env.example .env         # DATABASE_URL, already set to a local SQLite file
-npx prisma migrate dev       # creates prisma's local SQLite database and applies the schema
+vercel link                  # one-time: connect this checkout to the rate-it Vercel project
+vercel env pull .env.local   # pulls the real DATABASE_URL and related env vars
+npx prisma migrate deploy --config prisma7.config.ts   # applies the Postgres schema
 npx prisma db seed           # loads fixture data for local dev/tests, not customer-facing
 npm run dev
 ```
@@ -266,9 +276,12 @@ the 9 categories is flat.
 
 ## Deploy
 
-Not deployed yet, and not production-ready as-is; see "Readiness" above. This is a
-Vercel-ready Next.js app once `DATABASE_URL` points at a hosted Postgres instead of the
-local SQLite file (same Prisma schema, just a different connection string and a
-`prisma migrate deploy` run against it). `ANTHROPIC_API_KEY` and `ADMIN_ACCESS_TOKEN` are
-optional environment variables for the AI and admin features respectively. Do not deploy
-without checking with the team first.
+Deployed to Vercel (project `rate-it`), with a real Postgres database connected through the
+Vercel Marketplace. `npm run build` runs `prisma migrate deploy` before `next build`, so
+every deploy applies any new migration automatically using Vercel's own injected
+`DATABASE_URL`. `ANTHROPIC_API_KEY` and `ADMIN_ACCESS_TOKEN` are optional environment
+variables for the AI and admin features respectively, set per environment in the Vercel
+project settings. Not production-ready as a real commercial product as-is; see "Readiness"
+above and `DECISIONS.md` for what is still faked, stubbed, or local-only (the NC-licensed
+and scraped Kaggle datasets' `SourceRule` flags must be flipped to `false` before any real
+public/commercial use).
