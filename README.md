@@ -12,7 +12,7 @@ sample data, labeled as such everywhere it appears. Real review data can be adde
 the ingestion pipeline (`/admin/import`); see "Ingestion" below.
 
 **Readiness**: this is a working MVP, not production-ready. No production database is
-provisioned (SQLite here is dev-only), no real auth provider is wired up, no real product
+provisioned (Postgres is needed, none is set up by this repo), no real auth provider is wired up, no real product
 photography exists, and Amazon and Google review sources are honest stubs, not live
 integrations. Reddit has a real, working collector against Reddit's own API, but it also
 needs credentials not currently configured. Each of these needs an account, credentials,
@@ -21,9 +21,9 @@ one requires.
 
 ## Stack
 
-Next.js 16 (App Router) with TypeScript and Tailwind CSS v4. Prisma 7 + SQLite for local
-persistence (driver adapter `@prisma/adapter-better-sqlite3`), with a documented path to
-hosted Postgres for production. Core matching (`/find`, `/products/[id]`, `/compare`) is
+Next.js 16 (App Router) with TypeScript and Tailwind CSS v4. Prisma 7 + Postgres
+(driver adapter `@prisma/adapter-pg`), a local Postgres for development and a hosted one
+for production. Core matching (`/find`, `/products/[id]`, `/compare`) is
 simple, explainable rule-based logic in `/lib/matching`, not a machine learning model. AI
 (Claude, via the Anthropic API) is layered on top for natural-language search (`/ask`,
 also reachable from the Home search bar) and a grounded per-product summary, both optional
@@ -40,8 +40,8 @@ not a sourced GIF, and is disabled under `prefers-reduced-motion: reduce`.
 
 ```bash
 npm install
-cp .env.example .env         # DATABASE_URL, already set to a local SQLite file
-npx prisma migrate dev       # creates prisma's local SQLite database and applies the schema
+cp .env.example .env         # DATABASE_URL, set to a local Postgres (see the comments inside)
+npx prisma migrate dev       # applies the schema to that database
 npx prisma db seed           # loads the fictional headphones/running-shoes fixture data
 npm run dev
 ```
@@ -263,8 +263,10 @@ the 9 categories is flat.
 ## Deploy
 
 Not deployed yet, and not production-ready as-is; see "Readiness" above. This is a
-Vercel-ready Next.js app once `DATABASE_URL` points at a hosted Postgres instead of the
-local SQLite file (same Prisma schema, just a different connection string and a
-`prisma migrate deploy` run against it). `ANTHROPIC_API_KEY` and `ADMIN_ACCESS_TOKEN` are
+Vercel-ready Next.js app once `DATABASE_URL` is set to a hosted Postgres in the Vercel
+project's environment variables. After creating that database, run `npx prisma migrate
+deploy` and `npx prisma db seed` once from your machine with `DATABASE_URL` pointing at it
+(the build itself only runs `prisma generate`, so previews never write to a database).
+`ANTHROPIC_API_KEY` and `ADMIN_ACCESS_TOKEN` are
 optional environment variables for the AI and admin features respectively. Do not deploy
 without checking with the team first.

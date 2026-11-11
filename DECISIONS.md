@@ -13,15 +13,23 @@ limiting-aware design). The instructions explicitly asked for honesty over polis
 blockers plainly, never fabricate data presented as real, and do not call anything
 "production-ready" unless it is. What follows is that honest accounting.
 
-### Persistence: Prisma + SQLite (dev), documented path to Postgres (prod)
+### Persistence: Prisma + Postgres
 
-- Added Prisma 7 (`prisma/schema.prisma`) with SQLite for local dev (`DATABASE_URL="file:./dev.db"`
-  in `.env`, resolves relative to the process working directory, i.e. the repo root, not
-  `prisma/`). Used the stable `prisma@7.10.1` release, not the `8.0.0-rc` prerelease the
-  CLI offered.
-- Prisma 7 requires an explicit driver adapter for SQLite: `@prisma/adapter-better-sqlite3`.
-  `lib/db.ts` is the single shared client instance (reused across hot reloads in dev to
-  avoid exhausting SQLite's file lock).
+- Added Prisma 7 (`prisma/schema.prisma`). It started on SQLite for local dev and moved to
+  Postgres so the app can run on Vercel (SQLite's file is not viable there). Used the
+  stable `prisma@7.10.1` release, not the `8.0.0-rc` prerelease the CLI offered.
+- Prisma 7 requires an explicit driver adapter: `@prisma/adapter-pg`. `lib/db.ts` is the
+  single shared client instance (reused across hot reloads in dev). It does not throw when
+  `DATABASE_URL` is unset, so `next build` is not broken by a missing variable; the first
+  query fails with a connection error instead.
+- The 8 earlier SQLite migrations were replaced by one Postgres baseline migration
+  (`20261110000000_init`). Anyone with an old local `dev.db` should drop it and start from
+  a fresh Postgres database. The baseline SQL was generated from `schema.prisma` by a
+  script, because Prisma's schema engine could not be downloaded in the sandbox that made
+  this change. Run `npx prisma migrate dev` once against a fresh database to confirm it
+  reports no drift before relying on it.
+- `package.json` runs `prisma generate` before `next build` (and as `postinstall`), because
+  the generated client in `lib/generated/prisma` is gitignored and Vercel never produced it.
 - Schema: `Product`, `ProductIdentifier` (GTIN/UPC/EAN/MPN/model, for dedup and matching),
   `ProductImage` (official/customer/placeholder, with attribution and a verified flag),
   `Review`, `ReviewAttributeMention`, `ReviewMedia`, `IngestionRun`, `IngestionIssue`,
@@ -33,13 +41,10 @@ blockers plainly, never fabricate data presented as real, and do not call anythi
   products) into the real database, idempotently (a `contentHash` per review, computed
   from product id + source provider + normalized text, makes re-seeding a no-op). Run it
   with `npx prisma db seed`.
-- **Production deployment blocker, reported plainly**: SQLite's file is not viable on most
-  serverless hosts (same ephemeral-filesystem issue already documented for the old
-  JSON-file feedback store). Deploying for real needs `DATABASE_URL` pointed at a hosted
-  Postgres (for example Neon or Vercel Postgres) instead. No such database is provisioned;
-  that requires an account and credentials only the project owner can create. The schema
-  and Prisma setup do not need to change, only the connection string and a
-  `prisma migrate deploy` run against it.
+- **Production deployment still needs a database, reported plainly**: the code now targets
+  Postgres, but no hosted database is provisioned. That requires an account and
+  credentials only the project owner can create. Once one exists, set `DATABASE_URL` in the
+  host's environment, then run `prisma migrate deploy` and `prisma db seed` against it once.
 
 ### Real-but-honest review ingestion (`lib/ingestion/`)
 

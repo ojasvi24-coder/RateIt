@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { computeInsight, productsForCategory, rankProducts, reviewsForProduct } from "./index";
 import type { CategoryId } from "@/lib/types";
 
-// These are integration tests: they run against the real seeded SQLite database
-// (prisma/dev.db), not mocked data. Run `npx prisma db seed` before `npm test` if the
+// These are integration tests: they run against the real seeded Postgres database
+// (DATABASE_URL), not mocked data. Run `npx prisma db seed` before `npm test` if the
 // database is empty or was just reset.
 
 const ALL_HEADPHONE_PRIORITIES = ["comfort", "noise_cancelling", "battery", "sound", "price", "durability"];

@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -15,10 +16,10 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",
-    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "better-sqlite3": "^13.0.3",
     "next": "16.4.5",
+    "pg": "^8.23.1",
     "prisma": "^7.10.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
