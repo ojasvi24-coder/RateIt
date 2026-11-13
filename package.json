@@ -17,6 +17,8 @@
     "import:walmart": "tsx scripts/import-walmart-promptcloud.ts",
     "import:datafiniti": "tsx scripts/import-datafiniti.ts",
     "import:amazon2023": "tsx scripts/import-amazon-reviews-2023.ts",
+    "build:amazon-curated": "tsx scripts/build-amazon-curated.ts",
+    "import:amazon-curated": "tsx scripts/import-amazon-curated.ts",
     "import:sephora": "tsx scripts/import-sephora.ts",
     "catalog:audit": "tsx scripts/catalog-audit.ts",
     "catalog:refresh": "tsx scripts/catalog-refresh.ts",

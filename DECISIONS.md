@@ -2487,3 +2487,66 @@ about 16 minutes. Add `--dry-run --max-products 40` for a sample.
 score, attribute mentions, verified purchase, helpful votes). It orders the review lists and
 picks the sample for the AI summary and the assistant. Summary lists are capped at 3 pros,
 3 cons, 2 complaints, 2 use cases, each under 12 words. Not checked against the live Groq API.
+
+## Curated Amazon Reviews 2023 snapshot: products with 5+ reviews in all 9 categories
+
+Problem: earlier Amazon Reviews 2023 imports gave most new products only 1 or 2 reviews,
+too few for the AI summary, and some categories had almost nothing (sports 2 products,
+tools 5, running shoes 6).
+
+What was added:
+- `lib/datasets/amazonCurated.ts`: pure routing, filtering, and selection helpers, with
+  tests in `amazonCurated.test.ts`.
+- `scripts/build-amazon-curated.ts` (`npm run build:amazon-curated`): streams a bounded
+  prefix of each source file (600,000 meta rows, 3,000,000 review rows per Amazon
+  category), keeps listings with a USD price, at least one https photo, and 200+ ratings,
+  collects their reviews, and writes `data/curated/amazon-2023/<category>.jsonl.gz` plus
+  `manifest.json`. Network only, never touches the database.
+- `scripts/import-amazon-curated.ts` (`npm run import:amazon-curated`): loads those files
+  through the existing `stageRetailRows` and `publishEligibleRecords` pipeline under the
+  existing `amazon_reviews_2023` SourceRule. It creates that rule only if missing and never
+  flips an existing one back on.
+- `mapAmazonRowToRetailRow` gained an optional site-category override, since one Amazon
+  category can feed two site categories.
+
+Defaults chosen:
+- Source: the same Amazon Reviews 2023 dataset already in use (amazon.com, so U.S.
+  listings, USD prices). Same license position as before: local, non-commercial use only.
+- 150 products per site category, up to 15 reviews each, at least 5 each. Result: 1,350
+  products, about 20,000 reviews, 3.5 MB of gzipped files in the repo.
+- Reviews under 60 characters are dropped; text is capped at 2,000 characters; `<br />`
+  tags become line breaks. Reviews are picked most helpful first, then verified, then
+  longest. All star ratings are kept, so 1-star reviews are included.
+- Routing: Electronics rows with a "Headphones & Earbuds" breadcrumb go to headphones, the
+  rest to electronics. Clothing rows with both "Shoes" and "Running" go to running shoes,
+  the rest to clothing. Gaming mixes Video_Games and Toys_and_Games; tools mixes
+  Tools_and_Home_Improvement, Automotive, and Pet_Supplies.
+- At most 1/8 of a category's products may share one breadcrumb leaf (so phone cases
+  cannot fill electronics), backfilled if there is room left.
+- Price label is the same "Listed price as of 2023" snapshot label the earlier importer
+  uses.
+
+Known limits: prices are 2023 snapshot prices, not current. A listing whose ASIN already
+existed in the catalog keeps its existing product and category; the new reviews attach to
+it. A few source reviews share the same ASIN and timestamp and are counted as duplicates.
+
+Loading speed: publishing is one row at a time with several database round trips each
+(about 6 rows per second against the hosted database). `publishEligibleRecords` gained an
+optional `config` filter so the loader can publish each category's staged rows in
+parallel (about 44 rows per second). Categories never share products, so the parallel
+loops never touch the same row. `--publish-only` skips the staging step for rows already
+staged.
+
+Result, checked in the database after loading: 1,350 products across the 9 categories,
+each with a USD price, at least one photo, U.S. availability, and at least 5 reviews
+(about 15 on average). About 20,000 reviews published, 0 left needing review. Database
+size went from 56 MB to 116 MB. One headphones ASIN already existed under electronics, so
+it kept that category.
+
+Under the strict catalog gate (merged from main): the loader now calls
+`refreshProductEligibility` for the snapshot's products after publishing, the same as
+`scripts/enrich-from-amazon-2023.ts`, since the gate reads the stored
+`qualifyingReviewCount`. After `npm run catalog:refresh`, 1,340 of the 1,350 snapshot
+products pass (5+ distinct, substantive reviews); the other 10 (7 in gaming) stay hidden by
+the gate. `npm run catalog:audit`: 0 gate disagreements, visible products 197 -> 1,520. The
+snapshot's image URLs were not network-checked with `catalog:check-images`.

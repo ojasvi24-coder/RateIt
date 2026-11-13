@@ -250,8 +250,11 @@ export function mapAmazonRowToRetailRow(
   rowIndex: number,
   category: string,
   isFirstForListing: boolean,
+  /** Site CategoryId to use instead of AMAZON_CATEGORY_MAP's, for sources that route one
+   * Amazon category into several site categories (lib/datasets/amazonCurated.ts). */
+  siteCategoryOverride?: string,
 ): AmazonRowMappingResult {
-  const mappedCategory = AMAZON_CATEGORY_MAP[category];
+  const mappedCategory = siteCategoryOverride ?? AMAZON_CATEGORY_MAP[category];
   if (!mappedCategory) return { row: null, skipReason: "unmapped_category" };
 
   const text = joined.review.text?.trim();
