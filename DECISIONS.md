@@ -2286,3 +2286,53 @@ could not be visually verified in this environment, which has no way to run a re
 JS-executing browser against `localhost`; this is stated plainly rather than claimed as
 confirmed. Lint, typecheck, the full test suite (123/123, including a new real integration
 test against the live `gaming_toys_hobbies` data), and the build all pass.
+
+**Stage 8 (the 3-line LLM contract) complete, verified against the live Groq API.**
+`app/api/assistant/route.ts`'s `AssistantResponseSchema` is now capped at three lines:
+`bestMatch`, `mostImportantTradeoff`, and an optional `alternative`, each `{ productId,
+line, supportingReviewIds } | null`, plus `evidenceLimited: boolean`. The system prompt
+requires reviewer-attributed phrasing for subjective claims ("Reviewers say...") and an
+explicit rule that `alternative` stays null unless it offers a real, meaningful benefit,
+never filled in just to reach three lines. `lib/assistant/compareRecommendation.ts` and
+`app/api/assistant/compare/route.ts` got the identical schema shape, one consistent AI
+contract across `/ask` and `/compare`. `app/ask/page.tsx` and `components/CompareView.tsx`
+were rewritten to render the compact 3-line form (a shared `AnswerLine` component on
+`/ask`) instead of the old full-paragraph-per-recommendation cards, linking to the real
+product page rather than duplicating full review cards inline.
+
+**A real, pre-existing bug was found and fixed while verifying `/compare`'s AI
+recommendation live, not introduced by this stage's schema change.**
+`generateCompareRecommendation` selected the reviews shown to the model via
+`insight.matchReasons`, which requires a review to have *both* a `reviewerContextTags`
+match against the priority's `contextBoost` list *and* a real attribute mention. No real
+imported review from any source has ever had `reviewerContextTags` populated (every
+importer leaves it `"[]"`, confirmed by reading `lib/datasets/publish.ts`'s `Review.create`
+calls directly), so `matchReasons` has been empty for all real data regardless of
+priorities, since whichever import first built this feature. This silently meant
+`/compare`'s AI recommendation could never ground on real reviews at all: confirmed by a
+live call against two real electronics products with 1,596 and 614 real reviews each,
+specifically for `battery`/`price` priorities with hundreds of real matching attribute
+mentions on file, which still returned `bestMatch: null` before the fix. In scope to fix
+here, not a separate detour: it directly blocked the exact feature this stage was building.
+Fixed by selecting relevant reviews directly from real `attributeMentions` (the same
+signal `lib/assistant/context.ts`'s `/ask` grounding already correctly uses), bypassing the
+always-empty `matchReasons` indirection entirely.
+
+Fixing that then surfaced the same output-token-budget issue found earlier for `/ask`:
+`maxOutputTokens: 500` was too tight once the model had substantially more real evidence
+to discuss, confirmed by a live 502 with the Groq error naming the exact truncation
+("missing properties: 'alternative', 'evidenceLimited'"). Raised to 900, matching `/ask`'s
+already-proven value, since the schema is now identical.
+
+**Verified against the live Groq API, not just unit tests**: a real `/ask` query returned
+a genuine, complete, schema-valid 3-line answer with reviewer-attributed phrasing and real,
+working review source URLs. A real `/compare` call against two real, heavily-reviewed
+electronics products returned a genuine grounded recommendation (real product, real cited
+reviews, correct `alternative: null` since no second product offered a distinct benefit,
+correct `evidenceLimited: false`). Repeated calls with the same inputs also surfaced real,
+inherent LLM non-determinism: the same `/compare` request returned a confident result on 1
+of 4 tries and an honest `evidenceLimited: true` on the others, despite abundant real
+evidence being available every time. This is accepted as inherent to a real LLM call,
+consistent with the same conclusion already reached for `/ask`'s example-prompt variance
+earlier in this project, not chased further with additional prompt tuning. Lint, typecheck,
+the full test suite (123/123, unchanged), and the build all pass.

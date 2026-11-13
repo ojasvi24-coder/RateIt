@@ -6,21 +6,20 @@ import Link from "next/link";
 import type { Product, Review } from "@/lib/types";
 import { formatPrice } from "@/lib/formatPrice";
 import { shortProductName } from "@/lib/productDisplayName";
-import { ReviewCard } from "@/components/ReviewCard";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { AssistantMascot } from "@/components/mascot/AssistantMascot";
 
-interface Recommendation {
+interface AssistantLine {
   product: Product;
-  verdict: string;
+  line: string;
   supportingReviews: Review[];
 }
 
 interface AssistantResult {
-  summary: string;
-  recommendations: Recommendation[];
-  comparisonNote?: string;
-  notEnoughData: boolean;
+  bestMatch: AssistantLine | null;
+  mostImportantTradeoff: AssistantLine | null;
+  alternative: AssistantLine | null;
+  evidenceLimited: boolean;
 }
 
 type TurnStatus = "loading" | "done" | "not_configured" | "error";
@@ -43,6 +42,35 @@ const EXAMPLES = [
   "A reliable prepaid phone for an older parent",
   "A marathon training shoe for someone with wide feet",
 ];
+
+/** One line of the 3-line answer: a real product, a short grounded sentence about it,
+ * and a link to the product page where the full supporting reviews are already shown
+ * (never duplicated inline here, keeping each answer to the three short lines the brief
+ * asks for, not a report). */
+function AnswerLine({ label, line }: { label: string; line: AssistantLine }) {
+  return (
+    <div className="flex items-start gap-3">
+      <ProductPhoto
+        photo={line.product.images.find((img) => img.kind === "official") ?? line.product.images[0]}
+        category={line.product.category}
+        name={line.product.name}
+        className="w-12 h-12 shrink-0"
+      />
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{label}</p>
+        <p className="text-sm text-[var(--color-text)]">{line.line}</p>
+        <Link href={`/products/${line.product.id}`} className="text-sm underline" title={line.product.name}>
+          {shortProductName(line.product.name)}
+        </Link>
+        <span className="text-xs text-[var(--color-text-muted)]">
+          {" "}
+          · {formatPrice(line.product)} · {line.supportingReviews.length} review
+          {line.supportingReviews.length === 1 ? "" : "s"} cited
+        </span>
+      </div>
+    </div>
+  );
+}
 
 function AskPageInner() {
   const searchParams = useSearchParams();
@@ -163,65 +191,39 @@ function AskPageInner() {
             )}
 
             {turn.status === "done" && turn.result && (
-              <div className="flex flex-col gap-4">
-                <div className="card p-5">
-                  <p className="text-[var(--color-text)]">{turn.result.summary}</p>
-                  {turn.result.comparisonNote && (
-                    <p className="mt-2 text-sm text-[var(--color-text-muted)]">
-                      {turn.result.comparisonNote}
-                    </p>
-                  )}
-                </div>
-
-                {turn.result.notEnoughData && (
-                  <p className="text-sm text-[var(--color-text-muted)]">
-                    Not enough reviews to answer this confidently yet.
+              <div className="card p-5 flex flex-col gap-4">
+                {!turn.result.bestMatch ? (
+                  <p className="text-sm text-[var(--color-text)]">
+                    Not enough reviews here to answer this confidently yet.
                   </p>
-                )}
-
-                {turn.result.recommendations.map((rec) => (
-                  <div key={rec.product.id} className="card p-5 flex flex-col gap-4">
-                    <div className="flex items-center gap-4">
-                      <ProductPhoto
-                        photo={rec.product.images.find((img) => img.kind === "official") ?? rec.product.images[0]}
-                        category={rec.product.category}
-                        name={rec.product.name}
-                        className="w-14 h-14 shrink-0"
-                      />
-                      <div>
-                        <Link
-                          href={`/products/${rec.product.id}`}
-                          className="font-serif-heading text-xl underline"
-                          title={rec.product.name}
-                        >
-                          {shortProductName(rec.product.name)}
-                        </Link>
-                        <p className="text-sm text-[var(--color-text-muted)]">
-                          {rec.product.brand}
-                          {` · ${formatPrice(rec.product)}`}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="text-sm text-[var(--color-text)]">{rec.verdict}</p>
-                    {rec.supportingReviews.length > 0 && (
-                      <ul className="flex flex-col gap-3">
-                        {rec.supportingReviews.map((review) => (
-                          <ReviewCard key={review.id} review={review} category={rec.product.category} />
-                        ))}
-                      </ul>
+                ) : (
+                  <>
+                    <AnswerLine label="Best match" line={turn.result.bestMatch} />
+                    {turn.result.mostImportantTradeoff && (
+                      <AnswerLine label="Most important trade-off" line={turn.result.mostImportantTradeoff} />
                     )}
-                  </div>
-                ))}
-
-                {turn.result.recommendations.length >= 2 && (
-                  <Link
-                    href={`/compare?ids=${turn.result.recommendations.map((r) => r.product.id).join(",")}&category=${
-                      turn.result.recommendations[0].product.category
-                    }`}
-                    className="self-start rounded-full border border-[var(--color-primary)] text-[var(--color-primary-dark)] px-4 py-2 text-sm font-medium"
-                  >
-                    Compare these {turn.result.recommendations.length} products
-                  </Link>
+                    {turn.result.alternative && <AnswerLine label="Alternative" line={turn.result.alternative} />}
+                    {turn.result.evidenceLimited && (
+                      <p className="text-xs text-[var(--color-text-muted)]">
+                        Evidence for this is thinner than usual; take it as a starting point, not the final word.
+                      </p>
+                    )}
+                    {(() => {
+                      const ids = [turn.result.bestMatch, turn.result.alternative]
+                        .filter((l): l is AssistantLine => l !== null)
+                        .map((l) => l.product.id);
+                      return (
+                        ids.length >= 2 && (
+                          <Link
+                            href={`/compare?ids=${ids.join(",")}&category=${turn.result.bestMatch.product.category}`}
+                            className="self-start rounded-full border border-[var(--color-primary)] text-[var(--color-primary-dark)] px-4 py-2 text-sm font-medium"
+                          >
+                            Compare these {ids.length} products
+                          </Link>
+                        )
+                      );
+                    })()}
+                  </>
                 )}
               </div>
             )}

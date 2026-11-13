@@ -6,18 +6,35 @@ import { getCategoryConfig } from "@/lib/matching/categories";
 import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
 import { shortProductName } from "@/lib/productDisplayName";
 import { useCompareSelection } from "@/lib/compareSelection";
-import type { AggregateRating, AttributeFit, CategoryId, FitLabel, Insight, Product, PriorityKey } from "@/lib/types";
+import type {
+  AggregateRating,
+  AttributeFit,
+  CategoryId,
+  FitLabel,
+  Insight,
+  Product,
+  PriorityKey,
+  Review,
+} from "@/lib/types";
 import type { PopulatedCategory } from "@/lib/catalogStats";
 import { PriorityChips } from "@/components/PriorityChips";
 import { FitBadge } from "@/components/FitBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { ProductPhoto } from "@/components/ProductPhoto";
 
+/** Same 3-line shape as app/api/assistant's AssistantResult: one consistent AI-answer
+ * contract across /ask and /compare. */
+interface CompareAnswerLine {
+  product: Product;
+  line: string;
+  supportingReviews: Review[];
+}
+
 interface CompareRecommendation {
-  recommendedProductId: string;
-  reasoning: string;
-  tradeoffsByProduct: { productId: string; oneLineTakeaway: string }[];
-  notEnoughData: boolean;
+  bestMatch: CompareAnswerLine | null;
+  mostImportantTradeoff: CompareAnswerLine | null;
+  alternative: CompareAnswerLine | null;
+  evidenceLimited: boolean;
 }
 
 const MAX_PRIORITIES = 3;
@@ -346,7 +363,7 @@ export function CompareView({
               <div
                 key={product.id}
                 className={`card p-4 flex flex-col gap-3 ${
-                  recommendation?.recommendedProductId === product.id ? "border-[var(--color-primary)]" : ""
+                  recommendation?.bestMatch?.product.id === product.id ? "border-[var(--color-primary)]" : ""
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -368,7 +385,7 @@ export function CompareView({
                       {formatPrice(product)} {priceDisplayLabel(product)}
                     </p>
                   </div>
-                  {recommendation?.recommendedProductId === product.id && (
+                  {recommendation?.bestMatch?.product.id === product.id && (
                     <span className="chip border-[var(--color-ink)] text-[var(--color-primary-dark)] bg-[var(--color-bg-raised)] shrink-0">
                       AI pick
                     </span>
@@ -421,7 +438,7 @@ export function CompareView({
                     key={product.id}
                     scope="col"
                     className={`text-left p-3 border-b-2 align-top ${
-                      recommendation?.recommendedProductId === product.id
+                      recommendation?.bestMatch?.product.id === product.id
                         ? "border-[var(--color-ink)] bg-[var(--color-primary-bg)]"
                         : "border-[var(--color-ink)]"
                     }`}
@@ -449,7 +466,7 @@ export function CompareView({
                         </p>
                       </div>
                     </div>
-                    {recommendation?.recommendedProductId === product.id && (
+                    {recommendation?.bestMatch?.product.id === product.id && (
                       <span className="chip mt-2 border-[var(--color-ink)] text-[var(--color-primary-dark)] bg-[var(--color-bg-raised)]">
                         AI pick
                       </span>
@@ -534,26 +551,36 @@ export function CompareView({
           )}
           {recStatus === "done" && recommendation && (
             <div className="flex flex-col gap-3">
-              {recommendation.notEnoughData ? (
+              {!recommendation.bestMatch ? (
                 <p className="text-sm text-[var(--color-text)]">
                   Not enough reviews on these priorities to recommend confidently yet.
                 </p>
               ) : (
-                <p className="text-sm text-[var(--color-text)]">{recommendation.reasoning}</p>
-              )}
-              <ul className="flex flex-col gap-1.5">
-                {recommendation.tradeoffsByProduct.map((t) => {
-                  const product = compareProducts.find((p) => p.id === t.productId);
-                  return (
-                    <li key={t.productId} className="text-sm text-[var(--color-text-muted)]">
-                      <span className="font-medium text-[var(--color-text)]">
-                        {product ? shortProductName(product.name) : t.productId}:
-                      </span>{" "}
-                      {t.oneLineTakeaway}
+                <ul className="flex flex-col gap-2">
+                  {[
+                    { label: "Best match", answer: recommendation.bestMatch },
+                    { label: "Most important trade-off", answer: recommendation.mostImportantTradeoff },
+                    { label: "Alternative", answer: recommendation.alternative },
+                  ]
+                    .filter((row): row is { label: string; answer: CompareAnswerLine } => row.answer !== null)
+                    .map((row) => (
+                      <li key={row.label} className="text-sm text-[var(--color-text-muted)]">
+                        <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+                          {row.label}
+                        </span>
+                        <p className="text-[var(--color-text)]">
+                          <span className="font-medium">{shortProductName(row.answer.product.name)}:</span>{" "}
+                          {row.answer.line}
+                        </p>
+                      </li>
+                    ))}
+                  {recommendation.evidenceLimited && (
+                    <li className="text-xs text-[var(--color-text-muted)]">
+                      Evidence for this is thinner than usual; take it as a starting point, not the final word.
                     </li>
-                  );
-                })}
-              </ul>
+                  )}
+                </ul>
+              )}
             </div>
           )}
         </div>
