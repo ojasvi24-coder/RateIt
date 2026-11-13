@@ -2114,3 +2114,55 @@ designed; these products already satisfy the existing, unchanged `customerFacing
 gate and are live on `/find` immediately. Lint, typecheck, the full test suite (95/95, 12
 new cases across `amazonReviews2023.test.ts` and `strictPublishGate.test.ts`), and the
 build all pass.
+
+**Two more real bugs found and fixed while actually running this importer at a larger
+scale**, both only visible under real conditions, not unit tests with mocked fetches:
+
+1. A genuine mid-stream network failure (`UND_ERR_SOCKET`, a dropped connection partway
+   through a 60,000-row meta-prefix read for `Video_Games`) crashed the whole process
+   instead of failing gracefully. Added retry-with-resume to `streamGzipJsonl`: on failure
+   it re-fetches from the start and skips the rows already yielded in a prior attempt
+   (this dataset's server offers no byte-range resume), mirroring the retry pattern already
+   established in `lib/datasets/huggingface.ts`'s `getWithRetry`.
+2. That retry alone did not fully fix it: the real crash was an *unhandled `'error'` event*
+   on the raw fetch-body stream (a socket close emits `'error'` directly on that stream, and
+   `.pipe()` does not forward it to the destination on its own), which Node's default
+   behavior turns into a process-crashing throw, bypassing the `try/catch` around the
+   `readline` iteration entirely before the retry logic in (1) ever got a chance to run.
+   Fixed by explicitly forwarding the source stream's `'error'` into `gunzip.destroy(err)`,
+   so it surfaces through the one path already being caught. Reproduced the exact real
+   failure mode in a test (a `ReadableStream` whose source calls `controller.error()` after
+   the fetch has already resolved, distinct from a rejected fetch promise) to confirm the
+   fix actually works, not just that the code compiles.
+
+Ran the importer for real across all five Gen-Z-themed categories named in the brief
+(`Electronics`, `Video_Games`, `All_Beauty`, `Amazon_Fashion`, `Home_and_Kitchen`), 50-60
+rows each, `--publish`ed: real earbuds/controller/skincare/fashion/dorm products with real
+USD prices, real multi-photo coverage, and real reviews now live on `/find`.
+
+**Stage 5 (Sephora importer) complete, verified against live data**: new
+`scripts/import-sephora.ts` (`npm run import:sephora -- [--limit N] [--dry-run|--publish]`),
+reading the local CSV via the existing `resolveKaggleDatasetDir`. A real bug was found
+immediately on first run: `allReviews.push(...parsedRows)` overflowed the call stack,
+because these review files are named by product-index range, not review count (there are
+genuinely ~1.1 million review rows across the 5 files, confirmed: `reviewsRead: 1094411`),
+far more than `push(...)`'s spread can handle at once. Fixed with `Array.concat()`. Added
+`subcategory` to `RetailCreateSchema`/`publish.ts`'s `product.create` (Sephora's real
+`primary/secondary/tertiary_category` columns are a genuine taxonomy source; the Amazon
+importer was updated to use its own `categories` breadcrumb the same way).
+
+`SourceRule` for `sephora_skincare` is written differently from every other source in this
+project on purpose: CC BY 4.0 is genuinely clean, so its `retentionNote` documents the real
+license and the attribution requirement, not a local-only caveat. Attribution added to
+`app/trust/page.tsx`'s new "Dataset attribution" section, crediting nadyinky's dataset and
+linking the CC BY 4.0 license text, since `DECISIONS.md` alone does not satisfy a license's
+public-attribution requirement.
+
+Verified for real: a dry run of 300 review rows staged all 300 (`no_positive_price: 0,
+no_real_image: 300`), confirming Stage 0's finding exactly: Sephora's price coverage is
+real and good, but its product file has no image column at all, so every row fails the
+strict gate by design. A real `--publish` run of 100 rows confirmed the honest fallback
+works end to end: `staged: 100, published: 0, needsReview: 100`, visible in `/admin`'s
+existing coverage view rather than silently dropped or worked around with a scraped or
+invented image, per rule 8. Lint, typecheck, the full test suite (98/98), and the build all
+pass.

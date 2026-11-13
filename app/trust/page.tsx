@@ -54,6 +54,26 @@ export default function TrustPage() {
       </section>
 
       <section className="flex flex-col gap-3">
+        <h2 className="text-2xl font-serif-heading">Dataset attribution</h2>
+        <p className="text-sm text-[var(--color-text)]">
+          This project imports skincare review text from the{" "}
+          <a
+            href="https://www.kaggle.com/datasets/nadyinky/sephora-products-and-skincare-reviews"
+            className="underline text-[var(--color-blue)]"
+          >
+            Sephora Products and Skincare Reviews dataset
+          </a>{" "}
+          by nadyinky, used under a{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" className="underline text-[var(--color-blue)]">
+            Creative Commons Attribution 4.0 International (CC BY 4.0)
+          </a>{" "}
+          license. These reviews do not yet appear on a product page, since this
+          dataset&apos;s own product file has no photo for us to show alongside a review, and
+          we never substitute a stock or invented one.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-3">
         <h2 className="text-2xl font-serif-heading">What we cannot verify</h2>
         <p className="text-sm text-[var(--color-text)]">
           We cannot confirm that a reviewer owns the product, that a star rating was not

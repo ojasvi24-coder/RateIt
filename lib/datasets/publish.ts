@@ -93,6 +93,7 @@ interface DatasetRowPayload {
     name: string;
     brand: string;
     category: string;
+    subcategory?: string;
     summary: string;
     priceAmountCents?: number;
     priceCurrency?: string;
@@ -256,6 +257,7 @@ export async function publishEligibleRecords(
           data: {
             slug,
             category: c.category,
+            subcategory: c.subcategory ?? null,
             name: c.name,
             brand: c.brand,
             summary: c.summary,

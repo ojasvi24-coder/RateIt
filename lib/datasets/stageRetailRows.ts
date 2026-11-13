@@ -19,6 +19,9 @@ const RetailCreateSchema = z.object({
   name: z.string(),
   brand: z.string(),
   category: z.string(),
+  /** One level finer than category. Only set when a source's own real taxonomy gives a
+   * value; never inferred or guessed. */
+  subcategory: z.string().optional(),
   summary: z.string(),
   priceAmountCents: z.number().int().optional(),
   priceCurrency: z.string().optional(),

@@ -74,6 +74,35 @@ describe("streamGzipJsonl", () => {
     expect(callCount).toBe(2);
   });
 
+  it("retries after a raw stream-level error (observed live: UND_ERR_SOCKET), not just a rejected fetch", async () => {
+    const rows = [{ a: 1 }, { a: 2 }];
+    const goodGzipped = gzipSync(Buffer.from(rows.map((r) => JSON.stringify(r)).join("\n") + "\n", "utf-8"));
+
+    let callCount = 0;
+    vi.spyOn(global, "fetch").mockImplementation(() => {
+      callCount++;
+      if (callCount === 1) {
+        // A ReadableStream whose source errors after the fetch already resolved: this is
+        // what a mid-download dropped connection looks like, not a rejected fetch promise.
+        const erroringStream = new ReadableStream({
+          start(controller) {
+            controller.error(new Error("socket hang up"));
+          },
+        });
+        return Promise.resolve(new Response(erroringStream, { status: 200 }));
+      }
+      const webStream = Readable.toWeb(Readable.from([goodGzipped])) as ReadableStream;
+      return Promise.resolve(new Response(webStream, { status: 200 }));
+    });
+
+    const results: unknown[] = [];
+    for await (const row of streamGzipJsonl("https://example.com/fake.jsonl.gz", { rowLimit: 10 })) {
+      results.push(row);
+    }
+    expect(results).toEqual(rows);
+    expect(callCount).toBe(2);
+  });
+
   it("gives up after exhausting retries on a persistently failing fetch", async () => {
     vi.spyOn(global, "fetch").mockRejectedValue(new Error("socket hang up"));
     const iterate = async () => {

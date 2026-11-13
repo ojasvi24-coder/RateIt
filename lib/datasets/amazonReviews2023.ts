@@ -63,6 +63,12 @@ export async function* streamGzipJsonl<T = unknown>(
 
     const nodeStream = Readable.fromWeb(res.body as never);
     const gunzip = createGunzip();
+    // A raw socket close (observed live: UND_ERR_SOCKET) emits 'error' directly on
+    // nodeStream. .pipe() does not forward that to its destination on its own, and an
+    // EventEmitter 'error' with no listener crashes the process instead of surfacing where
+    // this function already catches errors below. Forwarding it into gunzip.destroy makes
+    // readline's iteration below throw it normally, through the one catch path.
+    nodeStream.on("error", (err) => gunzip.destroy(err));
     nodeStream.pipe(gunzip);
     const rl = createInterface({ input: gunzip });
 
@@ -292,6 +298,11 @@ export function mapAmazonRowToRetailRow(
           name: joined.meta.title ?? "Untitled product",
           brand: joined.meta.store ?? "Not stated",
           category: mappedCategory,
+          // Amazon's own breadcrumb path, most-specific element last. Real coverage varies
+          // by category (confirmed live: ~90-96% for Electronics/Video_Games, ~0% for
+          // All_Beauty/Amazon_Fashion in a 300-row sample); left undefined when absent,
+          // never guessed.
+          subcategory: joined.meta.categories?.length ? joined.meta.categories[joined.meta.categories.length - 1] : undefined,
           summary: joined.meta.title ?? "Untitled product",
           priceAmountCents: priceAmountCents ?? undefined,
           priceCurrency: priceAmountCents != null ? "USD" : undefined,
