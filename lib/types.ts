@@ -54,6 +54,13 @@ export interface Review {
   publishedAt: string | null;
   /** Real customer-submitted photos tied to this review. Empty until a source provides them. */
   media: ReviewMediaItem[];
+  /** Null means the source doesn't carry this signal, never a guessed false. */
+  verifiedPurchase: boolean | null;
+  /** Real helpful-vote or similar count from the source. Null means not stated. */
+  helpfulVotes: number | null;
+  /** lib/matching/reviewQuality.ts's heuristic score. Null means not yet scored, treated
+   * as a neutral multiplier of 1 by lib/matching/index.ts's reviewWeight(). */
+  qualityScore: number | null;
 }
 
 /**
@@ -76,6 +83,8 @@ export interface Product {
   priceText: string | null;
   summary: string;
   category: CategoryId;
+  /** One level finer than category. Null unless a source's own real taxonomy gave a value. */
+  subcategory: string | null;
   /** "draft" (newly ingested, pending review) or "published" (shown in search/results). */
   status: "draft" | "published";
   /** Category-specific spec sheet, e.g. { "Battery life": "30 hours" }. Null if none stated. */
@@ -118,11 +127,21 @@ export interface PriorityDefinition {
   synonyms: string[];
 }
 
+export interface SubcategoryDefinition {
+  key: string;
+  label: string;
+  /** Matched against a product's own subcategory/category taxonomy string, case-insensitive
+   * substring match. Never invented; comes from a real source taxonomy value. */
+  matchKeywords: string[];
+}
+
 export interface CategoryConfig {
   category: CategoryId;
   label: string;
   priorities: PriorityDefinition[];
   contextTagLabels: Record<string, string>;
+  /** Optional: only categories with real imported subcategory data declare these. */
+  subcategories?: SubcategoryDefinition[];
 }
 
 export type FitLabel = "good_fit" | "trade_off" | "mixed" | "not_enough_reviews";

@@ -1965,3 +1965,84 @@ Claude," both stale leftovers from before the Groq migration that this session's
 work had missed. Fixed to describe the real backend (an AI model via Groq) without naming
 a specific model in UI copy, consistent with this project's rule against hype words and
 over-specific claims in customer-facing text.
+
+## Catalog overhaul: Amazon Reviews 2023 + Sephora, review quality, a lightweight ranker,
+## marketplace/comparison UI, and a 3-line LLM contract (in progress)
+
+The founder asked for a much larger initiative: real catalog growth from two new sources
+(Amazon Reviews 2023, Kaggle's Sephora skincare dataset), review matching that rewards
+quality over raw count, a small trained ranker evaluated against the existing weighted
+baseline, marketplace subcategories/filters, a genuinely mobile comparison view, and a
+much shorter, stricter LLM answer format. Staged per the working agreement; each stage is
+verified (lint/typecheck/test/build) before the next starts. Full plan recorded in this
+session's plan file; this section tracks the real decisions and findings as they happen.
+
+**Decided, not re-litigated**: the brief's "every displayed product needs a verified price
+and image, including existing listings" applies only to products created by the two new
+imports. The existing catalog keeps today's "Price unavailable"/placeholder-illustration
+behavior; `CLAUDE.md` rule 4 and `lib/matching/eligibility.ts`'s `customerFacingWhere()` are
+unchanged. Confirmed directly with the founder before planning, given the scale of impact
+(most of today's catalog has neither a verified price nor a verified image).
+
+**Dataset licensing, verified for real before building anything**:
+- Amazon Reviews 2023 (McAuley-Lab, mcauleylab.ucsd.edu) has no formal data license
+  anywhere: the official site has none, the GitHub repo's MIT license covers code/scripts
+  only (confirmed by reading the actual LICENSE file text), and the Hugging Face dataset
+  card has no license field. This dataset already has a disabled entry in
+  `lib/datasets/sources.ts` for an unrelated reason (no Parquet/datasets-server support);
+  the license gap is separate and applies to the direct-download route too. Treated under
+  this project's own established precedent for exactly this situation (`grikomsn_cellphones`,
+  `walmart_promptcloud`, `datafiniti_electronics`): local, non-commercial dev use only, a
+  loud `console.warn`, and a `SourceRule.retentionNote` stating production needs real
+  clearance first.
+- Kaggle's `nadyinky/sephora-products-and-skincare-reviews` is genuinely CC BY 4.0
+  (confirmed via the page's own `schema.org` JSON-LD: `"license":{"name":"Attribution 4.0
+  International (CC BY 4.0)"...}`), a real, clean, commercially usable license with one
+  requirement: attribution. Cleaner footing than every other dataset source this project
+  has used; its `SourceRule.retentionNote` documents the license and the attribution
+  requirement instead of the local-only caveat, and a visible attribution line is added
+  where the dataset is actually used.
+
+**Real data checked before coding (Stage 0), not assumed**:
+- Amazon Reviews 2023 review rows really do carry `verified_purchase` (boolean) and
+  `helpful_vote` (int) fields, confirmed by fetching and gunzipping real rows live. Meta
+  rows carry `images` (100% populated across 1,200 sampled rows spanning four categories)
+  but `price` is frequently null: sampled 300 meta rows each for `All_Beauty` (19.3% have a
+  price), `Electronics` (45.7%), `Video_Games` (53.0%), `Amazon_Fashion` (13.7%). `categories`
+  (the subcategory source) is populated for `Electronics`/`Video_Games` (90-96%) but empty
+  for `All_Beauty`/`Amazon_Fashion` in the same sample. Electronics and Video_Games are
+  therefore the strongest categories for the strict price+image gate and happen to be the
+  most Gen-Z-relevant (earbuds, gaming accessories) too.
+- Sephora's real `product_info.csv` header has **no image URL column at all**. Its review
+  CSVs have no verified-purchase-equivalent field, but do have real helpful-vote-style
+  signals (`is_recommended`, `helpfulness`, `total_pos_feedback_count`/
+  `total_neg_feedback_count`). `price_usd` is well populated (~91% in a 500-row sample).
+  `primary_category`/`secondary_category`/`tertiary_category` are real and usable for
+  subcategory mapping. Consequence, reported honestly rather than worked around: Sephora
+  products cannot pass the strict "verified image" gate this round with this file alone;
+  Sephora's practical contribution this round is staged review text and ratings, not new
+  product cards with photos. No scraping or invented image was substituted for this gap,
+  per rule 8.
+
+**A real, pre-existing bug found and fixed while doing this inspection**:
+`scripts/kaggleResolve.ts`'s `resolveKaggleDatasetDir()` took the *entire* trimmed stdout of
+`resolve_dataset.py` as the resolved path. On a dataset that's already cached, `kagglehub`
+prints nothing extra, so this happened to work; on a genuinely fresh download (this
+project's first time resolving the Sephora dataset), `kagglehub` itself prints progress
+lines ("Downloading to X.archive...", "Extracting files...") to stdout before the real
+path, and the old code returned that whole multi-line blob as a filesystem path. Every
+future first-time Kaggle dataset resolution would have hit this. Fixed to take the last
+non-empty line, correct in both the cached and fresh-download case; verified by actually
+resolving the Sephora dataset fresh (first-ever download in this environment) afterward.
+
+**Stage 1 (schema) complete**: added `Product.subcategory` (nullable String) and
+`Review.verifiedPurchase`/`helpfulVotes`/`qualityScore` (nullable Boolean/Int/Float) via a
+real migration against the live dev Postgres database (`20261113041857_add_subcategory_
+and_review_quality_fields`), no backfill needed since every existing row gets `null`, the
+designed-neutral default for every downstream read. Threaded through `lib/types.ts`
+(`Product.subcategory`, `Review`'s three new fields, `CategoryConfig.subcategories?`/new
+`SubcategoryDefinition`) and `lib/matching/index.ts`'s `mapProduct`/`mapReview`. Note:
+`lib/datasets/publish.ts`'s `DatasetRowPayload` already declared an unused `helpfulVotes?:
+number` field before this change; nothing ever read it. This stage's `Review.helpfulVotes`
+column finishes that wiring in Stage 4, it isn't a brand-new concept. Lint, typecheck, the
+full test suite (68/68, unchanged), and the build all pass.

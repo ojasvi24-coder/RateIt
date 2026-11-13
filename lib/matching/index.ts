@@ -39,6 +39,7 @@ function mapProduct(row: DbProduct): Product {
     priceText: row.priceText,
     summary: row.summary,
     category: row.category as CategoryId,
+    subcategory: row.subcategory,
     status: row.status as "draft" | "published",
     specs: row.specsJson ? (JSON.parse(row.specsJson) as Record<string, string>) : null,
     images: row.images.map((img) => ({
@@ -87,6 +88,9 @@ function mapReview(row: DbReview, productSlug: string): Review {
       sourceUrl: m.sourceUrl,
       verified: m.verified,
     })),
+    verifiedPurchase: row.verifiedPurchase,
+    helpfulVotes: row.helpfulVotes,
+    qualityScore: row.qualityScore,
   };
 }
 

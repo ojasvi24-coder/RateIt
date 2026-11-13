@@ -18,6 +18,9 @@ model Product {
   id          String   @id @default(cuid())
   slug        String   @unique
   category    String
+  /// One level finer than category, e.g. "skincare_cleanser" under "beauty_personal_care".
+  /// Null unless a source's own real taxonomy gave a value; never inferred or guessed.
+  subcategory String?
   name        String
   brand       String
   summary     String
@@ -90,7 +93,7 @@ model Review {
   productId               String
   product                 Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
   /// manual_import | amazon | google | reddit | amazon_sales_kaggle | grikomsn_cellphones |
-  /// walmart_promptcloud | datafiniti_electronics
+  /// walmart_promptcloud | datafiniti_electronics | amazon_reviews_2023 | sephora_skincare
   sourceProvider          String
   /// marketplace | forum | video | creator
   sourceType              String    @default("marketplace")
@@ -106,6 +109,16 @@ model Review {
   disclosure              String    @default("none_stated")
   /// JSON string array, e.g. ["frequent_flyer","wears_glasses"]
   reviewerContextTagsJson String    @default("[]")
+  /// Null means the source doesn't carry this signal at all, never a guessed false.
+  verifiedPurchase        Boolean?
+  /// Real helpful-vote or similar count from the source. Null means not stated.
+  helpfulVotes            Int?
+  /// lib/matching/reviewQuality.ts's heuristic score (concreteness, relevance, dedup,
+  /// verifiedPurchase/helpfulVotes as secondary signals). Null means not yet scored; every
+  /// review from a source this wasn't built for stays null forever, which
+  /// lib/matching/index.ts's reviewWeight() treats as a neutral multiplier of 1, identical
+  /// to today's unweighted behavior.
+  qualityScore            Float?
   publishedAt             DateTime?
   ingestedAt              DateTime  @default(now())
   /// sha256 of (productId + sourceProvider + normalized text), prevents re-importing
