@@ -1,0 +1,59 @@
+{
+  "source": "McAuley-Lab Amazon Reviews 2023 (amazon.com)",
+  "builtAt": "2026-11-13",
+  "params": {
+    "perCategory": 150,
+    "reviewsPerProduct": 15,
+    "metaRows": 600000,
+    "reviewRows": 3000000,
+    "minRatingCount": 200,
+    "minReviews": 5
+  },
+  "categories": {
+    "beauty_personal_care": {
+      "products": 150,
+      "reviews": 2250,
+      "bytes": 429520
+    },
+    "clothing_accessories": {
+      "products": 150,
+      "reviews": 2250,
+      "bytes": 357220
+    },
+    "electronics": {
+      "products": 150,
+      "reviews": 2250,
+      "bytes": 414796
+    },
+    "gaming_toys_hobbies": {
+      "products": 150,
+      "reviews": 2250,
+      "bytes": 382873
+    },
+    "headphones": {
+      "products": 150,
+      "reviews": 2197,
+      "bytes": 479992
+    },
+    "home_kitchen": {
+      "products": 150,
+      "reviews": 2250,
+      "bytes": 397809
+    },
+    "running_shoes": {
+      "products": 150,
+      "reviews": 2219,
+      "bytes": 346551
+    },
+    "sports_fitness_outdoor": {
+      "products": 150,
+      "reviews": 2250,
+      "bytes": 407667
+    },
+    "tools_automotive_pet": {
+      "products": 150,
+      "reviews": 2250,
+      "bytes": 426287
+    }
+  }
+}

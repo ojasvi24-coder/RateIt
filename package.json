@@ -17,7 +17,9 @@
     "import:walmart": "tsx scripts/import-walmart-promptcloud.ts",
     "import:datafiniti": "tsx scripts/import-datafiniti.ts",
     "import:amazon2023": "tsx scripts/import-amazon-reviews-2023.ts",
-    "import:sephora": "tsx scripts/import-sephora.ts",
+    "build:amazon-curated": "tsx scripts/build-amazon-curated.ts",
+    "import:amazon-curated": "tsx scripts/import-amazon-curated.ts",
+    "import:sephora":"tsx scripts/import-sephora.ts",
     "ranker:build-eval-pairs": "tsx scripts/build-eval-pairs.ts",
     "ranker:dump-features": "tsx --conditions=react-server scripts/dump-ranker-features.ts",
     "dataset": "tsx scripts/dataset-cli.ts"

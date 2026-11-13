@@ -157,6 +157,21 @@ every source's `SourceRule` (same table and enforcement the Reddit collector use
 these four sources have confirmed permission for that. IMDb rows preserve their original
 `"neg"`/`"pos"` sentiment label; nothing is ever converted into a star rating.
 
+### Curated Amazon Reviews 2023 snapshot (`data/curated/amazon-2023/`), optional
+
+A small, committed slice of Amazon Reviews 2023 (amazon.com, so U.S. listings with USD
+prices) covering all 9 categories. Every product has a price, at least one real photo, and
+at least 5 real text reviews, so the AI summary has enough to read. Counts per category are
+in `data/curated/amazon-2023/manifest.json`.
+
+```bash
+npm run import:amazon-curated -- --dry-run      # counts only, touches nothing
+npm run import:amazon-curated -- --publish      # stage + publish into the database
+npm run build:amazon-curated                    # rebuild the snapshot from the source files
+```
+
+The loader is safe to re-run: rows already staged or published are skipped.
+
 ### Kaggle Amazon reviews cloud worker (`workers/kaggle-amazon-import/`), optional, cloud-only
 
 A separate Python worker (kagglehub is Python-only) that downloads from
