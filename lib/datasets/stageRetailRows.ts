@@ -22,6 +22,13 @@ const RetailCreateSchema = z.object({
   summary: z.string(),
   priceAmountCents: z.number().int().optional(),
   priceCurrency: z.string().optional(),
+  /** A secondary, human-readable price label, e.g. "Listed price as of 2023 (Amazon
+   * Reviews 2023 dataset snapshot)". Never the primary displayed price; see
+   * lib/formatPrice.ts. */
+  priceText: z.string().optional(),
+  /** ISO date string. For a historical dataset snapshot, a fixed, documented date, never
+   * the import's own wall-clock time, which would overstate the price's freshness. */
+  priceObservedAt: z.string().optional(),
   availabilityCountry: z.string().optional(),
   retailerRatingAverage: z.number().optional(),
   retailerRatingCount: z.number().optional(),
@@ -41,6 +48,10 @@ const RetailRowSchema = z.object({
   sourceUrl: z.string().optional(),
   identifierType: z.string().optional(),
   identifierValue: z.string().optional(),
+  /** Real signals only, from sources that actually carry them. See
+   * lib/matching/reviewQuality.ts and lib/datasets/publish.ts's QUALITY_SCORED_SOURCES. */
+  verifiedPurchase: z.boolean().optional(),
+  helpfulVotes: z.number().int().optional(),
   create: RetailCreateSchema.optional(),
 });
 export type RetailRow = z.infer<typeof RetailRowSchema>;

@@ -2073,3 +2073,44 @@ changes how much a given piece of evidence contributes to `score`, matching "rev
 is context for confidence only." `lib/ratings.ts`'s `computeAggregateRating` stays a plain
 mean this round, a deliberate scope decision, not an oversight. Lint, typecheck, test, and
 build all pass.
+
+**Stage 4 (Amazon Reviews 2023 importer) complete, verified against live data, not just
+unit tests**: new `lib/datasets/amazonReviews2023.ts` (`streamGzipJsonl`, a genuine
+early-stopping Node-builtins-only gzip/JSONL reader; `streamAmazonCategory`, a bounded
+meta-prefix `parent_asin` join; `mapAmazonRowToRetailRow`, pure mapping plus the strict
+gate check); `lib/datasets/strictPublishGate.ts` (`evaluateStrictCreateEligibility`, the
+one shared helper enforcing the founder's "new imports only" strict price+image rule,
+called by this importer before ever building a `RetailRow.create` block; `publish.ts`
+itself stays permissive, unchanged, for every other source); `scripts/import-amazon-
+reviews-2023.ts` (`npm run import:amazon2023 -- --category <name> [--limit N]
+[--meta-prefix-limit N] [--dry-run|--publish]`), `SourceRule` set for `amazon_reviews_2023`
+under the established local-non-commercial precedent (see above). Added `priceText`/
+`priceObservedAt` to `RetailCreateSchema` and `verifiedPurchase`/`helpfulVotes` to
+`RetailRowSchema` in `lib/datasets/stageRetailRows.ts`, and made `publish.ts`'s
+`product.create` consume all four (backward compatible: every existing caller that omits
+them is unaffected). A real bug was found and fixed while writing this: the strict gate's
+inputs (price, images) come from the shared meta row, identical for every review on the
+same `parent_asin`, so it must be re-checked on every row for a listing, not just the
+first, or rows 2..N of a gate-failed listing would be staged with no product to ever
+attach to; fixed before it shipped, covered by a dedicated test.
+
+A fixed, documented snapshot date (`2023-09-01`) is used for `priceObservedAt` on every
+product this importer creates, not the import's own wall-clock time, since this is
+historical dataset content and "observed now" would overstate its freshness; `priceText`
+is set to "Listed price as of 2023 (Amazon Reviews 2023 dataset snapshot)" for the same
+reason.
+
+Verified for real, not just via unit tests with mocked fetches: a live dry run against
+`Electronics` with a 3,000-row meta prefix (`metaRowsScanned: 3000, reviewRowsScanned:
+5000`) found 21 candidate joined rows, 13 passing the strict gate (8 failed on price, 0 on
+image, matching Stage 0's measured coverage exactly); raising the meta prefix to 50,000
+reached the full requested target of 50 candidates with 40 (80%) passing. A real,
+non-dry-run `--publish` run of 40 Electronics rows was then inspected directly in the
+database: real products with correct `status: "published"`, `availabilityCountry: "US"`,
+`priceCurrency: "USD"`, multiple real `m.media-amazon.com` image URLs per product, correct
+`asin` identifiers, and reviews carrying real, varying `qualityScore` values (observed
+0.275 to 1.36 in this run) plus real `verifiedPurchase`/`helpfulVotes` values, exactly as
+designed; these products already satisfy the existing, unchanged `customerFacingWhere()`
+gate and are live on `/find` immediately. Lint, typecheck, the full test suite (95/95, 12
+new cases across `amazonReviews2023.test.ts` and `strictPublishGate.test.ts`), and the
+build all pass.

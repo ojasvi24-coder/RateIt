@@ -16,6 +16,7 @@
     "import:grikomsn": "tsx scripts/import-grikomsn.ts",
     "import:walmart": "tsx scripts/import-walmart-promptcloud.ts",
     "import:datafiniti": "tsx scripts/import-datafiniti.ts",
+    "import:amazon2023": "tsx scripts/import-amazon-reviews-2023.ts",
     "dataset": "tsx scripts/dataset-cli.ts"
   },
   "dependencies": {

@@ -96,6 +96,8 @@ interface DatasetRowPayload {
     summary: string;
     priceAmountCents?: number;
     priceCurrency?: string;
+    priceText?: string;
+    priceObservedAt?: string;
     availabilityCountry?: string;
     retailerRatingAverage?: number;
     retailerRatingCount?: number;
@@ -261,7 +263,12 @@ export async function publishEligibleRecords(
             availabilityCountry: c.availabilityCountry ?? null,
             priceCurrency: c.priceCurrency ?? null,
             priceAmountCents: c.priceAmountCents ?? null,
-            priceObservedAt: c.priceAmountCents != null ? new Date() : null,
+            priceText: c.priceText ?? null,
+            priceObservedAt: c.priceObservedAt
+              ? new Date(c.priceObservedAt)
+              : c.priceAmountCents != null
+                ? new Date()
+                : null,
             retailerRatingAverage: c.retailerRatingAverage ?? null,
             retailerRatingCount: c.retailerRatingCount ?? null,
             retailerRatingSource: c.retailerRatingSource ?? null,
