@@ -18,5 +18,10 @@ export function resolveKaggleDatasetDir(handle: string): string {
     cwd: KAGGLE_DIR,
     encoding: "utf-8",
   });
-  return output.trim();
+  // resolve_dataset.py prints only the final path via a single print(), but on a fresh
+  // (not yet cached) download kagglehub itself prints progress lines ("Downloading to
+  // X.archive...", "Extracting files...") to stdout first. The real path is always the
+  // last non-empty line; a cached-run response is just that one line already.
+  const lines = output.trim().split(/\r?\n/).filter((line) => line.trim().length > 0);
+  return lines[lines.length - 1].trim();
 }
