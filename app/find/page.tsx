@@ -43,6 +43,9 @@ function FindPageInner() {
   const [populatedCategories, setPopulatedCategories] = useState<PopulatedCategory[]>([]);
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [category, setCategory] = useState<CategoryId | null>(null);
+  // Only categories with real imported subcategory data declare a subcategories list
+  // (see data/categories/*.json); the select below renders only when one exists.
+  const [subcategoryKey, setSubcategoryKey] = useState<string | null>(null);
   const [step, setStep] = useState<"priorities" | "results">("priorities");
   const [selected, setSelected] = useState<PriorityKey[]>([]);
   const [customPriority, setCustomPriority] = useState("");
@@ -88,7 +91,10 @@ function FindPageInner() {
     if (!category) return;
     let cancelled = false;
     startTransition(() => setProductsLoaded(false));
-    fetch(`/api/products?category=${category}`)
+    const query = subcategoryKey
+      ? `/api/products?category=${category}&subcategory=${subcategoryKey}`
+      : `/api/products?category=${category}`;
+    fetch(query)
       .then((res) => res.json())
       .then((data: { products: { product: Product; rating: AggregateRating }[] }) => {
         if (cancelled) return;
@@ -100,12 +106,13 @@ function FindPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [category, startTransition]);
+  }, [category, subcategoryKey, startTransition]);
 
   const changeCategory = (next: CategoryId) => {
     setCategory(next);
     setSelected(defaultPrioritiesFor(next));
     setCustomPriority("");
+    setSubcategoryKey(null);
     setStep("priorities");
     setResults(null);
   };
@@ -190,7 +197,12 @@ function FindPageInner() {
       <div className="max-w-5xl mx-auto px-4 py-10 flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-serif-heading">{categoryConfig.label} ranked for you</h1>
+            <h1 className="text-3xl font-serif-heading">
+              {subcategoryKey
+                ? categoryConfig.subcategories?.find((s) => s.key === subcategoryKey)?.label ?? categoryConfig.label
+                : categoryConfig.label}{" "}
+              ranked for you
+            </h1>
             <p className="text-sm text-[var(--color-text-muted)] mt-1">
               Ranked by fit to the priorities you chose, not by popularity.
             </p>
@@ -331,6 +343,27 @@ function FindPageInner() {
             ))}
           </ul>
         </div>
+
+        {categoryConfig.subcategories && categoryConfig.subcategories.length > 0 && (
+          <div>
+            <label htmlFor="subcategory-select" className="block text-sm font-medium text-[var(--color-text)] mb-2">
+              Narrow it down (optional)
+            </label>
+            <select
+              id="subcategory-select"
+              value={subcategoryKey ?? ""}
+              onChange={(e) => setSubcategoryKey(e.target.value || null)}
+              className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg-raised)] px-3 py-2 text-sm"
+            >
+              <option value="">All of {categoryConfig.label.toLowerCase()}</option>
+              {categoryConfig.subcategories.map((sub) => (
+                <option key={sub.key} value={sub.key}>
+                  {sub.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <PriorityChips
           priorities={categoryConfig.priorities}

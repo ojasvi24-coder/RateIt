@@ -2222,3 +2222,67 @@ is recorded as a real, working, tested mechanism for a possible future round wit
 genuinely independent labels, not something the founder should turn on based on this
 round's numbers. Lint, typecheck, the full test suite (114/114, 16 new cases across
 `features.test.ts` and `rankerGate.test.ts`), and the build all pass.
+
+**Stage 7 (marketplace UI: subcategories, price labels, mobile comparison) complete.**
+
+Subcategory filtering is genuinely data-driven, not cosmetic: `lib/matching/index.ts`'s
+`productsForCategory()` takes an optional `subcategoryKey`, resolved against the active
+category's own config (`data/categories/*.json`'s new `subcategories` array) into a list of
+real raw taxonomy values via Prisma's `subcategory: { in: [...] }`; an unknown key matches
+nothing rather than silently falling back to the unfiltered list (confirmed by a new test).
+`app/api/products/route.ts` takes a `subcategory` query param; `app/find/page.tsx` renders
+a `<select>` only when the active category declares subcategories.
+
+Real coverage was checked before building any of this, not assumed: of the five newly
+imported categories, only `gaming_toys_hobbies` (43/44 products, concentrated into a few
+real buckets: Games, Headsets, Controllers, Accessories, Consoles) and `home_kitchen`
+(43/44, but spread across 35 distinct raw values, almost all appearing exactly once) ended
+up with real subcategory data from the Amazon metadata's `categories` breadcrumb;
+`All_Beauty`/`Amazon_Fashion` had none (0%, matching Stage 0's measurement). Of the two with
+real data, only `gaming_toys_hobbies` got a `subcategories` config added this round:
+`home_kitchen`'s 35-way fragmentation across 44 products would make a filter there
+cosmetic, not useful, and that is recorded here as a deliberate scope decision, not an
+oversight. A fresh, real, incremental Amazon importer run also surfaced that the first
+Electronics import (done earlier in Stage 4, before this subcategory work existed) never
+got the field populated; a second small batch was run afterward specifically to confirm the
+real end-to-end mechanism works for the field it was designed around, not just the
+first-written category.
+
+Price display: `lib/formatPrice.ts` gained `isListedPrice()`/`priceDisplayLabel()`,
+checking whether `priceText` starts with "Listed price" (the exact string `lib/datasets/
+amazonReviews2023.ts` writes for its 2023 snapshot prices). Wired into
+`components/ProductCard.tsx` and the three price-rendering spots in
+`components/CompareView.tsx`, rendering a plain-text "(listed price)" qualifier next to the
+dollar amount, with the full source-date detail in a `title` attribute, never color-only.
+`formatPrice()` itself and its literal "Price unavailable" state are unchanged.
+
+Mobile comparison: `components/CompareView.tsx` now renders two layouts from the same
+`insights` data, not one adapted into the other: a stacked card per product (`sm:hidden`),
+and the existing horizontally-scrolling table (now `hidden sm:block`, since a 480px-wide
+table only actually needs horizontal scroll once there is enough width for more than one
+column to show at a time). Both reuse new, shared `rowCellFor()`/`bestProductIdsForRow()`
+helpers that surface the already-computed-but-previously-unused `AttributeFit.summary` text
+as a real pros/cons line per cell, and mark whichever product has the strongest real
+evidence for a given priority row with a plain-text "Best here"/"Best" label (never color
+alone; `FitBadge` already pairs an icon with text, this is a second, independent textual
+signal), using a documented rank (`good_fit` > `mixed` > `trade_off` > `not_enough_reviews`)
+and showing no marker at all when every compared product ties.
+
+**A real operational issue found and fixed, not a code bug**: the long-running local dev
+server (started hours earlier in this session, before Stage 1's schema migration existed)
+had a stale, in-memory Prisma Client and threw `Unknown argument 'subcategory'` on every
+request once the subcategory filter code shipped. Next's dev server does not reload the
+Prisma Client when it is regenerated on disk while already running. Restarting it (the
+only fix; no code change) resolved it immediately, confirmed by then re-running the exact
+failing request successfully. Noted here since it is exactly the kind of thing that looks
+like a real bug until traced to its actual, non-code cause.
+
+Verified live against the real imported gaming data (not just unit tests): `/api/products?
+category=gaming_toys_hobbies&subcategory=headsets` returns exactly the 7 real headset
+products; an unknown subcategory key returns zero, not the unfiltered 44. `/compare` and
+`/find` both load without a server error for the gaming category. The client-rendered
+comparison table/mobile-card markup itself (the "Best here" marker, the stacked layout)
+could not be visually verified in this environment, which has no way to run a real,
+JS-executing browser against `localhost`; this is stated plainly rather than claimed as
+confirmed. Lint, typecheck, the full test suite (123/123, including a new real integration
+test against the live `gaming_toys_hobbies` data), and the build all pass.

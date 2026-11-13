@@ -44,5 +44,32 @@
     "beginner": "Beginner",
     "budget_conscious": "Budget conscious",
     "kids_use": "Bought for a kid"
-  }
+  },
+  "subcategories": [
+    { "key": "games", "label": "Games", "matchKeywords": ["Games"] },
+    { "key": "headsets", "label": "Headsets", "matchKeywords": ["Headsets"] },
+    {
+      "key": "controllers",
+      "label": "Controllers",
+      "matchKeywords": ["Controllers", "Gamepads & Standard Controllers"]
+    },
+    {
+      "key": "accessories",
+      "label": "Accessories",
+      "matchKeywords": [
+        "Accessories",
+        "Accessory Kits",
+        "Cases & Storage",
+        "Skin & Protector Sets",
+        "Protectors",
+        "Batteries & Chargers",
+        "Gaming Mice"
+      ]
+    },
+    {
+      "key": "consoles",
+      "label": "Consoles & systems",
+      "matchKeywords": ["Consoles", "Nintendo 3DS & 2DS", "Xbox Series X & S", "Sega Game Gear", "PC"]
+    }
+  ]
 }

@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { getCategoryConfig } from "@/lib/matching/categories";
-import { formatPrice } from "@/lib/formatPrice";
+import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
 import { shortProductName } from "@/lib/productDisplayName";
 import { useCompareSelection } from "@/lib/compareSelection";
-import type { AggregateRating, CategoryId, Insight, Product, PriorityKey } from "@/lib/types";
+import type { AggregateRating, AttributeFit, CategoryId, FitLabel, Insight, Product, PriorityKey } from "@/lib/types";
 import type { PopulatedCategory } from "@/lib/catalogStats";
 import { PriorityChips } from "@/components/PriorityChips";
 import { FitBadge } from "@/components/FitBadge";
@@ -22,6 +22,33 @@ interface CompareRecommendation {
 
 const MAX_PRIORITIES = 3;
 const SEARCH_RESULTS_LIMIT = 8;
+
+/** Ordering used only to mark which product has the strongest evidence for one priority
+ * row (never the only way that's conveyed: FitBadge already pairs an icon with text, this
+ * adds a second, textual "Best here" marker, not a color-only signal). good_fit is the
+ * clearest positive signal; mixed (real positive and negative evidence) is more informative
+ * than trade_off alone; no evidence at all ranks last. */
+const FIT_RANK: Record<FitLabel, number> = { good_fit: 3, mixed: 2, trade_off: 1, not_enough_reviews: 0 };
+
+interface RowCell {
+  label: FitLabel;
+  fit: AttributeFit | undefined;
+}
+
+function rowCellFor(insight: Insight | undefined, priorityKey: PriorityKey): RowCell {
+  const fit = [...(insight?.goodFit ?? []), ...(insight?.tradeOffs ?? [])].find((f) => f.priorityKey === priorityKey);
+  if (fit) return { label: fit.label, fit };
+  return { label: "not_enough_reviews", fit: undefined };
+}
+
+/** The product id(s) with the strongest evidence for this priority, across the products
+ * being compared. Empty when every product ties (never force a single "winner" on a tie). */
+function bestProductIdsForRow(cells: { productId: string; cell: RowCell }[]): Set<string> {
+  const maxRank = Math.max(...cells.map((c) => FIT_RANK[c.cell.label]));
+  const atMax = cells.filter((c) => FIT_RANK[c.cell.label] === maxRank);
+  if (atMax.length === cells.length || maxRank === FIT_RANK.not_enough_reviews) return new Set();
+  return new Set(atMax.map((c) => c.productId));
+}
 
 export function CompareView({
   initialCategory,
@@ -263,7 +290,9 @@ export function CompareView({
                         {shortProductName(product.name)}
                       </p>
                       <p className="text-xs text-[var(--color-text-muted)]">
-                        {product.brand} &middot; {formatPrice(product)} &middot; {rating.totalReviews} review
+                        {product.brand} &middot; {formatPrice(product)}
+                        {priceDisplayLabel(product) && <span title={product.priceText ?? undefined}> {priceDisplayLabel(product)}</span>}
+                        {" "}&middot; {rating.totalReviews} review
                         {rating.totalReviews === 1 ? "" : "s"}
                       </p>
                     </div>
@@ -310,12 +339,77 @@ export function CompareView({
         <p className="text-sm text-[var(--color-text-muted)]">Comparing...</p>
       ) : (
         <div>
-          {compareProducts.length > 1 && (
-            <p className="text-xs text-[var(--color-text-muted)] mb-2 sm:hidden">
-              Swipe sideways to see every product &rarr;
-            </p>
-          )}
-          <div className="overflow-x-auto">
+          {/* Stacked cards below sm: a real reflow, not just a scrollable table, since a
+              480px-wide table is still hard to use on a 375px phone. */}
+          <div className="sm:hidden flex flex-col gap-4">
+            {compareProducts.map((product) => (
+              <div
+                key={product.id}
+                className={`card p-4 flex flex-col gap-3 ${
+                  recommendation?.recommendedProductId === product.id ? "border-[var(--color-primary)]" : ""
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <ProductPhoto
+                    photo={product.images.find((img) => img.kind === "official") ?? product.images[0]}
+                    category={product.category}
+                    name={product.name}
+                    className="w-12 h-12 shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <Link
+                      href={`/products/${product.id}?p=${priorities.join(",")}`}
+                      className="underline font-medium"
+                      title={product.name}
+                    >
+                      {shortProductName(product.name)}
+                    </Link>
+                    <p className="text-xs text-[var(--color-text-muted)]" title={product.priceText ?? undefined}>
+                      {formatPrice(product)} {priceDisplayLabel(product)}
+                    </p>
+                  </div>
+                  {recommendation?.recommendedProductId === product.id && (
+                    <span className="chip border-[var(--color-ink)] text-[var(--color-primary-dark)] bg-[var(--color-bg-raised)] shrink-0">
+                      AI pick
+                    </span>
+                  )}
+                </div>
+                <ul className="flex flex-col gap-2">
+                  {priorities.map((priorityKey) => {
+                    const def = categoryConfig.priorities.find((p) => p.key === priorityKey);
+                    const cell = rowCellFor(insights[product.id], priorityKey);
+                    const rowCells = compareProducts.map((p) => ({
+                      productId: p.id,
+                      cell: rowCellFor(insights[p.id], priorityKey),
+                    }));
+                    const isBest = bestProductIdsForRow(rowCells).has(product.id);
+                    return (
+                      <li key={priorityKey} className="flex flex-col gap-1 border-t border-[var(--color-border)] pt-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-[var(--color-text-muted)]">
+                            {def?.label ?? priorityKey}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <FitBadge label={cell.label} />
+                            {isBest && (
+                              <span className="text-xs font-semibold text-[var(--color-good)]">Best here</span>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-xs text-[var(--color-text-muted)]">
+                          {cell.fit ? cell.fit.summary : "Not stated"}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          {/* Table at sm and up: horizontal scroll is fine once there's room for more
+              than one column to actually show at once. */}
+          <div className="hidden sm:block overflow-x-auto">
           <table className="w-full border-collapse text-sm min-w-[480px]">
             <thead>
               <tr className="sticky top-0 bg-[var(--color-bg)]">
@@ -347,7 +441,12 @@ export function CompareView({
                         >
                           {shortProductName(product.name)}
                         </Link>
-                        <p className="text-xs font-normal text-[var(--color-text-muted)]">{formatPrice(product)}</p>
+                        <p
+                          className="text-xs font-normal text-[var(--color-text-muted)]"
+                          title={product.priceText ?? undefined}
+                        >
+                          {formatPrice(product)} {priceDisplayLabel(product)}
+                        </p>
                       </div>
                     </div>
                     {recommendation?.recommendedProductId === product.id && (
@@ -362,34 +461,33 @@ export function CompareView({
             <tbody>
               {priorities.map((priorityKey) => {
                 const def = categoryConfig.priorities.find((p) => p.key === priorityKey);
+                const rowCells = compareProducts.map((p) => ({
+                  productId: p.id,
+                  cell: rowCellFor(insights[p.id], priorityKey),
+                }));
+                const bestIds = bestProductIdsForRow(rowCells);
                 return (
                   <tr key={priorityKey}>
                     <th scope="row" className="text-left p-2 border-b border-[var(--color-border)] font-medium">
                       {def?.label ?? priorityKey}
                     </th>
                     {compareProducts.map((product) => {
-                      const insight = insights[product.id];
-                      const fit = [...(insight?.goodFit ?? []), ...(insight?.tradeOffs ?? [])].find(
-                        (f) => f.priorityKey === priorityKey,
-                      );
-                      const notStated = insight?.notStated.find((n) => n.attribute === def?.attribute);
+                      const cell = rowCellFor(insights[product.id], priorityKey);
                       return (
                         <td key={product.id} className="p-2 border-b border-[var(--color-border)] align-top">
-                          {fit ? (
-                            <div className="flex flex-col gap-1">
-                              <FitBadge label={fit.label} />
-                              <p className="text-xs text-[var(--color-text-muted)]">
-                                {fit.supportingReviewIds.length} reviews
-                              </p>
+                          <div className="flex flex-col gap-1">
+                            <div className="flex items-center gap-1.5">
+                              <FitBadge label={cell.label} />
+                              {bestIds.has(product.id) && (
+                                <span className="text-xs font-semibold text-[var(--color-good)]">Best</span>
+                              )}
                             </div>
-                          ) : notStated ? (
-                            <div className="flex flex-col gap-1">
-                              <FitBadge label="not_enough_reviews" />
-                              <p className="text-xs text-[var(--color-text-muted)]">Not stated</p>
-                            </div>
-                          ) : (
-                            <span className="text-xs text-[var(--color-text-muted)]">Not stated</span>
-                          )}
+                            <p className="text-xs text-[var(--color-text-muted)]">
+                              {cell.fit
+                                ? `${cell.fit.summary} (${cell.fit.supportingReviewIds.length} reviews)`
+                                : "Not stated"}
+                            </p>
+                          </div>
                         </td>
                       );
                     })}

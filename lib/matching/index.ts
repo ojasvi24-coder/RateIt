@@ -107,7 +107,7 @@ export async function getProduct(
 
 export async function productsForCategory(
   categoryId: CategoryId,
-  options?: { includeDrafts?: boolean; includeFictionalSeed?: boolean },
+  options?: { includeDrafts?: boolean; includeFictionalSeed?: boolean; subcategoryKey?: string },
 ): Promise<Product[]> {
   // includeFictionalSeed is a test-only escape hatch (see lib/matching/index.test.ts): it
   // exercises the matching engine directly against the hand-authored fixture products,
@@ -123,6 +123,19 @@ export async function productsForCategory(
         status: options?.includeDrafts ? undefined : "published",
       }
     : { category: categoryId, ...customerFacingWhere() };
+
+  // subcategoryKey is a key into the category's own config (data/categories/*.json), not
+  // a raw taxonomy string: a config bucket can map several real source values onto one
+  // shopper-facing filter (e.g. "controllers" covers both "Controllers" and "Gamepads &
+  // Standard Controllers" from the same source). An unknown key matches nothing, rather
+  // than silently falling back to the unfiltered list.
+  if (options?.subcategoryKey) {
+    const subcategoryDef = getCategoryConfig(categoryId).subcategories?.find(
+      (s) => s.key === options.subcategoryKey,
+    );
+    where.subcategory = { in: subcategoryDef?.matchKeywords ?? [] };
+  }
+
   const rows = await prisma.product.findMany({
     where,
     orderBy: { name: "asc" },

@@ -164,3 +164,28 @@ describe("category scoping", () => {
     }
   });
 });
+
+// Real integration test against real imported data (gaming_toys_hobbies, from the Amazon
+// Reviews 2023 Video_Games import), not fictional_seed fixtures: data/categories/
+// gaming-toys-hobbies.json's subcategories config did not exist before that import, so
+// there is no fixture equivalent to test the same filter against deterministically.
+// Depends on that real data existing (see DECISIONS.md's Stage 4/7 writeups); skipped
+// gracefully, not failed, if a fresh environment has not run that import yet.
+describe("subcategory filtering (real gaming_toys_hobbies data)", () => {
+  it("only returns products whose raw subcategory matches the selected bucket's keywords", async () => {
+    const all = await productsForCategory("gaming_toys_hobbies");
+    if (all.length === 0) return; // no real import run yet in this environment
+
+    const headsets = await productsForCategory("gaming_toys_hobbies", { subcategoryKey: "headsets" });
+    expect(headsets.length).toBeGreaterThan(0);
+    expect(headsets.length).toBeLessThan(all.length);
+  });
+
+  it("returns an empty list for an unknown subcategory key, not the unfiltered list", async () => {
+    const all = await productsForCategory("gaming_toys_hobbies");
+    if (all.length === 0) return;
+
+    const result = await productsForCategory("gaming_toys_hobbies", { subcategoryKey: "not-a-real-key" });
+    expect(result).toHaveLength(0);
+  });
+});

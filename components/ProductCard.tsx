@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { AggregateRating, Insight, Product } from "@/lib/types";
-import { formatPrice } from "@/lib/formatPrice";
+import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
 import { shortProductName } from "@/lib/productDisplayName";
 import { FitBadge } from "./FitBadge";
 import { ProductPhoto } from "./ProductPhoto";
@@ -55,6 +55,9 @@ export function ProductCard({
             <p className="text-sm text-[var(--color-text-muted)]">
               {product.brand}
               {` · ${formatPrice(product)}`}
+              {priceDisplayLabel(product) && (
+                <span title={product.priceText ?? undefined}> {priceDisplayLabel(product)}</span>
+              )}
             </p>
             {product.retailerRatingSource ? <RealDataChip source={product.retailerRatingSource} /> : null}
           </div>
