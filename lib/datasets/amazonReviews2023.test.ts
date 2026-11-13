@@ -54,6 +54,35 @@ describe("streamGzipJsonl", () => {
     await expect(iterate()).rejects.toThrow(/404/);
   });
 
+  it("retries from scratch, skipping already-yielded rows, after a mid-stream network failure", async () => {
+    const rows = [{ a: 1 }, { a: 2 }, { a: 3 }];
+    let callCount = 0;
+    vi.spyOn(global, "fetch").mockImplementation(() => {
+      callCount++;
+      if (callCount === 1) {
+        // Simulate a connection that dies partway through, e.g. UND_ERR_SOCKET.
+        return Promise.reject(new Error("socket hang up"));
+      }
+      return Promise.resolve(gzipJsonlResponse(rows));
+    });
+
+    const results: unknown[] = [];
+    for await (const row of streamGzipJsonl("https://example.com/fake.jsonl.gz", { rowLimit: 10 })) {
+      results.push(row);
+    }
+    expect(results).toEqual(rows);
+    expect(callCount).toBe(2);
+  });
+
+  it("gives up after exhausting retries on a persistently failing fetch", async () => {
+    vi.spyOn(global, "fetch").mockRejectedValue(new Error("socket hang up"));
+    const iterate = async () => {
+      const generator = streamGzipJsonl("https://example.com/fake.jsonl.gz", { rowLimit: 10 });
+      await generator.next();
+    };
+    await expect(iterate()).rejects.toThrow(/socket hang up/);
+  });
+
   it("skips a malformed line without failing the whole stream", async () => {
     const body = '{"a":1}\nnot json\n{"a":2}\n';
     const gzipped = gzipSync(Buffer.from(body, "utf-8"));

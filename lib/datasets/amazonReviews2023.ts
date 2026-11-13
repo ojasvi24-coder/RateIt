@@ -26,44 +26,74 @@ export interface StreamGzipJsonlOptions {
   rowLimit: number;
 }
 
+const STREAM_MAX_ATTEMPTS = 3;
+
 /**
  * Streams a remote gzipped JSONL file, yielding parsed rows up to rowLimit. Uses only Node
  * builtins (zlib, readline, global fetch), no new dependency, per CLAUDE.md's "keep
  * dependencies lean" rule.
+ *
+ * Retries on a mid-stream network failure (observed live: a dropped connection,
+ * UND_ERR_SOCKET, partway through a large meta-prefix read), mirroring the retry pattern
+ * already established in lib/datasets/huggingface.ts's getWithRetry. The server offers no
+ * byte-range resume, so a retry re-fetches from the start and skips the lines already
+ * yielded in a prior attempt, rather than re-yielding duplicates; this redoes some network
+ * transfer but is bounded by rowLimit either way, never re-reading past where this attempt
+ * would have stopped anyway.
  */
 export async function* streamGzipJsonl<T = unknown>(
   url: string,
   options: StreamGzipJsonlOptions,
 ): AsyncGenerator<T> {
-  const controller = new AbortController();
-  const res = await fetch(url, { signal: controller.signal });
-  if (!res.ok || !res.body) {
-    throw new Error(`Failed to fetch ${url}: ${res.status} ${res.statusText}`);
-  }
-  const nodeStream = Readable.fromWeb(res.body as never);
-  const gunzip = createGunzip();
-  nodeStream.pipe(gunzip);
-  const rl = createInterface({ input: gunzip });
+  let totalYielded = 0;
 
-  let count = 0;
-  try {
-    for await (const line of rl) {
-      if (!line.trim()) continue;
-      let parsed: T;
-      try {
-        parsed = JSON.parse(line) as T;
-      } catch {
-        continue;
-      }
-      yield parsed;
-      count++;
-      if (count >= options.rowLimit) break;
+  for (let attempt = 1; attempt <= STREAM_MAX_ATTEMPTS; attempt++) {
+    const controller = new AbortController();
+    let res: Response;
+    try {
+      res = await fetch(url, { signal: controller.signal });
+    } catch (error) {
+      if (attempt >= STREAM_MAX_ATTEMPTS) throw error;
+      await new Promise((r) => setTimeout(r, 500 * attempt));
+      continue;
     }
-  } finally {
-    rl.close();
-    gunzip.destroy();
-    nodeStream.destroy();
-    controller.abort();
+    if (!res.ok || !res.body) {
+      throw new Error(`Failed to fetch ${url}: ${res.status} ${res.statusText}`);
+    }
+
+    const nodeStream = Readable.fromWeb(res.body as never);
+    const gunzip = createGunzip();
+    nodeStream.pipe(gunzip);
+    const rl = createInterface({ input: gunzip });
+
+    let skipRemaining = totalYielded;
+    try {
+      for await (const line of rl) {
+        if (!line.trim()) continue;
+        if (skipRemaining > 0) {
+          skipRemaining--;
+          continue;
+        }
+        let parsed: T;
+        try {
+          parsed = JSON.parse(line) as T;
+        } catch {
+          continue;
+        }
+        yield parsed;
+        totalYielded++;
+        if (totalYielded >= options.rowLimit) return;
+      }
+      return; // reached the real end of the stream before rowLimit, nothing left to retry
+    } catch (error) {
+      if (attempt >= STREAM_MAX_ATTEMPTS) throw error;
+      await new Promise((r) => setTimeout(r, 500 * attempt));
+    } finally {
+      rl.close();
+      gunzip.destroy();
+      nodeStream.destroy();
+      controller.abort();
+    }
   }
 }
 
