@@ -49,6 +49,12 @@ model Product {
   retailerRatingCount      Int?
   retailerRatingSource     String?
   retailerRatingObservedAt DateTime?
+  /// Distinct, substantive reviews on file (lib/catalog/reviewSubstance.ts), recomputed by
+  /// lib/catalog/refreshEligibility.ts after every import or repair. A stored count, not a
+  /// live relation count, so lib/matching/eligibility.ts's customerFacingWhere() stays one
+  /// plain filter that count/groupBy/findMany can all share. 0 until first computed.
+  qualifyingReviewCount Int @default(0)
+  eligibilityCheckedAt  DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -83,6 +89,12 @@ model ProductImage {
   attribution String?
   sourceUrl   String?
   verified    Boolean  @default(false)
+  /// Set by scripts/check-product-images.ts when the URL did not return a real image
+  /// (404, non-image content type, known placeholder). Broken images do not count toward
+  /// customer-facing eligibility; re-running the check clears the flag if the URL recovers.
+  broken      Boolean  @default(false)
+  checkedAt   DateTime?
+  checkNote   String?
   createdAt   DateTime @default(now())
 
   @@index([productId])

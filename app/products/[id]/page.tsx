@@ -12,7 +12,7 @@ import {
 } from "@/lib/matching";
 import { prisma } from "@/lib/db";
 import { customerFacingWhere } from "@/lib/matching/eligibility";
-import { formatPrice } from "@/lib/formatPrice";
+import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
 import type { PriorityKey } from "@/lib/types";
 import { FitBadge } from "@/components/FitBadge";
 import { ReviewCard } from "@/components/ReviewCard";
@@ -129,6 +129,7 @@ export default async function ProductPage({
           <p className="mt-2 text-[var(--color-text)]">{product.summary}</p>
           <p className="mt-2 text-sm text-[var(--color-text-muted)]">
             {formatPrice(product)}
+            {priceDisplayLabel(product) ? ` · ${priceDisplayLabel(product)}` : ""}
             {rating.average !== null
               ? ` · ${rating.average} out of 5 average (${rating.sampleSize} of ${rating.totalReviews} reviews rated, our data only, normalized to /5)`
               : ` · Not enough rated reviews yet (${rating.totalReviews} reviews on file)`}

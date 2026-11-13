@@ -4,7 +4,7 @@ import { ProductIllustration } from "@/components/illustrations/ProductIllustrat
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { getCatalogStats, getMostReviewed, getPopulatedCategories, getProductsWithPhotos } from "@/lib/catalogStats";
 import { getCategoryConfig } from "@/lib/matching/categories";
-import { formatPrice } from "@/lib/formatPrice";
+import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
 import { shortProductName } from "@/lib/productDisplayName";
 
 export const dynamic = "force-dynamic";
@@ -161,7 +161,14 @@ export default async function Home() {
                         {product.retailerRatingSource ?? "Retailer"} total: {product.retailerRatingCount} ratings
                       </p>
                     )}
-                    <p className="text-sm font-medium text-[var(--color-text)]">{formatPrice(product)}</p>
+                    <p className="text-sm font-medium text-[var(--color-text)]">
+                      {formatPrice(product)}
+                      {priceDisplayLabel(product) && (
+                        <span className="font-normal text-[var(--color-text-muted)]" title={product.priceText ?? undefined}>
+                          {" "}&middot; {priceDisplayLabel(product)}
+                        </span>
+                      )}
+                    </p>
                   </div>
                 </Link>
               </li>

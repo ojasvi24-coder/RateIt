@@ -27,7 +27,19 @@ describe("isListedPrice / priceDisplayLabel", () => {
   it("is true for the Amazon Reviews 2023 historical snapshot label", () => {
     const product = { priceText: "Listed price as of 2023 (Amazon Reviews 2023 dataset snapshot)" };
     expect(isListedPrice(product)).toBe(true);
-    expect(priceDisplayLabel(product)).toBe("(listed price)");
+    expect(priceDisplayLabel(product)).toBe("Listed price");
+  });
+
+  it("adds the source month when the observed date is known", () => {
+    const product = {
+      priceText: "Listed price as of 2023 (Amazon Reviews 2023 dataset snapshot)",
+      priceObservedAt: "2023-09-01T00:00:00.000Z",
+    };
+    expect(priceDisplayLabel(product)).toBe("Listed price (Sep 2023)");
+  });
+
+  it("falls back to the plain label for an unparseable date", () => {
+    expect(priceDisplayLabel({ priceText: "Listed price as of 2023", priceObservedAt: "not a date" })).toBe("Listed price");
   });
 
   it("is false for a null priceText", () => {

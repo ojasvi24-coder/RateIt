@@ -75,3 +75,6 @@ scripts/kaggle-sales-import/*.log
 # ranker-train: local-only Python helper for scripts/dump-ranker-features.ts's output
 scripts/ranker-train/.venv/
 scripts/ranker-train/__pycache__/
+
+# Amazon Reviews 2023 raw downloads (multi-GB, local only, never commit dataset content)
+.cache/

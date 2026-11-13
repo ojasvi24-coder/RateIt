@@ -2,6 +2,7 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getAllCategoryConfigs } from "@/lib/matching/categories";
 import { customerFacingWhere } from "@/lib/matching/eligibility";
+import { strongestReviews, type EvidenceInput } from "@/lib/catalog/evidence";
 import { formatPrice } from "@/lib/formatPrice";
 
 /**
@@ -129,9 +130,7 @@ async function selectGroundingProducts(query: string | undefined, baseWhere: Pri
  * as many real products as the cap allows, and within each product prefers reviews that
  * already have attribute-mention evidence (the more analyzable ones) over ones that do not.
  */
-function sampleReviewsForGrounding<T extends { productId: string; attributeMentions: unknown[] }>(
-  reviews: T[],
-): T[] {
+function sampleReviewsForGrounding<T extends { productId: string } & EvidenceInput>(reviews: T[]): T[] {
   const byProduct = new Map<string, T[]>();
   for (const review of reviews) {
     const list = byProduct.get(review.productId);
@@ -139,8 +138,8 @@ function sampleReviewsForGrounding<T extends { productId: string; attributeMenti
     else byProduct.set(review.productId, [review]);
   }
   for (const list of byProduct.values()) {
-    list.sort((a, b) => b.attributeMentions.length - a.attributeMentions.length);
-    if (list.length > MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE) list.length = MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE;
+    // Strongest evidence first (substantive, high quality score, attribute mentions).
+    byProduct.set(list[0].productId, strongestReviews(list, MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE));
   }
 
   const sampled: T[] = [];

@@ -22,7 +22,7 @@ export default async function ComparePage({
   if (categoryParam && isKnownCategory(categoryParam)) {
     category = categoryParam;
   } else if (requestedIds[0]) {
-    const firstProduct = await prisma.product.findUnique({ where: { slug: requestedIds[0] } });
+    const firstProduct = await prisma.product.findUnique({ where: { slug: requestedIds[0] }, include: { images: true } });
     const eligible = firstProduct && isCustomerFacingEligible(firstProduct);
     category = eligible && isKnownCategory(firstProduct.category) ? firstProduct.category : defaultCategory;
   } else {

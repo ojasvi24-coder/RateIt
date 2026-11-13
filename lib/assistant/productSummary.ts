@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getProduct, reviewsForProduct } from "@/lib/matching";
 import { disallowedReviewIds } from "@/lib/assistant/context";
+import { strongestReviews } from "@/lib/catalog/evidence";
 
 const MODEL = "openai/gpt-oss-120b";
 
@@ -13,17 +14,18 @@ const MODEL = "openai/gpt-oss-120b";
  * completion combined, in a single request. Prefers reviews with attribute-mention
  * evidence, the same preference buildGroundingContext uses, over a plain truncation. */
 const MAX_REVIEWS_FOR_SUMMARY = 20;
+const MAX_REVIEW_CHARS = 500;
 
 const ProductSummarySchema = z.object({
-  pros: z.array(z.string()).max(5).describe("Recurring positives, each under 15 words."),
-  cons: z.array(z.string()).max(5).describe("Recurring negatives, each under 15 words."),
+  pros: z.array(z.string()).max(3).describe("The most important recurring positives, each under 12 words."),
+  cons: z.array(z.string()).max(3).describe("The most important recurring negatives, each under 12 words."),
   recurringComplaints: z
     .array(z.string())
-    .max(3)
-    .describe("Specific complaints that show up in more than one review, if any."),
+    .max(2)
+    .describe("Specific complaints that show up in more than one review, if any, each under 12 words."),
   bestFitUseCases: z
     .array(z.string())
-    .max(3)
+    .max(2)
     .describe("Who or what situation this product fits best, based only on the reviews given."),
   supportingReviewIds: z
     .array(z.string())
@@ -92,14 +94,16 @@ export async function generateProductSummary(productId: string): Promise<Product
     }
   }
 
-  const sampledReviews = [...reviews]
-    .sort((a, b) => b.attributeMentions.length - a.attributeMentions.length)
-    .slice(0, MAX_REVIEWS_FOR_SUMMARY);
+  // The strongest evidence, not just the most attribute mentions: substantive reviews first,
+  // then quality score, verified purchase and helpful votes (lib/catalog/evidence.ts). Each
+  // review is trimmed so one long review cannot crowd out the others.
+  const sampledReviews = strongestReviews(reviews, MAX_REVIEWS_FOR_SUMMARY);
 
   const reviewLines = sampledReviews
     .map((r) => {
       const mentions = r.attributeMentions.map((m) => `${m.attribute}:${m.polarity}`).join(", ");
-      return `[${r.id}] "${r.text}" (attributes: ${mentions || "none"})`;
+      const text = r.text.length > MAX_REVIEW_CHARS ? `${r.text.slice(0, MAX_REVIEW_CHARS).trimEnd()}...` : r.text;
+      return `[${r.id}] "${text}" (attributes: ${mentions || "none"})`;
     })
     .join("\n");
 

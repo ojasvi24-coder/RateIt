@@ -2422,3 +2422,68 @@ could not be checked in a real browser in this environment and is verified only 
 data/logic level, not visually. LLM answers remain non-deterministic by nature; an
 identical request can occasionally return `evidenceLimited: true` even with strong real
 evidence on file.
+
+## Catalog cleanup: strict visibility gate, Amazon Reviews 2023 enrichment of existing products
+
+**What changed.** `customerFacingWhere()` in `lib/matching/eligibility.ts` (still the single
+gate) now also requires: a USD price above zero, at least one working non-placeholder image,
+and at least 5 distinct, substantive reviews. `isCustomerFacingEligible()` mirrors it and
+`npm run catalog:audit` fails if the two ever disagree. Hidden products and their reviews stay
+in the database for repair. Defaults chosen: threshold 5 (`CATALOG_MIN_REVIEWS` overrides);
+review counts are stored in `Product.qualifyingReviewCount` (recomputed by
+`npm run catalog:refresh` and by the importer) so the gate stays one plain query; broken
+images are flagged in `ProductImage.broken` by `npm run catalog:check-images`.
+
+**What counts as a review.** `lib/catalog/reviewSubstance.ts`: at least 12 words, not spam
+(contact details or promotion; a pasted link or the word "whatsapp" alone is fine), not
+shipping-only, and a concrete firsthand observation (a number with a unit, two or more
+product-observation words, or one plus a first-person, time-owned, or usage-context marker).
+Distinct means same text after lowercasing and stripping punctuation, across all sources.
+It is a heuristic; it errs toward rejecting. Verified purchase and helpful votes only choose
+between reviews that already pass.
+
+**Matching rule (Amazon Reviews 2023).** Only products that are published, U.S.-verified and
+already hold an ASIN identifier. A parent_asin match takes all variants; a child-asin-only
+match takes just that exact variant. Price or image repair also needs the dataset title to
+agree with ours (every model number in our name present in theirs, enough shared words), so
+similar names with different models or generations are skipped. ASINs from amazon.in
+(Kaggle sales, grikomsn) or with no verified country are NOT matched against this U.S.
+dataset, since an ASIN can be a different item per marketplace. Up to 25 reviews per product
+from this source (`--max-per-product`), top-up only, so re-runs add nothing.
+
+**Results (run 2026-11-13, shared database).**
+Visible products by category, legacy gate (before) -> new gate before import -> after:
+electronics 1900 -> 13 -> 80; headphones 24 -> 0 -> 0; clothing_accessories 22 -> 0 -> 18;
+gaming_toys_hobbies 44 -> 0 -> 42; beauty_personal_care 14 -> 0 -> 13; home_kitchen 44 -> 0 -> 44;
+total 2048 -> 13 -> 197. Recovered by the import: 184 (electronics 67, gaming 42, beauty 13,
+clothing 18, home_kitchen 44); nothing that was visible became hidden. Reviews imported:
+about 4,920 (Amazon 2023 reviews 185 -> 5107). Prices filled from metadata: 10; images: 3.
+Hidden now (3,241 products, one primary reason each): not published 253, U.S. not verified
+1,137, no valid USD price 1,842, too few reviews 9, no working image 0 (primary; 2,409 fail
+the image check at all, mostly on products already hidden for another reason). 622 images
+are flagged broken, almost all amazon.in `WEBP_` URLs that return HTTP 400.
+Rerun check: a full Electronics rerun selected, staged and published 0 reviews; there are 0
+duplicate (product, text) groups among Amazon 2023 reviews.
+
+**Not fixable here, stated plainly.** About 1,764 Walmart-sourced Electronics products have
+no title, price, photo or ASIN in their source, so they stay hidden. Headphones: 0 visible
+(their ASINs are not in this dataset's Electronics file with a price). 52 leaked draft rows
+from `lib/ingestion/adapters/manual-import.test.ts` (it never deletes its test products) are
+counted in "not published"; they should be deleted and the test fixed. Prices are 2023
+dataset snapshots, labelled "Listed price (Sep 2023)". The Playwright specs still assume the
+old fictional fixtures and were not run.
+
+**Rerun the import.**
+```
+npm run catalog:enrich-amazon -- --category Electronics   # or Video_Games, All_Beauty,
+                                                          # Amazon_Fashion, Home_and_Kitchen, all
+npm run catalog:check-images && npm run catalog:refresh && npm run catalog:audit
+```
+First run downloads (resumable) to `.cache/` (gitignored): about 6.5 GB reviews + 1.3 GB
+metadata for Electronics, 8.3 GB + 3 GB for Home_and_Kitchen. A full Electronics scan takes
+about 16 minutes. Add `--dry-run --max-products 40` for a sample.
+
+**Summaries.** `lib/catalog/evidence.ts` ranks reviews (substantive first, then quality
+score, attribute mentions, verified purchase, helpful votes). It orders the review lists and
+picks the sample for the AI summary and the assistant. Summary lists are capped at 3 pros,
+3 cons, 2 complaints, 2 use cases, each under 12 words. Not checked against the live Groq API.
