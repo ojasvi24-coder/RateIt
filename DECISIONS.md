@@ -2336,3 +2336,89 @@ evidence being available every time. This is accepted as inherent to a real LLM 
 consistent with the same conclusion already reached for `/ask`'s example-prompt variance
 earlier in this project, not chased further with additional prompt tuning. Lint, typecheck,
 the full test suite (123/123, unchanged), and the build all pass.
+
+## Stage 9: final report for the catalog overhaul (Amazon Reviews 2023 + Sephora, review
+## quality, lightweight ranker, marketplace UI, 3-line LLM contract)
+
+All nine stages complete, each independently verified (lint, typecheck, test, build, plus
+real live calls against the dev database and the live Groq API where applicable) and
+committed locally on `main` (9 commits, not yet pushed to `origin/main`; nothing in this
+brief asked for changes to stay uncommitted, unlike an earlier session's pivot work, so
+this is a decision point for the founder, not an oversight).
+
+**Datasets used, and their real counts**:
+- Amazon Reviews 2023 (McAuley-Lab, no formal data license, local non-commercial dev use
+  under this project's established precedent): `Electronics`, `Video_Games`, `All_Beauty`,
+  `Amazon_Fashion`, `Home_and_Kitchen`. Staged and published **186** reviews across **180**
+  real products, each with a verified USD price and at least one real product photo (the
+  strict gate this round's new imports are held to). Real measured gate-pass rates varied
+  by category's actual price coverage: roughly 80% for `Electronics` with a large meta
+  prefix, lower for `All_Beauty`/`Amazon_Fashion` (13-19% price coverage measured in
+  Stage 0), consistent with the dataset's own real data, not a bug.
+- Kaggle's `nadyinky/sephora-products-and-skincare-reviews` (genuinely CC BY 4.0, public
+  attribution added to `app/trust/page.tsx`): staged **100** reviews; **0** published,
+  because its real `product_info.csv` has no image URL column at all, so every row
+  honestly fails the strict gate. This is the accepted, reported outcome from Stage 0's own
+  finding, not a bug: this source's real contribution this round is staged review text
+  (visible in `/admin` as "needs review"), not new product cards.
+- Catalog totals after this work: **3,463** products, **16,738** reviews.
+
+**Ranker results versus baseline**: a pairwise logistic regression trained on 42 real,
+rule-labeled scenario pairs scored 100% held-out pairwise accuracy versus the baseline's
+50%, clearing the planned activation margin. Reported honestly, not as a validated win: the
+labeling rule's primary signal (average rating) is also one of the ranker's own features
+directly, while the baseline does not share that same direct relationship, a real
+methodological circularity confirmed by the learned coefficients themselves
+(`ratingAverage` at 1.34, `priorityMatchScore` at only 0.15). `RANKER_ACTIVE` is
+deliberately left unset; no live ranking path uses the learned ranker. A genuinely
+meaningful test needs independently-sourced preference labels, out of scope here.
+
+**Real bugs found and fixed along the way, not anticipated by the original plan**:
+`scripts/kaggleResolve.ts` mishandling a fresh (uncached) Kaggle download; the strict gate
+needing to be re-checked on every row of a listing, not just the first; `streamGzipJsonl`
+crashing the whole process on an unhandled `'error'` event from a raw socket close (two
+separate real failures: the retry logic itself, then this deeper stream-handling issue);
+`push(...)` overflowing the call stack on Sephora's ~1.1 million real review rows; a stale
+dev-server Prisma Client throwing `Unknown argument 'subcategory'` after Stage 1's schema
+migration (an operational issue, not a code bug); and `/compare`'s AI recommendation never
+being able to ground on real reviews at all, because `insight.matchReasons` has required a
+`reviewerContextTags` signal no real importer has ever populated, confirmed to have been
+broken for every real review in this catalog since whichever import first built that
+feature.
+
+**Reproduction commands**:
+```
+# Amazon Reviews 2023 (repeat per category; Electronics/Video_Games have the best price
+# coverage, confirmed in Stage 0)
+npm run import:amazon2023 -- --category Electronics --limit 80 --meta-prefix-limit 100000 --dry-run
+npm run import:amazon2023 -- --category Electronics --limit 80 --meta-prefix-limit 100000 --publish
+
+# Sephora (requires the Avast-cert workaround on this machine; see
+# scripts/kaggle-sales-import/README.md)
+npm run import:sephora -- --limit 300 --dry-run
+npm run import:sephora -- --limit 300 --publish
+
+# Ranker: generate labels, compute real features, train, compare to baseline
+npm run ranker:build-eval-pairs
+npm run ranker:dump-features
+scripts\ranker-train\.venv\Scripts\python.exe scripts\ranker-train\train_ranker.py
+
+# Full verification
+npm run lint && npm run typecheck && npm test && npm run build
+```
+
+**What works**: real catalog growth across 5 Gen-Z-themed categories with verified prices
+and photos; review-quality scoring wired into matching with zero behavior change for the
+existing catalog; a real, tested, honestly-inactive trained ranker; data-driven subcategory
+filtering (gaming); listed-price labeling; a genuinely reflowing mobile comparison layout;
+a working, Groq-verified 3-line answer contract on both `/ask` and `/compare`.
+
+**What is faked or incomplete, stated plainly**: `home_kitchen`'s subcategory data exists
+but is too fragmented (35 values across 44 products) for a useful filter, so no filter was
+built for it. Sephora contributes no new product cards this round, only staged review text.
+The ranker is real but inactive, pending genuinely independent preference labels. The
+mobile comparison layout's visual correctness (the "Best here" marker, the card reflow)
+could not be checked in a real browser in this environment and is verified only at the
+data/logic level, not visually. LLM answers remain non-deterministic by nature; an
+identical request can occasionally return `evidenceLimited: true` even with strong real
+evidence on file.
