@@ -1,3 +1,5 @@
+import { isUsableImage } from "@/lib/catalog/imageRules";
+import { sortByEvidenceStrength } from "@/lib/catalog/evidence";
 import "server-only";
 import { prisma, inBatches } from "@/lib/db";
 import { computeAggregateRating } from "@/lib/ratings";
@@ -42,7 +44,8 @@ function mapProduct(row: DbProduct): Product {
     subcategory: row.subcategory,
     status: row.status as "draft" | "published",
     specs: row.specsJson ? (JSON.parse(row.specsJson) as Record<string, string>) : null,
-    images: row.images.map((img) => ({
+    // Only images that can actually be shown: not a placeholder, not flagged broken.
+    images: row.images.filter(isUsableImage).map((img) => ({
       id: img.id,
       url: img.url,
       kind: img.kind as "official" | "customer" | "placeholder",
@@ -149,7 +152,7 @@ export async function reviewsForProduct(
   options?: { requireEligible?: boolean },
 ): Promise<Review[]> {
   const requireEligible = options?.requireEligible ?? true;
-  const product = await prisma.product.findUnique({ where: { slug } });
+  const product = await prisma.product.findUnique({ where: { slug }, include: { images: true } });
   if (!product) return [];
   if (requireEligible && !isCustomerFacingEligible(product)) return [];
   const rows = await prisma.review.findMany({
@@ -157,7 +160,10 @@ export async function reviewsForProduct(
     include: { attributeMentions: true, media: true },
     orderBy: { publishedAt: "desc" },
   });
-  return rows.map((r) => mapReview(r, slug));
+  // Strongest evidence first, so the first reviews a shopper sees (and the first ones any
+  // summary draws on) are the most concrete. The newest-first order from the query is kept
+  // among reviews of equal strength.
+  return sortByEvidenceStrength(rows.map((r) => mapReview(r, slug)));
 }
 
 export async function getAggregateRating(slug: string): Promise<AggregateRating> {

@@ -56,7 +56,7 @@ export function ProductCard({
               {product.brand}
               {` · ${formatPrice(product)}`}
               {priceDisplayLabel(product) && (
-                <span title={product.priceText ?? undefined}> {priceDisplayLabel(product)}</span>
+                <span title={product.priceText ?? undefined}> &middot; {priceDisplayLabel(product)}</span>
               )}
             </p>
             {product.retailerRatingSource ? <RealDataChip source={product.retailerRatingSource} /> : null}

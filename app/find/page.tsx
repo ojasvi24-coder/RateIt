@@ -6,7 +6,7 @@ import { PriorityChips } from "@/components/PriorityChips";
 import { ProductCard } from "@/components/ProductCard";
 import { EmptyState } from "@/components/EmptyState";
 import { CompareTray } from "@/components/CompareTray";
-import { getCategoryConfig } from "@/lib/matching/categories";
+import { getCategoryConfig, isKnownCategory } from "@/lib/matching/categories";
 import { hasVerifiedUsdPrice } from "@/lib/formatPrice";
 import type { AggregateRating, CategoryId, Insight, Product, PriorityKey } from "@/lib/types";
 import type { PopulatedCategory } from "@/lib/catalogStats";
@@ -42,6 +42,10 @@ function FindPageInner() {
   // rather than defaulting to a hardcoded category that might not have any products.
   const [populatedCategories, setPopulatedCategories] = useState<PopulatedCategory[]>([]);
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+  // Set when the URL asked for a real category that has no products meeting the site's
+  // bar (U.S. price, a working photo, enough substantive reviews). Shown as an explicit
+  // empty state instead of silently switching the shopper to a different category.
+  const [unavailableCategoryLabel, setUnavailableCategoryLabel] = useState<string | null>(null);
   const [category, setCategory] = useState<CategoryId | null>(null);
   // Only categories with real imported subcategory data declare a subcategories list
   // (see data/categories/*.json); the select below renders only when one exists.
@@ -72,6 +76,9 @@ function FindPageInner() {
         setPopulatedCategories(data.categories);
         setCategoriesLoaded(true);
         const fromUrl = data.categories.find((c) => c.category === categoryFromUrl);
+        if (categoryFromUrl && !fromUrl && isKnownCategory(categoryFromUrl)) {
+          setUnavailableCategoryLabel(getCategoryConfig(categoryFromUrl).label);
+        }
         const initial = fromUrl?.category ?? data.categories[0]?.category;
         if (initial) {
           setCategory(initial);
@@ -163,8 +170,8 @@ function FindPageInner() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-10">
         <EmptyState
-          title="No products yet"
-          body="RateIt has no real, reviewed products stored right now. Check back soon, or request a product."
+          title={unavailableCategoryLabel ? `No ${unavailableCategoryLabel.toLowerCase()} products yet` : "No products yet"}
+          body="RateIt only shows a product when it has a U.S. price in dollars, a working photo, and at least 5 detailed reviews. No product meets that bar right now. Check back soon, or request a product."
           action={{ href: "/feedback", label: "Request a product" }}
         />
       </div>
@@ -320,6 +327,16 @@ function FindPageInner() {
           the priorities most shoppers in our early research cared about.
         </p>
       </div>
+
+      {unavailableCategoryLabel && (
+        <div className="mb-4">
+          <EmptyState
+            title={`No ${unavailableCategoryLabel.toLowerCase()} products yet`}
+            body="RateIt only shows a product when it has a U.S. price in dollars, a working photo, and at least 5 detailed reviews. No product in this category meets that bar yet. Here are the categories that do."
+            action={{ href: "/feedback", label: "Request a product" }}
+          />
+        </div>
+      )}
 
       <div className="card p-6 flex flex-col gap-8">
         <div>

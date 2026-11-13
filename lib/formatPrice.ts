@@ -29,13 +29,26 @@ export function isListedPrice(product: { priceText: string | null }): boolean {
   return (product.priceText ?? "").startsWith("Listed price");
 }
 
+/** "Sep 2023" from an ISO date string, or null when absent or unparseable. */
+function formatSourceMonth(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 /**
- * A short, plain-text qualifier for a listed (non-live) price, meant to sit next to the
- * dollar amount from formatPrice(). Never color-only: this is text, read by the product's
- * own priceText for the full source-date detail, intended for a title attribute. Returns
- * null when the price is not a listed/historical one, so callers render nothing extra for
- * an ordinary verified price.
+ * A short, plain-text qualifier for a listed (historical, non-live) price, meant to sit next
+ * to the dollar amount from formatPrice(): "Listed price (Sep 2023)" when the source date is
+ * known, "Listed price" when it is not. Text, never color alone. Returns null when the price
+ * is not a listed/historical one, so callers render nothing extra for an ordinary verified
+ * price.
  */
-export function priceDisplayLabel(product: { priceText: string | null }): string | null {
-  return isListedPrice(product) ? "(listed price)" : null;
+export function priceDisplayLabel(product: {
+  priceText: string | null;
+  priceObservedAt?: string | null;
+}): string | null {
+  if (!isListedPrice(product)) return null;
+  const month = formatSourceMonth(product.priceObservedAt);
+  return month ? `Listed price (${month})` : "Listed price";
 }

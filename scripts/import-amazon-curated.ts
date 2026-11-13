@@ -2,11 +2,12 @@ import "dotenv/config";
 import { readdirSync, readFileSync } from "fs";
 import path from "path";
 import { gunzipSync } from "zlib";
-import { prisma } from "../lib/db";
+import { prisma, inBatches } from "../lib/db";
 import { stageRetailRows, type RetailRow } from "../lib/datasets/stageRetailRows";
 import { publishEligibleRecords } from "../lib/datasets/publish";
 import { mapAmazonRowToRetailRow } from "../lib/datasets/amazonReviews2023";
 import { toJoinedRows, type CuratedProduct } from "../lib/datasets/amazonCurated";
+import { refreshProductEligibility } from "../lib/catalog/refreshEligibility";
 
 /**
  * Loads the committed curated Amazon Reviews 2023 snapshot (data/curated/amazon-2023/,
@@ -77,6 +78,7 @@ async function main(): Promise<void> {
   if (!dryRun) await ensureSourceRule();
 
   let rowIndex = 0;
+  const asins: string[] = [];
   const report: Record<string, { products: number; rows: number; skipped: number; staged: number; duplicate: number; failed: number }> = {};
   for (const file of files) {
     const products = readCuratedFile(file);
@@ -84,6 +86,7 @@ async function main(): Promise<void> {
     const rows: RetailRow[] = [];
     let skipped = 0;
     for (const product of products) {
+      asins.push(product.meta.parent_asin);
       toJoinedRows(product).forEach((joined, i) => {
         const mapped = mapAmazonRowToRetailRow(joined, rowIndex++, product.amazonCategory, i === 0, product.siteCategory);
         if (mapped.row) rows.push(mapped.row);
@@ -128,6 +131,14 @@ async function main(): Promise<void> {
         }
       }),
     );
+
+    // The shared gate (lib/matching/eligibility.ts) reads a stored qualifying-review count;
+    // recompute it for these products or they stay hidden even with their new reviews.
+    const ids = await inBatches(asins, (chunk) =>
+      prisma.productIdentifier.findMany({ where: { type: "asin", value: { in: chunk } }, select: { productId: true } }),
+    );
+    const refresh = await refreshProductEligibility({ productIds: [...new Set(ids.map((r) => r.productId))] });
+    console.error(`eligibility refresh: ${JSON.stringify(refresh)}`);
   }
 
   console.log(JSON.stringify({ dryRun, publish, categories: report, publishTotals }, null, 2));

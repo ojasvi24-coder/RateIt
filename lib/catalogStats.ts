@@ -1,3 +1,4 @@
+import { isUsableImage } from "@/lib/catalog/imageRules";
 import "server-only";
 import { prisma } from "@/lib/db";
 import { getAllCategoryConfigs } from "@/lib/matching/categories";
@@ -95,7 +96,8 @@ function mapProductRow(row: ProductRow) {
     category: row.category as CategoryId,
     status: row.status as "draft" | "published",
     specs: row.specsJson ? (JSON.parse(row.specsJson) as Record<string, string>) : null,
-    images: row.images.map((img) => ({
+    // Only images that can actually be shown: not a placeholder, not flagged broken.
+    images: row.images.filter(isUsableImage).map((img) => ({
       id: img.id,
       url: img.url,
       kind: img.kind as "official" | "customer" | "placeholder",

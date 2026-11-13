@@ -132,6 +132,28 @@ commercial-use terms specifically. Any URL an adapter is given is checked agains
 `lib/security/ssrf.ts` (allowlist plus a resolved-address check against private, loopback,
 link-local, and cloud-metadata ranges) before it can drive a network call.
 
+### Catalog eligibility and repair (`npm run catalog:*`)
+
+A product is shown to shoppers only when it has a verified USD price above zero, a working
+non-placeholder image, and at least 5 distinct, substantive reviews (set `CATALOG_MIN_REVIEWS`
+to change the 5). One shared filter, `customerFacingWhere()` in `lib/matching/eligibility.ts`,
+enforces this on every page and API. Hidden products stay in the database for repair.
+
+```
+npm run catalog:audit                       # visible and hidden counts by category and reason
+npm run catalog:audit -- --save before.json # snapshot, then later: --compare before.json
+npm run catalog:refresh                     # recompute review counts after any manual change
+npm run catalog:check-images                # flag image URLs that no longer load
+npm run catalog:enrich-amazon -- --category Electronics --max-products 40 --dry-run
+npm run catalog:enrich-amazon -- --category Electronics   # the full, repeatable import
+npm run catalog:enrich-amazon -- --category all
+```
+
+`catalog:enrich-amazon` adds reviews for products we already have from Amazon Reviews 2023
+(matched by ASIN only), fills a missing price or image when the dataset's own title agrees
+with ours, and recomputes eligibility. Files are cached in `.cache/` (gitignored) with
+resumable downloads. Re-running adds zero duplicate reviews.
+
 ### Streaming dataset importer (`npm run dataset --`), optional
 
 Reads external research datasets in bounded, streamed pages (never a full download, never
