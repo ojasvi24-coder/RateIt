@@ -71,3 +71,7 @@ scripts/kaggle-sales-import/*.csv
 scripts/kaggle-sales-import/__pycache__/
 scripts/kaggle-sales-import/*.pem
 scripts/kaggle-sales-import/*.log
+
+# ranker-train: local-only Python helper for scripts/dump-ranker-features.ts's output
+scripts/ranker-train/.venv/
+scripts/ranker-train/__pycache__/

@@ -1,0 +1,17 @@
+{
+  "featureOrder": [
+    "priorityMatchScore",
+    "meanQualityScore",
+    "priceFitScore",
+    "ratingAverage",
+    "reviewCountConfidence"
+  ],
+  "coefficients": {
+    "priorityMatchScore": 0.153554360510932,
+    "meanQualityScore": 0.0,
+    "priceFitScore": 0.0,
+    "ratingAverage": 1.3432768967634392,
+    "reviewCountConfidence": 0.05805554433307497
+  },
+  "intercept": 0.0
+}

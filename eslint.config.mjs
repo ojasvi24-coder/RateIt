@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Python venvs under scripts/ (e.g. kaggle-sales-import, ranker-train) are local,
+    // gitignored tooling, not this project's code; some installed packages (scikit-learn)
+    // vendor their own .js files that would otherwise get linted as if they were ours.
+    "**/.venv/**",
   ]),
 ]);
 

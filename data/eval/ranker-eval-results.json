@@ -1,0 +1,12 @@
+{
+  "seed": 42,
+  "testFraction": 0.2,
+  "activationMargin": 0.05,
+  "totalPairs": 42,
+  "tiePairs": 0,
+  "trainPairs": 28,
+  "testPairs": 14,
+  "baselineAccuracy": 0.5,
+  "learnedAccuracy": 1.0,
+  "active": true
+}

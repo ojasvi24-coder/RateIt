@@ -1,0 +1,851 @@
+{
+  "featureOrder": [
+    "priorityMatchScore",
+    "meanQualityScore",
+    "priceFitScore",
+    "ratingAverage",
+    "reviewCountConfidence"
+  ],
+  "rows": [
+    {
+      "scenarioId": "headphones-comfort-0",
+      "preferred": "A",
+      "productIdA": "not-stated-apple-airpods-pro",
+      "productIdB": "not-stated-mini-wireless-earbuds-bluetooth-5-0-earpiece-headphone-noise-cancelling-sweatproof-headset-with-microphone-built-in-mic-and-portable-charging-case-for-iphone-samsung-smartphones",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        3.2,
+        0.8450980400142568
+      ]
+    },
+    {
+      "scenarioId": "headphones-comfort-1",
+      "preferred": "A",
+      "productIdA": "not-stated-treblab-xr100-bluetooth-sports-headphones-wireless-earbuds-for-running-workout-secure-fit-earhooks-noise-cancelling-sweatproof-cordless-headset-for-gym-use-earphones-w-mic-iphone-android-white",
+      "productIdB": "not-stated-bose-soundsport-free-true-wireless-earbuds-black",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        4.8,
+        0.6989700043360189
+      ],
+      "featuresB": [
+        1,
+        1,
+        0.5,
+        3.5,
+        1.0791812460476249
+      ]
+    },
+    {
+      "scenarioId": "headphones-comfort-2",
+      "preferred": "A",
+      "productIdA": "not-stated-jvc-hafx5g-gumy-plus-inner-ear-earbuds-green",
+      "productIdB": "not-stated-jvc-harx300-high-quality-full-size-headphone",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        4.5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        4,
+        0.6020599913279624
+      ]
+    },
+    {
+      "scenarioId": "headphones-noise_cancelling-3",
+      "preferred": "A",
+      "productIdA": "not-stated-apple-airpods-pro",
+      "productIdB": "not-stated-jvc-hafx5g-gumy-plus-inner-ear-earbuds-green",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        4.5,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "headphones-battery-4",
+      "preferred": "A",
+      "productIdA": "not-stated-jlab-audio-neon-bluetooth-wireless-on-ear-headphones",
+      "productIdB": "not-stated-mini-wireless-earbuds-bluetooth-5-0-earpiece-headphone-noise-cancelling-sweatproof-headset-with-microphone-built-in-mic-and-portable-charging-case-for-iphone-samsung-smartphones",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        4,
+        0.6989700043360189
+      ],
+      "featuresB": [
+        -1,
+        1,
+        0.5,
+        3.2,
+        0.8450980400142568
+      ]
+    },
+    {
+      "scenarioId": "headphones-sound-5",
+      "preferred": "A",
+      "productIdA": "not-stated-jlab-audio-jbuds-air-true-wireless-signature-bluetooth-earbuds-charging-case-ip55-sweat-resistance-bluetooth-5-0-connection-3-eq-sound-settings-jlab-signature-balanced-bass-boost-black",
+      "productIdB": "not-stated-maxell-in-earbud-w-in-line-microphone-white",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        2.5,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "headphones-sound-6",
+      "preferred": "A",
+      "productIdA": "not-stated-apple-airpods-pro",
+      "productIdB": "not-stated-mini-wireless-earbuds-bluetooth-5-0-earpiece-headphone-noise-cancelling-sweatproof-headset-with-microphone-built-in-mic-and-portable-charging-case-for-iphone-samsung-smartphones",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        3.2,
+        0.8450980400142568
+      ]
+    },
+    {
+      "scenarioId": "headphones-sound-7",
+      "preferred": "A",
+      "productIdA": "not-stated-treblab-xr100-bluetooth-sports-headphones-wireless-earbuds-for-running-workout-secure-fit-earhooks-noise-cancelling-sweatproof-cordless-headset-for-gym-use-earphones-w-mic-iphone-android-white",
+      "productIdB": "not-stated-bose-soundsport-free-true-wireless-earbuds-black",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        4.8,
+        0.6989700043360189
+      ],
+      "featuresB": [
+        2,
+        1,
+        0.5,
+        3.5,
+        1.0791812460476249
+      ]
+    },
+    {
+      "scenarioId": "headphones-sound-8",
+      "preferred": "A",
+      "productIdA": "not-stated-jvc-hafx5g-gumy-plus-inner-ear-earbuds-green",
+      "productIdB": "not-stated-jvc-harx300-high-quality-full-size-headphone",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        4.5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        4,
+        0.6020599913279624
+      ]
+    },
+    {
+      "scenarioId": "headphones-price-9",
+      "preferred": "A",
+      "productIdA": "not-stated-treblab-xr100-bluetooth-sports-headphones-wireless-earbuds-for-running-workout-secure-fit-earhooks-noise-cancelling-sweatproof-cordless-headset-for-gym-use-earphones-w-mic-iphone-android-white",
+      "productIdB": "not-stated-maxell-in-earbud-w-in-line-microphone-white",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        4.8,
+        0.6989700043360189
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        2.5,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "headphones-price-10",
+      "preferred": "A",
+      "productIdA": "not-stated-jvc-hafx5g-gumy-plus-inner-ear-earbuds-green",
+      "productIdB": "not-stated-bose-soundsport-free-true-wireless-earbuds-black",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        4.5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        3.5,
+        1.0791812460476249
+      ]
+    },
+    {
+      "scenarioId": "headphones-price-11",
+      "preferred": "A",
+      "productIdA": "not-stated-jlab-audio-neon-bluetooth-wireless-on-ear-headphones",
+      "productIdB": "not-stated-jvc-harx300-high-quality-full-size-headphone",
+      "featuresA": [
+        3,
+        1,
+        0.5,
+        4,
+        0.6989700043360189
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        4,
+        0.6020599913279624
+      ]
+    },
+    {
+      "scenarioId": "electronics-performance-12",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-249005433",
+      "productIdB": "not-stated-walmart-listing-609104687",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.6989700043360189
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "electronics-performance-13",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-45111496",
+      "productIdB": "not-stated-walmart-listing-145247878",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        1
+      ],
+      "featuresB": [
+        -3,
+        1,
+        0.5,
+        1,
+        0.6989700043360189
+      ]
+    },
+    {
+      "scenarioId": "electronics-performance-14",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-281803361",
+      "productIdB": "not-stated-walmart-listing-794816676",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        1.2304489213782739
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1.2,
+        0.7781512503836436
+      ]
+    },
+    {
+      "scenarioId": "electronics-performance-15",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-36471494",
+      "productIdB": "not-stated-walmart-listing-53970805",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1.5,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "electronics-performance-16",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-761326998",
+      "productIdB": "not-stated-walmart-listing-54808488",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.6020599913279624
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1.5,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "electronics-performance-17",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-332717401",
+      "productIdB": "not-stated-walmart-listing-716550673",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.6989700043360189
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1.5,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "electronics-battery-18",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-834708489",
+      "productIdB": "not-stated-fitbit-surge-fitness-superwatch-black-small",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.9542425094393249
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1,
+        0.6020599913279624
+      ]
+    },
+    {
+      "scenarioId": "electronics-battery-19",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-662358550",
+      "productIdB": "not-stated-walmart-listing-533839547",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "electronics-battery-20",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-747013228",
+      "productIdB": "not-stated-walmart-listing-207844153",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.8450980400142568
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "electronics-battery-21",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-281803361",
+      "productIdB": "not-stated-best-choice-products-rc-6-axis-quadcopter-flying-drone-toy-with-gyro-and-camera-remote-control-led-lights",
+      "featuresA": [
+        4,
+        1,
+        0.5,
+        5,
+        1.2304489213782739
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "electronics-battery-22",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-36471494",
+      "productIdB": "not-stated-walmart-listing-145247878",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1,
+        0.6989700043360189
+      ]
+    },
+    {
+      "scenarioId": "electronics-battery-23",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-332717401",
+      "productIdB": "not-stated-walmart-listing-794816676",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.6989700043360189
+      ],
+      "featuresB": [
+        -3,
+        1,
+        0.5,
+        1.2,
+        0.7781512503836436
+      ]
+    },
+    {
+      "scenarioId": "electronics-display-24",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-298384909",
+      "productIdB": "not-stated-walmart-listing-54203916",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.6020599913279624
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "electronics-display-25",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-846991167",
+      "productIdB": "not-stated-walmart-listing-676201096",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.8450980400142568
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "electronics-display-26",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-834708489",
+      "productIdB": "not-stated-walmart-listing-145247878",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.9542425094393249
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1,
+        0.6989700043360189
+      ]
+    },
+    {
+      "scenarioId": "electronics-display-27",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-747013228",
+      "productIdB": "not-stated-walmart-listing-794816676",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.8450980400142568
+      ],
+      "featuresB": [
+        -3,
+        1,
+        0.5,
+        1.2,
+        0.7781512503836436
+      ]
+    },
+    {
+      "scenarioId": "electronics-display-28",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-249005433",
+      "productIdB": "not-stated-walmart-listing-40708113",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.6989700043360189
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1.3,
+        0.6020599913279624
+      ]
+    },
+    {
+      "scenarioId": "electronics-display-29",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-281803361",
+      "productIdB": "not-stated-walmart-listing-564300365",
+      "featuresA": [
+        5,
+        1,
+        0.5,
+        5,
+        1.2304489213782739
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1.3,
+        0.6020599913279624
+      ]
+    },
+    {
+      "scenarioId": "electronics-price-30",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-40712755",
+      "productIdB": "not-stated-walmart-listing-584932489",
+      "featuresA": [
+        3,
+        1,
+        0.5,
+        5,
+        0.8450980400142568
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1,
+        0.6989700043360189
+      ]
+    },
+    {
+      "scenarioId": "electronics-price-31",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-846991167",
+      "productIdB": "not-stated-samsung-32-class-hd-720p-smart-led-tv-un32m4500",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.8450980400142568
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "electronics-price-32",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-747013228",
+      "productIdB": "not-stated-walmart-listing-794816676",
+      "featuresA": [
+        3,
+        1,
+        0.5,
+        5,
+        0.8450980400142568
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1.2,
+        0.7781512503836436
+      ]
+    },
+    {
+      "scenarioId": "electronics-price-33",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-249005433",
+      "productIdB": "not-stated-walmart-listing-40708113",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.6989700043360189
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1.3,
+        0.6020599913279624
+      ]
+    },
+    {
+      "scenarioId": "electronics-price-34",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-281803361",
+      "productIdB": "not-stated-walmart-listing-728006837",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        1.2304489213782739
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1.3,
+        0.6020599913279624
+      ]
+    },
+    {
+      "scenarioId": "electronics-price-35",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-55503563",
+      "productIdB": "not-stated-walmart-listing-784572271",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1.5,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "electronics-durability-36",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-249005433",
+      "productIdB": "not-stated-walmart-listing-15268282",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.6989700043360189
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1.5,
+        0.47712125471966244
+      ]
+    },
+    {
+      "scenarioId": "electronics-durability-37",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-281803361",
+      "productIdB": "not-stated-walmart-listing-534422481",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        1.2304489213782739
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        1.7,
+        0.6020599913279624
+      ]
+    },
+    {
+      "scenarioId": "electronics-durability-38",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-36471494",
+      "productIdB": "not-stated-walmart-listing-50022794",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        2,
+        0.6989700043360189
+      ]
+    },
+    {
+      "scenarioId": "electronics-durability-39",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-864139277",
+      "productIdB": "not-stated-walmart-listing-44488791",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.47712125471966244
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        2,
+        0.6989700043360189
+      ]
+    },
+    {
+      "scenarioId": "electronics-durability-40",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-592627473",
+      "productIdB": "not-stated-walmart-listing-56014037",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.6989700043360189
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        2,
+        0.6989700043360189
+      ]
+    },
+    {
+      "scenarioId": "electronics-durability-41",
+      "preferred": "A",
+      "productIdA": "not-stated-walmart-listing-205248224",
+      "productIdB": "not-stated-walmart-listing-460668139",
+      "featuresA": [
+        0,
+        1,
+        0.5,
+        5,
+        0.8450980400142568
+      ],
+      "featuresB": [
+        0,
+        1,
+        0.5,
+        2,
+        0.6989700043360189
+      ]
+    }
+  ]
+}

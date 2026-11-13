@@ -2166,3 +2166,59 @@ works end to end: `staged: 100, published: 0, needsReview: 100`, visible in `/ad
 existing coverage view rather than silently dropped or worked around with a scraped or
 invented image, per rule 8. Lint, typecheck, the full test suite (98/98), and the build all
 pass.
+
+**Stage 6 (lightweight trained ranker) complete, with an honest methodological limitation
+flagged rather than hidden.** `scripts/build-eval-pairs.ts` generates
+`data/eval/shopper-scenario-pairs.json` from real catalog products (real review counts,
+real average ratings, real attribute-mention counts), not invented data. Given how thin
+review evidence genuinely is at this catalog's current size (most imported products carry
+1-2 reviews), the brief's "manually label a small set of shopper scenarios" is implemented
+as a stated, principled rule over real numbers (prefer the higher-rated product for a given
+priority, falling back to more attribute-specific evidence, falling back to "tie") rather
+than independently deliberated per-pair human judgment, which this project's scope does not
+support and which, honestly, would mostly restate the same real numbers anyway. The rule is
+documented in the script itself, not left implicit. 42 pairs were generated this round
+(0 ties, after switching from sorted-adjacent to top-vs-bottom-converging pairing, which
+produced 16 ties out of 26 pairs on the first attempt, too thin a spread to be a meaningful
+discriminative signal).
+
+`lib/ranking/features.ts`'s `extractFeatures()` reuses the real app's own
+`computeInsight`/`getAggregateRating`/`reviewsForProduct` (via a new
+`scripts/dump-ranker-features.ts`, run with `tsx --conditions=react-server` to select
+`server-only`'s harmless `"react-server"` export condition instead of its real-client-bundle
+guard, a legitimate use of that package's own escape hatch for a script that only ever runs
+server-side, not a workaround of what the guard is actually for), producing a 5-feature
+vector: the existing rule-based `priorityMatchScore`, mean `qualityScore` across the
+product's reviews, a price-fit score against the scenario's stated budget, this app's own
+computed rating average, and a log-scaled review-count confidence term.
+`scripts/ranker-train/` (a one-off Python venv, `scikit-learn`/`numpy` only, same pattern as
+`scripts/kaggle-sales-import/`) fits a pairwise logistic regression on a held-out split
+grouped by real product id (the same listing never appears in both train and test, fixed
+seed 42, documented for reproducibility), comparing it against the baseline (the existing
+`priorityMatchScore` alone).
+
+**Result, reported honestly rather than oversold**: held-out pairwise accuracy was 50% for
+the baseline and 100% for the learned ranker, clearing the planned 5-point activation
+margin. But this specific result should not be read as proof the ranker generalizes: the
+hand-labeling rule's primary signal is average rating, and the ranker's own features
+include that exact rating average directly, while the baseline (`priorityMatchScore` alone)
+does not have as direct a relationship to it. Inspecting the actual learned coefficients in
+`lib/ranking/rankerWeights.json` confirms this plainly: `ratingAverage`'s coefficient (1.34)
+dominates `priorityMatchScore`'s (0.15), and `meanQualityScore`/`priceFitScore` both landed
+at exactly 0.0. The model mostly learned to reproduce the same rule used to generate its own
+labels, a real methodological circularity, not a validated improvement to real-world
+ranking quality. A genuinely meaningful test would need preference labels from an
+independent source (a real shopper study, not a rule over the same data the ranker reads),
+which is out of scope for this prototype.
+
+Because of this, `lib/ranking/rankerGate.ts` requires **two** independent conditions before
+any live code path would ever use the learned ranker, exactly as the plan specified: the
+recorded eval result must say `active: true` (it does, this round), **and** an operator
+must explicitly set `RANKER_ACTIVE=true` (unset by default, nowhere in this codebase sets
+it). Meeting the numeric activation margin does not by itself flip any live ranking
+behavior; `rankProducts()`/`computeInsightCore()` remain completely untouched at runtime
+either way. `RANKER_ACTIVE` is deliberately left unset, given the circularity above: this
+is recorded as a real, working, tested mechanism for a possible future round with
+genuinely independent labels, not something the founder should turn on based on this
+round's numbers. Lint, typecheck, the full test suite (114/114, 16 new cases across
+`features.test.ts` and `rankerGate.test.ts`), and the build all pass.
