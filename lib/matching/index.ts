@@ -160,9 +160,16 @@ function priorityDefinition(categoryConfig: CategoryConfig, key: PriorityKey): P
   return def;
 }
 
+/** Reviews from a source lib/matching/reviewQuality.ts doesn't score (every source except
+ * amazon_reviews_2023/sephora_skincare, see lib/datasets/publish.ts) have qualityScore ===
+ * null forever; this multiplier keeps their weight exactly what it was before quality
+ * scoring existed, so no existing /find, /products/[id], or /compare result changes. */
+const NEUTRAL_QUALITY_MULTIPLIER = 1;
+
 function reviewWeight(review: Review, contextBoost: string[]): number {
   const boosted = review.reviewerContextTags.some((tag) => contextBoost.includes(tag));
-  return boosted ? BASE_WEIGHT + CONTEXT_BOOST_WEIGHT : BASE_WEIGHT;
+  const base = boosted ? BASE_WEIGHT + CONTEXT_BOOST_WEIGHT : BASE_WEIGHT;
+  return base * (review.qualityScore ?? NEUTRAL_QUALITY_MULTIPLIER);
 }
 
 interface AttributeAggregate {

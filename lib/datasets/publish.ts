@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { slugify } from "@/lib/ingestion/slug";
 import { getCategoryConfig, isKnownCategory } from "@/lib/matching/categories";
 import { extractAttributeMentions } from "@/lib/matching/attributeExtraction";
+import { computeReviewQualityScore } from "@/lib/matching/reviewQuality";
 
 /**
  * The missing half of the dataset pipeline: everything in lib/datasets and
@@ -27,6 +28,12 @@ export const PUBLISH_MATCH_THRESHOLD = 0.65;
 /** Safety ceiling matching the rest of this project's dataset tooling (see DECISIONS.md):
  * a single publish run above this many newly-created reviews needs an explicit override. */
 export const PUBLISH_SAFETY_CEILING = 5000;
+
+/** Only these sources carry the real verifiedPurchase/helpfulVotes signals
+ * lib/matching/reviewQuality.ts's heuristic is built around. Every other source's reviews
+ * keep qualityScore/verifiedPurchase/helpfulVotes null forever, which lib/matching/
+ * index.ts's reviewWeight() treats as neutral, identical to today's behavior. */
+const QUALITY_SCORED_SOURCES = new Set(["amazon_reviews_2023", "sephora_skincare"]);
 
 function normalizeText(text: string): string {
   return text.trim().toLowerCase().replace(/\s+/g, " ");
@@ -62,6 +69,9 @@ interface DatasetRowPayload {
   asin?: string;
   externalReviewId?: string;
   helpfulVotes?: number;
+  /** Real verified-purchase flag from the source. Absent (not false) means the source
+   * doesn't carry this signal at all. */
+  verifiedPurchase?: boolean;
   /** Real attribution, when the source carries it: a reviewer name or "source" fallback,
    * and a link to the original listing (never a guess, never fabricated). */
   sourceName?: string;
@@ -180,6 +190,10 @@ export async function publishEligibleRecords(
   let alreadyPublished = 0;
   let needsReview = 0;
   const touchedSlugs = new Set<string>();
+  // Same-run near-duplicate tracking for lib/matching/reviewQuality.ts, keyed by product id.
+  // Only populated for QUALITY_SCORED_SOURCES; an honest, run-scoped limit, not a claim of
+  // full historical duplicate coverage.
+  const seenTextsByProduct = new Map<string, Set<string>>();
 
   for (const record of records) {
     const existingByExternalId = await prisma.review.findUnique({
@@ -277,6 +291,30 @@ export async function publishEligibleRecords(
       continue;
     }
 
+    // Keyword-match the review text against the product's own category vocabulary so the
+    // rule-based matching engine behind /find has real evidence to rank on. See
+    // lib/matching/attributeExtraction.ts for exactly what this does and does not claim.
+    // Computed before the review row exists (attribute mentions need no review id) so its
+    // count can feed lib/matching/reviewQuality.ts's relevance factor below.
+    const mentions = isKnownCategory(product.category)
+      ? extractAttributeMentions(payload.text, payload.rating, payload.ratingScale, getCategoryConfig(product.category))
+      : [];
+
+    let qualityScore: number | null = null;
+    if (QUALITY_SCORED_SOURCES.has(source)) {
+      const normalized = payload.text.trim().toLowerCase().replace(/\s+/g, " ");
+      const siblingTexts = seenTextsByProduct.get(product.id) ?? new Set<string>();
+      qualityScore = computeReviewQualityScore({
+        text: payload.text,
+        attributeMentionCount: mentions.length,
+        verifiedPurchase: payload.verifiedPurchase ?? null,
+        helpfulVotes: payload.helpfulVotes ?? null,
+        siblingNormalizedTexts: [...siblingTexts],
+      });
+      siblingTexts.add(normalized);
+      seenTextsByProduct.set(product.id, siblingTexts);
+    }
+
     const review = await prisma.review.create({
       data: {
         productId: product.id,
@@ -291,26 +329,18 @@ export async function publishEligibleRecords(
         text: payload.text,
         disclosure: "none_stated",
         reviewerContextTagsJson: "[]",
+        verifiedPurchase: QUALITY_SCORED_SOURCES.has(source) ? payload.verifiedPurchase ?? null : null,
+        helpfulVotes: QUALITY_SCORED_SOURCES.has(source) ? payload.helpfulVotes ?? null : null,
+        qualityScore,
         publishedAt: parsePayloadDate(payload.date) ?? null,
         contentHash,
       },
     });
 
-    // Keyword-match the review text against the product's own category vocabulary so the
-    // rule-based matching engine behind /find has real evidence to rank on. See
-    // lib/matching/attributeExtraction.ts for exactly what this does and does not claim.
-    if (isKnownCategory(product.category)) {
-      const mentions = extractAttributeMentions(
-        payload.text,
-        payload.rating,
-        payload.ratingScale,
-        getCategoryConfig(product.category),
-      );
-      if (mentions.length > 0) {
-        await prisma.reviewAttributeMention.createMany({
-          data: mentions.map((m) => ({ reviewId: review.id, attribute: m.attribute, polarity: m.polarity, note: m.note })),
-        });
-      }
+    if (mentions.length > 0) {
+      await prisma.reviewAttributeMention.createMany({
+        data: mentions.map((m) => ({ reviewId: review.id, attribute: m.attribute, polarity: m.polarity, note: m.note })),
+      });
     }
 
     await prisma.datasetImportRecord.update({

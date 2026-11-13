@@ -2046,3 +2046,30 @@ designed-neutral default for every downstream read. Threaded through `lib/types.
 number` field before this change; nothing ever read it. This stage's `Review.helpfulVotes`
 column finishes that wiring in Stage 4, it isn't a brand-new concept. Lint, typecheck, the
 full test suite (68/68, unchanged), and the build all pass.
+
+**Stages 2-3 (review-quality scoring, wired into matching) complete**: new
+`lib/matching/reviewQuality.ts`, a documented heuristic (not a trained model, that's Stage
+6's ranker): concreteness (word-count band plus a digit/unit specificity bonus), relevance
+(count of already-extracted `ReviewAttributeMention`s for that review, reusing
+`extractAttributeMentions`, not duplicating it), a generic-praise/same-run-near-duplicate
+penalty, and `verifiedPurchase`/`helpfulVotes` as secondary bonuses applied last and
+bounded, never able to dominate the primary factors, per the brief. Bounded to
+`[0.25, 2.0]`, 1.0 neutral. Wired into `lib/datasets/publish.ts`'s review-create path,
+gated to `amazon_reviews_2023`/`sephora_skincare` only via a new `QUALITY_SCORED_SOURCES`
+set; attribute-mention extraction was reordered to run before `Review.create` (it needs no
+review id) so its count can feed the quality score, then attribute mentions are created
+against the real review id afterward, same as before. Added `verifiedPurchase` to
+`DatasetRowPayload` (the `helpfulVotes` field already existed there but nothing had ever
+read it).
+
+`lib/matching/index.ts`'s `reviewWeight()` now multiplies its existing weight by
+`review.qualityScore ?? 1`. Every review from every other source has `qualityScore === null`
+forever, so this multiplier is exactly `1` for all of them, confirmed by the full existing
+test suite passing unchanged (75/75: the 68 pre-existing plus 7 new `reviewQuality.test.ts`
+cases) with no edits to any existing test's expectations. `MIN_REVIEWS_FOR_CONFIDENCE`'s
+raw-count check (`totalEvidenceCount`, which counts review ids pushed into per-polarity
+arrays, not the weighted sum) is untouched: count still gates confidence, quality only
+changes how much a given piece of evidence contributes to `score`, matching "review count
+is context for confidence only." `lib/ratings.ts`'s `computeAggregateRating` stays a plain
+mean this round, a deliberate scope decision, not an oversight. Lint, typecheck, test, and
+build all pass.
