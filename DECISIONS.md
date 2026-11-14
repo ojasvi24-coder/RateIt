@@ -2651,3 +2651,38 @@ Under the strict catalog gate (merged from main): the loader now calls
 products pass (5+ distinct, substantive reviews); the other 10 (7 in gaming) stay hidden by
 the gate. `npm run catalog:audit`: 0 gate disagreements, visible products 197 -> 1,520. The
 snapshot's image URLs were not network-checked with `catalog:check-images`.
+
+## Staying inside the Neon free plan: storage and network transfer
+
+The free plan caps storage (about 0.5 GB), compute hours (about 100 a month) and network
+transfer out. At the time of this change the database was 101 MB.
+
+**Storage.** `DatasetImportRecord` was 43 MB, mostly a second copy of every review's text.
+`publishEligibleRecords` now replaces a staged row's payload with `{}` once the row is live as a
+Review (the row stays, because its `externalId` is what stops a re-run from staging the same
+review again; nothing reads a published row's payload). `npm run catalog:compact` does the same
+for rows published earlier and runs `VACUUM FULL` over the direct connection so the physical size
+shrinks: the database went from 101 MB to 71 MB and the table from 43 MB to 14 MB. Re-running
+both Electronics imports afterwards added nothing (21,532 reviews and 21,371 staged rows
+before and after). Run it after any large import. The staged payload of an unpublished row is
+kept because publishing needs it.
+
+**Network transfer.** Four reads were loading far more than they used:
+- `getPopulatedCategories` (home page, `/compare`, the navigation bar via `/api/categories`)
+  loaded every eligible product to count them; it is now one `GROUP BY` returning one row per
+  category.
+- `aggregateRatingsBySlug` (`/api/products`) pulled a rating row for every review of every
+  product, about 7,100 rows for the Electronics list; it is now one aggregate row per product,
+  computed in SQL with the same rule as `lib/ratings.ts` (checked by `ratingsBulk.test.ts`, and
+  the live `/api/products?category=electronics` response is byte-identical to the previous
+  code's for all 287 products).
+- `getMostReviewed` (home page) loaded the whole catalog with all images; it now ranks and limits
+  in the database and loads only the products shown. Ranking is by `qualifyingReviewCount`, then
+  the retailer's rating count, instead of total review rows.
+- `/api/categories` and `/api/products` send `Cache-Control: public, max-age=60, s-maxage=300,
+  stale-while-revalidate=600`, so the CDN answers most requests without touching the database.
+  A fresh import can take up to a few minutes to show.
+
+Not changed: `/api/products` still returns every product in a category with its images
+(about 490 KB for Electronics), and `/api/insights` and product pages still read a product's
+reviews on each view. Pagination of the `/find` list is the next saving if transfer gets tight.

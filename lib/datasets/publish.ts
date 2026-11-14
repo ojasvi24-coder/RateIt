@@ -29,6 +29,14 @@ export const PUBLISH_MATCH_THRESHOLD = 0.65;
  * a single publish run above this many newly-created reviews needs an explicit override. */
 export const PUBLISH_SAFETY_CEILING = 5000;
 
+/**
+ * Once a staged row is live as a Review, its payload is a second copy of the review text
+ * (the staging table was as big as the reviews table). The payload is replaced with this
+ * placeholder; the row itself stays, because its externalId is what stops a re-run from
+ * staging the same review again. Nothing reads a published row's payload.
+ */
+export const PUBLISHED_PAYLOAD_PLACEHOLDER = "{}";
+
 /** How many products are published at once. Keep at or below the database pool size
  * (DATABASE_POOL_MAX, default 5; set it to 10 or more for a large import). */
 const PUBLISH_CONCURRENCY = Math.max(1, Math.min(8, Number(process.env.DATABASE_POOL_MAX ?? 5) - 1));
@@ -218,7 +226,7 @@ export async function publishEligibleRecords(
     if (existingByExternalId) {
       await prisma.datasetImportRecord.update({
         where: { id: record.id },
-        data: { publishedReviewId: existingByExternalId.id, publishedAt: new Date() },
+        data: { publishedReviewId: existingByExternalId.id, publishedAt: new Date(), payloadJson: PUBLISHED_PAYLOAD_PLACEHOLDER },
       });
       alreadyPublished++;
       return;
@@ -323,7 +331,7 @@ export async function publishEligibleRecords(
     if (existingByContent) {
       await prisma.datasetImportRecord.update({
         where: { id: record.id },
-        data: { publishedReviewId: existingByContent.id, publishedAt: new Date() },
+        data: { publishedReviewId: existingByContent.id, publishedAt: new Date(), payloadJson: PUBLISHED_PAYLOAD_PLACEHOLDER },
       });
       alreadyPublished++;
       return;
@@ -383,7 +391,7 @@ export async function publishEligibleRecords(
 
     await prisma.datasetImportRecord.update({
       where: { id: record.id },
-      data: { publishedReviewId: review.id, publishedAt: new Date() },
+      data: { publishedReviewId: review.id, publishedAt: new Date(), payloadJson: PUBLISHED_PAYLOAD_PLACEHOLDER },
     });
     published++;
     touchedSlugs.add(product.slug);

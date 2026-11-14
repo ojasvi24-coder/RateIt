@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isKnownCategory, productsForCategory } from "@/lib/matching";
 import { aggregateRatingsBySlug } from "@/lib/matching/ratingsBulk";
+import { CATALOG_CACHE_HEADERS } from "@/lib/cacheHeaders";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -21,5 +22,5 @@ export async function GET(request: Request) {
     rating: ratingsBySlug.get(product.id) ?? { average: null, sampleSize: 0, totalReviews: 0 },
   }));
 
-  return NextResponse.json({ products: withRatings });
+  return NextResponse.json({ products: withRatings }, { headers: CATALOG_CACHE_HEADERS });
 }

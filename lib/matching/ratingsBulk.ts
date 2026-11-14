@@ -1,15 +1,25 @@
 import "server-only";
 import { prisma, inBatches } from "@/lib/db";
-import { computeAggregateRating } from "@/lib/ratings";
+import { Prisma } from "@/lib/generated/prisma/client";
 import type { AggregateRating } from "@/lib/types";
 
+interface RatingRow {
+  productId: string;
+  total: number;
+  rated: number;
+  average: number | null;
+}
+
 /**
- * Computes every product's aggregate rating in a couple of bulk queries, keyed by slug.
- * The naive version of this (call getAggregateRating, which runs its own two queries, once
- * per product) was fine against a handful of fixture products but took tens of seconds, and
- * for getTopProducts's old unbounded "fetch everyone then slice" shape sometimes over a
- * minute, against the real imported catalog (a single category can now hold 1,000+
- * products). Used by app/api/products/route.ts and lib/catalogStats.ts's getTopProducts.
+ * Every product's aggregate rating, keyed by slug, computed IN the database. The previous
+ * version fetched a (rating, ratingScale) row for every review of every product (about 7,000
+ * rows for the Electronics list alone) on each /api/products call, which is the kind of
+ * transfer that uses up a hosted database's network allowance. This returns one small row per
+ * product instead.
+ *
+ * Same rule as lib/ratings.ts's computeAggregateRating: each rating is normalized to /5 using
+ * its own ratingScale, reviews with no rating (or no positive scale) count in totalReviews but
+ * not in the average or sampleSize, and the average is rounded to one decimal.
  */
 export async function aggregateRatingsBySlug(slugs: string[]): Promise<Map<string, AggregateRating>> {
   const productRows = await inBatches(slugs, (chunk) =>
@@ -17,23 +27,35 @@ export async function aggregateRatingsBySlug(slugs: string[]): Promise<Map<strin
   );
   const slugByDbId = new Map(productRows.map((p) => [p.id, p.slug]));
 
-  const reviewRows = await inBatches(productRows.map((p) => p.id), (chunk) =>
-    prisma.review.findMany({
-      where: { productId: { in: chunk } },
-      select: { productId: true, rating: true, ratingScale: true },
-    }),
+  const statRows = await inBatches(
+    productRows.map((p) => p.id),
+    (chunk) =>
+      prisma.$queryRaw<RatingRow[]>(Prisma.sql`
+        select "productId",
+               count(*)::int as total,
+               count(*) filter (where rating is not null and "ratingScale" is not null and "ratingScale" > 0)::int as rated,
+               avg((rating / "ratingScale") * 5)
+                 filter (where rating is not null and "ratingScale" is not null and "ratingScale" > 0) as average
+        from "Review"
+        where "productId" = any(${chunk}::text[])
+        group by "productId"`),
   );
-
-  const reviewsByDbId = new Map<string, { rating: number | null; ratingScale: number | null }[]>();
-  for (const row of reviewRows) {
-    const list = reviewsByDbId.get(row.productId);
-    if (list) list.push(row);
-    else reviewsByDbId.set(row.productId, [row]);
-  }
+  const statsByDbId = new Map(statRows.map((row) => [row.productId, row]));
 
   const result = new Map<string, AggregateRating>();
   for (const [dbId, slug] of slugByDbId) {
-    result.set(slug, computeAggregateRating(reviewsByDbId.get(dbId) ?? []));
+    const stats = statsByDbId.get(dbId);
+    if (!stats) {
+      result.set(slug, { average: null, sampleSize: 0, totalReviews: 0 });
+    } else if (stats.rated === 0 || stats.average === null) {
+      result.set(slug, { average: null, sampleSize: 0, totalReviews: stats.total });
+    } else {
+      result.set(slug, {
+        average: Math.round(Number(stats.average) * 10) / 10,
+        sampleSize: stats.rated,
+        totalReviews: stats.total,
+      });
+    }
   }
   return result;
 }

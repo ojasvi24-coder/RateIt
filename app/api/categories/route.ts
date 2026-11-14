@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPopulatedCategories } from "@/lib/catalogStats";
+import { CATALOG_CACHE_HEADERS } from "@/lib/cacheHeaders";
 
 /**
  * Only categories a shopper can actually browse into right now (see
@@ -8,5 +9,5 @@ import { getPopulatedCategories } from "@/lib/catalogStats";
  */
 export async function GET() {
   const categories = await getPopulatedCategories();
-  return NextResponse.json({ categories });
+  return NextResponse.json({ categories }, { headers: CATALOG_CACHE_HEADERS });
 }

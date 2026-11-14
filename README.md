@@ -148,6 +148,7 @@ npm run catalog:audit                       # visible and hidden counts by categ
 npm run catalog:audit -- --save before.json # snapshot, then later: --compare before.json
 npm run catalog:refresh                     # recompute review counts after any manual change
 npm run catalog:check-images                # flag image URLs that no longer load
+npm run catalog:compact                     # free storage: scrub published staging rows, then VACUUM FULL
 npm run catalog:enrich-amazon -- --category Electronics --max-products 40 --dry-run
 npm run catalog:enrich-amazon -- --category Electronics   # the full, repeatable import
 npm run catalog:enrich-amazon -- --category all

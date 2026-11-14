@@ -3,6 +3,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { getAllCategoryConfigs } from "@/lib/matching/categories";
 import { customerFacingWhere } from "@/lib/matching/eligibility";
+import { getMinQualifyingReviews } from "@/lib/catalog/config";
 import { aggregateRatingsBySlug } from "@/lib/matching/ratingsBulk";
 import type { CategoryId, SourceType } from "@/lib/types";
 import type { Prisma } from "@/lib/generated/prisma/client";
@@ -71,14 +72,15 @@ export interface PopulatedCategory {
  * getAllCategoryConfigs(), not count, for a stable, predictable UI order.
  */
 export async function getPopulatedCategories(): Promise<PopulatedCategory[]> {
-  const rows = await prisma.product.findMany({
-    where: { ...customerFacingWhere(), reviews: { some: {} } },
-    select: { category: true },
+  // A GROUP BY returns one row per category. This used to load every eligible product just to
+  // count them, on every page that shows the category list. (The old "has a review" filter is
+  // implied by the eligibility gate's review-count requirement.)
+  const groups = await prisma.product.groupBy({
+    by: ["category"],
+    where: customerFacingWhere(),
+    _count: { _all: true },
   });
-  const counts = new Map<string, number>();
-  for (const row of rows) {
-    counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
-  }
+  const counts = new Map<string, number>(groups.map((g) => [g.category, g._count._all]));
   return getAllCategoryConfigs()
     .map((cfg) => ({ category: cfg.category, label: cfg.label, count: counts.get(cfg.category) ?? 0 }))
     .filter((c) => c.count > 0);
@@ -129,21 +131,21 @@ function mapProductRow(row: ProductRow) {
  * products.
  */
 export async function getMostReviewed(limit: number, minReviews: number) {
+  // Ranked and limited in the database, so only the few products shown are loaded. This used
+  // to load the whole catalog with all its images on every home page view. Ranking is by the
+  // distinct substantive reviews on file (the same count the visibility gate uses), then by
+  // the retailer's own rating count to break ties among products at the import cap.
   const products = await prisma.product.findMany({
-    where: customerFacingWhere(),
-    orderBy: { name: "asc" },
+    where: { ...customerFacingWhere(), qualifyingReviewCount: { gte: Math.max(minReviews, getMinQualifyingReviews()) } },
+    orderBy: [{ qualifyingReviewCount: "desc" }, { retailerRatingCount: { sort: "desc", nulls: "last" } }, { name: "asc" }],
     include: { images: true },
+    take: limit,
   });
   const ratingsBySlug = await aggregateRatingsBySlug(products.map((p) => p.slug));
-  const withRatings = products
-    .map((row) => ({
-      product: mapProductRow(row),
-      rating: ratingsBySlug.get(row.slug) ?? { average: null, sampleSize: 0, totalReviews: 0 },
-    }))
-    .filter((row) => row.rating.totalReviews >= minReviews);
-  return withRatings
-    .sort((a, b) => b.rating.totalReviews - a.rating.totalReviews || (b.rating.average ?? 0) - (a.rating.average ?? 0))
-    .slice(0, limit);
+  return products.map((row) => ({
+    product: mapProductRow(row),
+    rating: ratingsBySlug.get(row.slug) ?? { average: null, sampleSize: 0, totalReviews: 0 },
+  }));
 }
 
 /** Products with a real (non-placeholder) photo, for the homepage's photo collage. Most of

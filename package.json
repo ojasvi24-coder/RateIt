@@ -22,6 +22,7 @@
     "import:sephora": "tsx scripts/import-sephora.ts",
     "catalog:audit": "tsx scripts/catalog-audit.ts",
     "catalog:refresh": "tsx scripts/catalog-refresh.ts",
+    "catalog:compact": "tsx scripts/compact-storage.ts",
     "catalog:check-images": "tsx scripts/check-product-images.ts",
     "catalog:enrich-amazon": "tsx scripts/enrich-from-amazon-2023.ts",
     "catalog:create-amazon": "tsx scripts/create-listings-from-amazon-2023.ts",
