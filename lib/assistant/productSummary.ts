@@ -1,5 +1,4 @@
 import { generateText, Output } from "ai";
-import { groq } from "@ai-sdk/groq";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getProduct, reviewsForProduct } from "@/lib/matching";
@@ -8,9 +7,9 @@ import { strongestReviews } from "@/lib/catalog/evidence";
 import { selectComparisonExcerpts, truncateExcerpt } from "@/lib/catalog/comparison";
 import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
 import { PRODUCT_SUMMARY_PROMPTS, resolvePromptVersion, type PromptVersion } from "@/lib/assistant/prompts";
+import { PRIMARY_MODEL, generateWithFallback } from "@/lib/assistant/llm";
 import type { Product, Review } from "@/lib/types";
 
-const MODEL = "openai/gpt-oss-120b";
 
 /** v1 (the earlier prompt) sampled 20 reviews at up to 500 characters each. */
 const V1_MAX_REVIEWS = 20;
@@ -148,14 +147,15 @@ export async function runProductSummary(
   const input = buildSummaryInput(product, reviews, version);
   try {
     const common = {
-      model: groq(MODEL),
       maxOutputTokens: 700,
       providerOptions: { groq: { reasoningEffort: "low" as const } },
       system: PRODUCT_SUMMARY_PROMPTS[version],
       prompt: input.userMessage,
     };
     if (version === "v1") {
-      const result = await generateText({ ...common, output: Output.object({ schema: SummarySchemaV1 }) });
+      const { value: result } = await generateWithFallback((model) =>
+        generateText({ ...common, model, output: Output.object({ schema: SummarySchemaV1 }) }),
+      );
       const p = result.output;
       if (!p) return null;
       return {
@@ -169,7 +169,9 @@ export async function runProductSummary(
         promptVersion: "v1",
       };
     }
-    const result = await generateText({ ...common, output: Output.object({ schema: SummarySchemaV2 }) });
+    const { value: result } = await generateWithFallback((model) =>
+      generateText({ ...common, model, output: Output.object({ schema: SummarySchemaV2 }) }),
+    );
     const p = result.output;
     if (!p) return null;
     return {
@@ -219,10 +221,10 @@ export async function generateProductSummary(productId: string): Promise<Product
   const now = new Date();
   await prisma.productAiSummary.upsert({
     where: { productId: dbProduct!.id },
-    update: { model: MODEL, payload: JSON.stringify(result), reviewCountAtGen: reviews.length, generatedAt: now },
+    update: { model: PRIMARY_MODEL, payload: JSON.stringify(result), reviewCountAtGen: reviews.length, generatedAt: now },
     create: {
       productId: dbProduct!.id,
-      model: MODEL,
+      model: PRIMARY_MODEL,
       payload: JSON.stringify(result),
       reviewCountAtGen: reviews.length,
       generatedAt: now,

@@ -1,5 +1,4 @@
-import { APICallError, RetryError, generateText, Output } from "ai";
-import { groq } from "@ai-sdk/groq";
+import { generateText, Output } from "ai";
 import { z } from "zod";
 import { computeInsight, getProduct, reviewsForProduct } from "@/lib/matching";
 import { getCategoryConfig } from "@/lib/matching/categories";
@@ -13,9 +12,9 @@ import {
 import { isSubstantiveReview } from "@/lib/catalog/reviewSubstance";
 import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
 import { COMPARISON_PROMPTS, resolvePromptVersion, type PromptVersion } from "@/lib/assistant/prompts";
+import { generateWithFallback, isRateLimitError } from "@/lib/assistant/llm";
 import type { PriorityKey, Product, Review } from "@/lib/types";
 
-const MODEL = "openai/gpt-oss-120b";
 
 const LineSchema = z.object({
   productId: z.string().describe("Must be an id exactly as given in the product list below."),
@@ -223,7 +222,6 @@ export async function generateCompareRecommendation(
 
   try {
     const common = {
-      model: groq(MODEL),
       // 900 was confirmed live to be enough for the 3-line shape; kept for both versions.
       maxOutputTokens: 900,
       providerOptions: { groq: { reasoningEffort: "low" as const } },
@@ -231,7 +229,9 @@ export async function generateCompareRecommendation(
       prompt: evidence.userMessage,
     };
     if (version === "v1") {
-      const result = await generateText({ ...common, output: Output.object({ schema: CompareSchemaV1 }) });
+      const { value: result } = await generateWithFallback((model) =>
+        generateText({ ...common, model, output: Output.object({ schema: CompareSchemaV1 }) }),
+      );
       const parsed = result.output;
       if (!parsed) return { ok: false, failure: { code: "llm_failed", busy: false } };
       bestMatchLine = parsed.bestMatch;
@@ -239,7 +239,9 @@ export async function generateCompareRecommendation(
       alternativeLine = parsed.alternative;
       evidenceLimited = parsed.evidenceLimited;
     } else {
-      const result = await generateText({ ...common, output: Output.object({ schema: CompareSchemaV2 }) });
+      const { value: result } = await generateWithFallback((model) =>
+        generateText({ ...common, model, output: Output.object({ schema: CompareSchemaV2 }) }),
+      );
       const parsed = result.output;
       if (!parsed) return { ok: false, failure: { code: "llm_failed", busy: false } };
       bestMatchLine = parsed.bestMatch;
@@ -250,9 +252,8 @@ export async function generateCompareRecommendation(
     }
   } catch (error) {
     console.error("compare recommendation failed", error);
-    // The SDK retries a rate-limited call, then reports it wrapped in a RetryError.
-    const cause = RetryError.isInstance(error) ? error.lastError : error;
-    const busy = APICallError.isInstance(cause) && (cause.statusCode === 429 || cause.statusCode === 413);
+    // Both the primary and the fallback model were rate limited (see lib/assistant/llm.ts).
+    const busy = isRateLimitError(error);
     return { ok: false, failure: { code: "llm_failed", busy } };
   }
 
@@ -262,8 +263,22 @@ export async function generateCompareRecommendation(
     return reviewCache.get(id) as Review[];
   }
 
-  async function resolveLine(line: Line | null): Promise<CompareLine | null> {
-    if (!line || !validProductIds.has(line.productId)) return null;
+  /** Smaller models sometimes wrap an id in brackets or cut a long slug short. Accept an exact
+   * id, or one that matches exactly one product after trimming, never a guess between several. */
+  function canonicalProductId(raw: string): string | null {
+    const cleaned = raw.replace(/[\[\]\s]/g, "").toLowerCase();
+    if (!cleaned) return null;
+    const exact = productIds.filter((id) => id.toLowerCase() === cleaned);
+    if (exact.length === 1) return exact[0];
+    const near = productIds.filter((id) => id.toLowerCase().startsWith(cleaned) || cleaned.startsWith(id.toLowerCase()));
+    return near.length === 1 ? near[0] : null;
+  }
+
+  async function resolveLine(rawLine: Line | null): Promise<CompareLine | null> {
+    if (!rawLine) return null;
+    const productId = canonicalProductId(rawLine.productId);
+    if (!productId || !validProductIds.has(productId)) return null;
+    const line = { ...rawLine, productId, supportingReviewIds: rawLine.supportingReviewIds.map((id) => id.replace(/[\[\]\s]/g, "")) };
     const product = evidence.products.find((p) => p.id === line.productId);
     if (!product) return null;
     let ids = line.supportingReviewIds.filter((id) => validReviewIds.has(id) && (evidence.shownReviewIds.get(line.productId) ?? []).includes(id));

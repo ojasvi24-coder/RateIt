@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { APICallError, RetryError, generateText, NoObjectGeneratedError, Output } from "ai";
-import { groq } from "@ai-sdk/groq";
+import { generateText, NoObjectGeneratedError, Output } from "ai";
+import { generateWithFallback, isRateLimitError } from "@/lib/assistant/llm";
 import { buildGroundingContext, buildValidIdSets } from "@/lib/assistant/context";
 import { getProduct, reviewsForProduct } from "@/lib/matching";
 import { priorityMatchPrompt, resolvePromptVersion } from "@/lib/assistant/prompts";
@@ -40,14 +40,16 @@ export async function POST(request: Request) {
 
   let parsed: z.infer<typeof AssistantResponseSchema> | undefined;
   try {
-    const result = await generateText({
-      model: groq("openai/gpt-oss-120b"),
-      maxOutputTokens: 900,
-      providerOptions: { groq: { reasoningEffort: "low" } },
-      system: priorityMatchPrompt(resolvePromptVersion("priorityMatch"), groundingContext),
-      prompt: query,
-      output: Output.object({ schema: AssistantResponseSchema }),
-    });
+    const { value: result } = await generateWithFallback((model) =>
+      generateText({
+        model,
+        maxOutputTokens: 900,
+        providerOptions: { groq: { reasoningEffort: "low" } },
+        system: priorityMatchPrompt(resolvePromptVersion("priorityMatch"), groundingContext),
+        prompt: query,
+        output: Output.object({ schema: AssistantResponseSchema }),
+      }),
+    );
     parsed = result.output;
   } catch (error) {
     if (NoObjectGeneratedError.isInstance(error)) {
@@ -59,8 +61,7 @@ export async function POST(request: Request) {
     // (this endpoint, product-page summaries, compare recommendations); busy traffic can
     // exhaust it even when this one request is well within the usual grounding budget.
     // That is a distinct, honest "try again shortly" state, not a real failure.
-    const cause = RetryError.isInstance(error) ? error.lastError : error;
-    if (APICallError.isInstance(cause) && (cause.statusCode === 429 || cause.statusCode === 413)) {
+    if (isRateLimitError(error)) {
       return NextResponse.json(
         { error: "The assistant is temporarily busy. Please try again in a moment." },
         { status: 429 },

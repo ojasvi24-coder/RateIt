@@ -193,6 +193,21 @@ describe("generateCompareRecommendation", () => {
     expect(vi.mocked(generateText)).not.toHaveBeenCalled();
   });
 
+  it("accepts a product id the model wrapped in brackets or cut short, but not an ambiguous one", async () => {
+    vi.mocked(generateText).mockResolvedValue({
+      output: {
+        bestMatch: { productId: `[${slug("five-a")}]`, line: "Reviewers say the battery lasts about 9 hours.", supportingReviewIds: [] },
+        alternative: { productId: slug("five-b").slice(0, -3), line: "One reviewer found the setup took five minutes.", supportingReviewIds: [] },
+        whenItDepends: null,
+        evidenceGaps: [],
+        evidenceLimited: false,
+      },
+    } as never);
+    const outcome = await generateCompareRecommendation([slug("five-a"), slug("five-b")], ["battery"]);
+    expect(outcome.ok && outcome.result.bestMatch?.product.id).toBe(slug("five-a"));
+    expect(outcome.ok && outcome.result.alternative?.product.id).toBe(slug("five-b"));
+  });
+
   it("reports not_configured when there is no API key", async () => {
     delete process.env.GROQ_API_KEY;
     const outcome = await generateCompareRecommendation([slug("five-a"), slug("five-b")], ["battery"]);
