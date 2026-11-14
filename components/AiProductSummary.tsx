@@ -26,48 +26,68 @@ export async function AiProductSummary({ productId }: { productId: string }) {
         </p>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-        {summary.pros.length > 0 && (
-          <div>
-            <p className="font-medium text-[var(--color-text)]">Pros</p>
-            <ul className="mt-1 flex flex-col gap-1 text-[var(--color-text)]">
-              {summary.pros.map((p) => (
-                <li key={p}>&bull; {p}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {summary.cons.length > 0 && (
-          <div>
-            <p className="font-medium text-[var(--color-text)]">Cons</p>
-            <ul className="mt-1 flex flex-col gap-1 text-[var(--color-text)]">
-              {summary.cons.map((c) => (
-                <li key={c}>&bull; {c}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {summary.recurringComplaints.length > 0 && (
-          <div>
-            <p className="font-medium text-[var(--color-text)]">Recurring complaints</p>
-            <ul className="mt-1 flex flex-col gap-1 text-[var(--color-text)]">
-              {summary.recurringComplaints.map((c) => (
-                <li key={c}>&bull; {c}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {summary.bestFitUseCases.length > 0 && (
-          <div>
-            <p className="font-medium text-[var(--color-text)]">Best fit for</p>
-            <ul className="mt-1 flex flex-col gap-1 text-[var(--color-text)]">
-              {summary.bestFitUseCases.map((u) => (
-                <li key={u}>&bull; {u}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      {summary.promptVersion === "v2" ? (
+        <dl className="flex flex-col gap-3 text-sm" data-testid="ai-summary-two-part">
+          {summary.pros[0] && (
+            <div>
+              <dt className="font-medium text-[var(--color-text)]">Strength</dt>
+              <dd className="mt-1 text-[var(--color-text)]">{summary.pros[0]}</dd>
+            </div>
+          )}
+          {summary.cons[0] && (
+            <div>
+              <dt className="font-medium text-[var(--color-text)]">Drawback</dt>
+              <dd className="mt-1 text-[var(--color-text)]">{summary.cons[0]}</dd>
+            </div>
+          )}
+          {summary.evidenceNote && (
+            <p className="text-xs text-[var(--color-text-muted)]">Evidence gap: {summary.evidenceNote}</p>
+          )}
+        </dl>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          {summary.pros.length > 0 && (
+            <div>
+              <p className="font-medium text-[var(--color-text)]">Pros</p>
+              <ul className="mt-1 flex flex-col gap-1 text-[var(--color-text)]">
+                {summary.pros.map((p) => (
+                  <li key={p}>&bull; {p}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {summary.cons.length > 0 && (
+            <div>
+              <p className="font-medium text-[var(--color-text)]">Cons</p>
+              <ul className="mt-1 flex flex-col gap-1 text-[var(--color-text)]">
+                {summary.cons.map((c) => (
+                  <li key={c}>&bull; {c}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {summary.recurringComplaints.length > 0 && (
+            <div>
+              <p className="font-medium text-[var(--color-text)]">Recurring complaints</p>
+              <ul className="mt-1 flex flex-col gap-1 text-[var(--color-text)]">
+                {summary.recurringComplaints.map((c) => (
+                  <li key={c}>&bull; {c}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {summary.bestFitUseCases.length > 0 && (
+            <div>
+              <p className="font-medium text-[var(--color-text)]">Best fit for</p>
+              <ul className="mt-1 flex flex-col gap-1 text-[var(--color-text)]">
+                {summary.bestFitUseCases.map((u) => (
+                  <li key={u}>&bull; {u}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
 
       <p className="text-xs text-[var(--color-text-muted)]">
         Based on {summary.supportingReviewIds.length} cited review

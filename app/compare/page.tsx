@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/db";
 import { getAllCategoryConfigs, isKnownCategory } from "@/lib/matching/categories";
-import { customerFacingWhere, isCustomerFacingEligible } from "@/lib/matching/eligibility";
 import { getPopulatedCategories } from "@/lib/catalogStats";
 import type { CategoryId, PriorityKey } from "@/lib/types";
 import { CompareView } from "@/components/CompareView";
@@ -22,26 +21,21 @@ export default async function ComparePage({
   if (categoryParam && isKnownCategory(categoryParam)) {
     category = categoryParam;
   } else if (requestedIds[0]) {
-    const firstProduct = await prisma.product.findUnique({ where: { slug: requestedIds[0] }, include: { images: true } });
-    const eligible = firstProduct && isCustomerFacingEligible(firstProduct);
-    category = eligible && isKnownCategory(firstProduct.category) ? firstProduct.category : defaultCategory;
+    // The category is read from the first linked product even when that product is no
+    // longer comparable, so a stale link still opens in the right category.
+    const firstProduct = await prisma.product.findUnique({ where: { slug: requestedIds[0] }, select: { category: true } });
+    category =
+      firstProduct && isKnownCategory(firstProduct.category) && populated.some((c) => c.category === firstProduct.category)
+        ? firstProduct.category
+        : defaultCategory;
   } else {
     category = defaultCategory;
   }
 
   const categoryConfig = CATEGORY_CONFIGS[category];
-  // customerFacingWhere() here is the same eligibility gate every other customer-facing
-  // read path uses; without it a fictional, non-US, or draft product could be validated as
-  // a legitimate id to compare, same class of gap already closed elsewhere.
-  const categoryProducts = await prisma.product.findMany({
-    where: { category, ...customerFacingWhere() },
-    select: { slug: true },
-  });
-  const categoryProductSlugs = new Set(categoryProducts.map((p2) => p2.slug));
-  // No arbitrary fallback pair when no ids are given: CompareView reads the shopper's own
-  // shared, cross-page selection (lib/compareSelection.ts) instead, which may already have
-  // products in it from browsing, or may be empty (the picker then just starts empty).
-  const initialIds = requestedIds.filter((id) => categoryProductSlugs.has(id)).slice(0, 3);
+  // Linked ids are passed through as they are. CompareView asks /api/compare/check which of
+  // them can no longer be compared and names them, instead of this page silently dropping them.
+  const initialIds = requestedIds.slice(0, 4);
 
   const allPriorityKeys = categoryConfig.priorities.map((pr) => pr.key);
   const parsedPriorities = p

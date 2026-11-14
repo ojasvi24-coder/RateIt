@@ -2487,3 +2487,104 @@ about 16 minutes. Add `--dry-run --max-products 40` for a sample.
 score, attribute mentions, verified purchase, helpful votes). It orders the review lists and
 picks the sample for the AI summary and the assistant. Summary lists are capped at 3 pros,
 3 cons, 2 complaints, 2 use cases, each under 12 words. Not checked against the live Groq API.
+
+## Moved the database to Neon
+
+**Why.** The hosted Prisma Postgres database started refusing every connection with
+`planLimitReached` (its free quota, most likely monthly operations, was used up by the
+importers), which also took production down. Only the host was the problem: Prisma ORM is free
+and the app already talks to Postgres through the standard `pg` driver, so the move is a
+connection-string change, not a rewrite.
+
+**What changed.** `neon init` and `neon deploy` linked the Neon project and wrote
+`DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) into `.env`. Following the Neon
+guidance for Vercel: `lib/db.ts` builds an explicit `pg` Pool on the pooled URL (max 5, or
+`DATABASE_POOL_MAX`), logs idle-client errors instead of crashing, and registers it with
+`attachDatabasePool` from `@vercel/functions`; `prisma7.config.ts` migrates over the direct
+URL. `@neon/config`, `@neon/env` and `neon.ts` came from `neon init`; `.neon` is gitignored.
+`neon init` also wrote the Neon MCP entry into `~/.copilot/mcp-config.json`, outside this
+repo. If the site is deployed on Vercel, `DATABASE_URL` must also be set in the project's
+environment variables or the live site stays broken.
+
+**Data.** The old database could not be read, so Neon started empty. It was rebuilt from the
+dataset files already cached locally, with `catalog:create-amazon` (about 150 to 300 new
+listings per category, each with a USD price, a renderable image, a title, a brand, specs and
+at least 5 distinct substantive reviews): 881 listings, all visible (Electronics 287,
+Headphones 44, Home and kitchen 150, Clothing 150, Gaming 150, Beauty 100). The Electronics
+and Home and kitchen review scans are capped (`--scan-limit`, 8M and 10M lines) because a full
+scan is slow on this machine; that biases which reviews are picked but each listing still has
+at least 5, and 2,554 of 2,555 images load. The earlier Walmart, Kaggle, Datafiniti and grikomsn
+products, and the other process's `curated/*` products, are not in the new database.
+
+**Two import fixes that mattered on a remote database.** Importing was one record at a time,
+about 8 round trips per review, which is hours against a hosted database (774 reviews in 20
+minutes). `stageRetailRows` now checks existing rows and inserts in batches, and
+`publishEligibleRecords` publishes different products in parallel (same product stays
+sequential, slug collisions retry once). Throughput went from about 40 to about 1,000
+reviews a minute. Vitest's timeout is now 30 seconds for the same reason.
+
+## Comparison fix, prompt revision, more review sources
+
+**Root cause of "Not enough reviews" on /compare (reproduced on real data).** Three rules
+disagreed. The catalog and picker admit a product with at least 5 distinct substantive review
+texts. The comparison table (`computeInsight`) needs at least 3 keyword-tagged mentions per
+priority. The AI endpoint sent the model only reviews tagged with the chosen priorities, with
+no fallback. A visible Electronics product with exactly 5 qualifying reviews (6 on file) had 0
+tagged reviews for 4 of the 5 priorities, so the table said "Not enough reviews yet" and the
+model got "(no reviews specific to these priorities)" and returned no best match. A second,
+separate bug: `/ask` grounding took the first 25 keyword matches by id, so "laptop" returned
+laptop bags and memory before any laptop, and the answer was empty.
+
+**Fix.** `lib/catalog/comparison.ts` is one availability rule (same eligibility gate, plus a
+fresh count of distinct substantive review texts per product) used by `/api/compare/check` and
+`/api/assistant/compare`. The model gets a small set of the strongest excerpts per product,
+with priority-matching reviews first and the strongest substantive reviews as a fallback, plus
+catalog facts (price with listed-price date, specs) and how many reviews cover each priority.
+The AI call is optional: a failure returns a distinct code and `/compare` keeps its table. A
+rate limit wrapped in the SDK's retry error is now reported as "busy". The table says "No
+review evidence" instead of "Not enough reviews", a Side by side block (image, price, brand,
+retailer rating, reviews on file, specs) is built only from catalog fields, and a stale link
+names the unavailable item with a Remove button. A link now replaces the stored selection
+instead of adding to a capped one. `/ask` grounding ranks matches by where keywords hit.
+
+**Prompts** (`lib/assistant/prompts.ts`; v1 is the previous text, v2 the revision).
+`npm run catalog:eval-prompts` runs both on the same examples (examples are now chosen from the
+live catalog) with automatic checks plus reading the outputs. First run, on the old database:
+product summary v1 49% vs v2 100% (v2 gives one attributed strength and one drawback, v1 gave
+about ten bullets); priority match 75% vs 79% (a tie); comparison v1 93% vs v2 80%. The
+comparison number was misleading: my first pair was an SSD against a phone case, and my check
+credited v1's "trade-off" line as a reason to pick the other product, which v1 never gives. The
+real v2 weakness was withholding a pick on a pair where battery and price had evidence, so the
+comparison prompt was revised (pick on the priorities that have evidence, treat a missing one
+as an evidence gap). **The revised comparison prompt has not been scored against v1.** The
+re-run on the Neon catalog stopped when the AI provider's free daily limit (200,000 tokens) was
+used up by my two evaluation runs. `DEFAULT_PROMPT_VERSIONS` stays v2 on the strength of the
+summary result and the checks above. One live check of the revised comparison prompt did work
+in the browser: it named the better monitor on a stated priority, in two short lines.
+
+**Sources.** Amazon Review Data (2018) is wired in (`--release 2018`, source
+`amazon_reviews_2018`, exact-asin match, cross-release de-duplication by normalized text,
+review budget shared with the 2023 release). Its page names no data licence, only "please
+cite" (Ni, Li, McAuley, EMNLP 2019), so it gets the same local, non-commercial treatment as
+the 2023 release. Run on Electronics (20,994,353 lines, 331 products) it added only 11 reviews
+to one product and skipped 47 duplicates: the two releases overlap and nearly every product is
+already at the 25-review cap. Sephora: skipped; its `product_info.csv` has no image URL column,
+so no listing can meet the verified-image rule.
+
+**Verification** (`npm run catalog:verify-compare`, Chromium at 1280 and 375 pixels, against
+`npm run start` plus a second server with an invalid AI key). The real catalog has no products
+at exactly 5 reviews (they sit at the 25-review cap), so the script builds temporary fixtures:
+copies of real products with exactly 5, 5 and 4 of their own strongest real reviews, deleted
+afterwards. Passing: both 5-review products appear in the picker and the 4-review one does not;
+images load, USD prices, the specs and facts rows, and no "Not enough reviews" text show for the
+5-review pair and a many-review pair at both widths; a stale link names the unavailable product
+and Remove clears it; with an invalid AI key the table still renders and the message says the
+comparison is unaffected. Re-running both Electronics imports changed no count (reviews 21,532
+before and after, zero duplicate (product, text) groups). **Not yet confirmed:** the 5-review
+pair getting a successful AI recommendation and the "short" check on it (eight checks), blocked
+by the same daily AI limit; one many-review pair did succeed.
+
+**Unexplained.** Before the move, about 1,335 products and 20,000 reviews with config
+`curated/<category>` were written to the old shared database between 11:22 and 11:45 PST, and
+`.env` was rewritten at 12:40. Nothing in this repo produces them and I do not know what did.
+No `curated` rows exist on Neon.

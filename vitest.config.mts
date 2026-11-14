@@ -5,6 +5,10 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["**/*.test.ts"],
+    // Integration tests make many round trips to the hosted database; vitest's 5s default
+    // is too tight once that database is not on the same machine.
+    testTimeout: 30000,
+    hookTimeout: 60000,
   },
   resolve: {
     alias: {

@@ -29,11 +29,15 @@ export const PUBLISH_MATCH_THRESHOLD = 0.65;
  * a single publish run above this many newly-created reviews needs an explicit override. */
 export const PUBLISH_SAFETY_CEILING = 5000;
 
+/** How many products are published at once. Keep at or below the database pool size
+ * (DATABASE_POOL_MAX, default 5; set it to 10 or more for a large import). */
+const PUBLISH_CONCURRENCY = Math.max(1, Math.min(8, Number(process.env.DATABASE_POOL_MAX ?? 5) - 1));
+
 /** Only these sources carry the real verifiedPurchase/helpfulVotes signals
  * lib/matching/reviewQuality.ts's heuristic is built around. Every other source's reviews
  * keep qualityScore/verifiedPurchase/helpfulVotes null forever, which lib/matching/
  * index.ts's reviewWeight() treats as neutral, identical to today's behavior. */
-const QUALITY_SCORED_SOURCES = new Set(["amazon_reviews_2023", "sephora_skincare"]);
+const QUALITY_SCORED_SOURCES = new Set(["amazon_reviews_2023", "amazon_reviews_2018", "sephora_skincare"]);
 
 function normalizeText(text: string): string {
   return text.trim().toLowerCase().replace(/\s+/g, " ");
@@ -104,6 +108,7 @@ interface DatasetRowPayload {
     retailerRatingCount?: number;
     retailerRatingSource?: string;
     images?: { url: string; kind?: string }[];
+    specs?: Record<string, string>;
   };
 }
 
@@ -198,7 +203,12 @@ export async function publishEligibleRecords(
   // full historical duplicate coverage.
   const seenTextsByProduct = new Map<string, Set<string>>();
 
-  for (const record of records) {
+  // Records for the same product are processed one after another; different products run
+  // in parallel. Each record costs several database round trips, and against a hosted
+  // database that latency (not CPU) is what makes a large publish take hours when it runs
+  // one record at a time. Grouping by the product the record belongs to keeps the
+  // find-or-create-by-identifier logic below free of races within a product.
+  const processRecord = async (record: (typeof records)[number]): Promise<void> => {
     const existingByExternalId = await prisma.review.findUnique({
       where: { sourceProvider_externalReviewId: { sourceProvider: source, externalReviewId: record.externalId } },
     });
@@ -208,7 +218,7 @@ export async function publishEligibleRecords(
         data: { publishedReviewId: existingByExternalId.id, publishedAt: new Date() },
       });
       alreadyPublished++;
-      continue;
+      return;
     }
 
     let payload: DatasetRowPayload;
@@ -216,11 +226,11 @@ export async function publishEligibleRecords(
       payload = JSON.parse(record.payloadJson) as DatasetRowPayload;
     } catch {
       needsReview++;
-      continue;
+      return;
     }
     if (!payload.text || !payload.text.trim()) {
       needsReview++;
-      continue;
+      return;
     }
 
     // Fuzzy title-match path (e.g. amazon_kaggle): trust only at or above the threshold.
@@ -253,15 +263,17 @@ export async function publishEligibleRecords(
         const baseSlug = slugify(`${c.brand}-${c.name}`);
         const collision = await prisma.product.findUnique({ where: { slug: baseSlug } });
         const slug = collision ? `${baseSlug}-${slugify(identifierValue)}` : baseSlug;
-        product = await prisma.product.create({
+        const createProduct = (slugValue: string) =>
+          prisma.product.create({
           data: {
-            slug,
+            slug: slugValue,
             category: c.category,
             subcategory: c.subcategory ?? null,
             name: c.name,
             brand: c.brand,
             summary: c.summary,
             status: "published",
+            specsJson: c.specs && Object.keys(c.specs).length > 0 ? JSON.stringify(c.specs) : null,
             availabilityCountry: c.availabilityCountry ?? null,
             priceCurrency: c.priceCurrency ?? null,
             priceAmountCents: c.priceAmountCents ?? null,
@@ -281,12 +293,26 @@ export async function publishEligibleRecords(
               : undefined,
           },
         });
+        try {
+          product = await createProduct(slug);
+        } catch (error) {
+          // Two products published at the same moment can pick the same slug (the check above
+          // is not atomic). The identifier is unique per product, so retry once with it.
+          const code = (error as { code?: string }).code;
+          if (code !== "P2002") throw error;
+          const existingNow = await prisma.productIdentifier.findUnique({
+            where: { type_value: { type: identifierType, value: identifierValue } },
+          });
+          product = existingNow
+            ? await prisma.product.findUnique({ where: { id: existingNow.productId } })
+            : await createProduct(`${baseSlug}-${slugify(identifierValue)}`);
+        }
       }
     }
 
     if (!product) {
       needsReview++;
-      continue;
+      return;
     }
 
     const contentHash = contentHashFor(product.id, source, payload.text);
@@ -297,7 +323,7 @@ export async function publishEligibleRecords(
         data: { publishedReviewId: existingByContent.id, publishedAt: new Date() },
       });
       alreadyPublished++;
-      continue;
+      return;
     }
 
     // Keyword-match the review text against the product's own category vocabulary so the
@@ -358,7 +384,31 @@ export async function publishEligibleRecords(
     });
     published++;
     touchedSlugs.add(product.slug);
+  };
+
+  const groups = new Map<string, typeof records>();
+  for (const record of records) {
+    let key = `record:${record.id}`;
+    try {
+      const payload = JSON.parse(record.payloadJson) as { identifierType?: string; identifierValue?: string; create?: { identifierType?: string; identifierValue?: string } };
+      const type = payload.identifierType ?? payload.create?.identifierType;
+      const value = payload.identifierValue ?? payload.create?.identifierValue;
+      if (type && value) key = `${type}:${value}`;
+      else if (record.productSlug) key = `slug:${record.productSlug}`;
+    } catch {
+      // An unparseable payload is handled (counted as needing review) inside processRecord.
+    }
+    const group = groups.get(key);
+    if (group) group.push(record);
+    else groups.set(key, [record]);
   }
+  const queue = [...groups.values()];
+  const workers = Array.from({ length: Math.min(PUBLISH_CONCURRENCY, queue.length) }, async () => {
+    for (let group = queue.shift(); group; group = queue.shift()) {
+      for (const record of group) await processRecord(record);
+    }
+  });
+  await Promise.all(workers);
 
   const pathsToRevalidate: string[] = [];
   if (published > 0) {

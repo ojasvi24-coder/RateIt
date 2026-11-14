@@ -21,6 +21,8 @@ import { PriorityChips } from "@/components/PriorityChips";
 import { FitBadge } from "@/components/FitBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { ProductPhoto } from "@/components/ProductPhoto";
+import { CompareFacts } from "@/components/CompareFacts";
+import type { ComparisonAvailability } from "@/lib/catalog/comparison";
 
 /** Same 3-line shape as app/api/assistant's AssistantResult: one consistent AI-answer
  * contract across /ask and /compare. */
@@ -34,6 +36,8 @@ interface CompareRecommendation {
   bestMatch: CompareAnswerLine | null;
   mostImportantTradeoff: CompareAnswerLine | null;
   alternative: CompareAnswerLine | null;
+  whenItDepends: string | null;
+  evidenceGaps: string[];
   evidenceLimited: boolean;
 }
 
@@ -85,7 +89,11 @@ export function CompareView({
   const [insights, setInsights] = useState<Record<string, Insight> | null>(null);
   const [isLoading, startTransition] = useTransition();
   const [recommendation, setRecommendation] = useState<CompareRecommendation | null>(null);
-  const [recStatus, setRecStatus] = useState<"idle" | "loading" | "done" | "not_configured" | "error">("idle");
+  const [recStatus, setRecStatus] = useState<"idle" | "loading" | "done" | "not_configured" | "error" | "unavailable">("idle");
+  const [recMessage, setRecMessage] = useState<string | null>(null);
+  // Selected products that can no longer be compared (a stale link or a stored selection),
+  // identified by name so the shopper can swap them for another product.
+  const [staleItems, setStaleItems] = useState<ComparisonAvailability[]>([]);
   const [seededFromLink, setSeededFromLink] = useState(false);
 
   const categoryConfig = getCategoryConfig(category);
@@ -115,6 +123,31 @@ export function CompareView({
     };
   }, [category]);
 
+  useEffect(() => {
+    if (categoryProducts.length === 0 || selectedIds.length === 0) {
+      startTransition(() => setStaleItems([]));
+      return;
+    }
+    const unknown = selectedIds.filter((id) => !categoryProducts.some((row) => row.product.id === id));
+    if (unknown.length === 0) {
+      startTransition(() => setStaleItems([]));
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/compare/check?ids=${encodeURIComponent(unknown.join(","))}`)
+      .then((res) => res.json())
+      .then((data: { items: ComparisonAvailability[] }) => {
+        if (cancelled) return;
+        // Only items that are really unavailable; an available product from another
+        // category is simply not part of this category's comparison.
+        setStaleItems(data.items.filter((item) => !item.comparable && (item.category === null || item.category === category || item.block === "not_found")));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [categoryProducts, selectedIds, category]);
+
   // A link into /compare (for example CompareTray's "Compare now", or a product page's
   // "Open in compare") can carry an explicit set of ids. Seed the shared selection with
   // them exactly once on load, rather than fighting the shared hook's own state on every
@@ -124,9 +157,10 @@ export function CompareView({
     if (seededFromLink || initialIds.length === 0) return;
     startTransition(() => {
       setSeededFromLink(true);
-      for (const id of initialIds) {
-        if (!selectedIds.includes(id)) toggle(id);
-      }
+      // The link is an explicit set of products, so it replaces whatever was stored. Adding
+      // to a stored selection (capped at `max`) silently dropped linked products.
+      clear();
+      for (const id of initialIds.slice(0, max)) toggle(id);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seededFromLink, initialIds]);
@@ -186,6 +220,7 @@ export function CompareView({
     startTransition(() => {
       setRecommendation(null);
       setRecStatus("idle");
+      setRecMessage(null);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [validSelectedIds.join(","), priorities.join(",")]);
@@ -203,7 +238,9 @@ export function CompareView({
         return;
       }
       if (!res.ok) {
-        setRecStatus("error");
+        const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+        setRecMessage(body.error ?? null);
+        setRecStatus(body.code === "unavailable" ? "unavailable" : "error");
         return;
       }
       const data = (await res.json()) as CompareRecommendation;
@@ -273,6 +310,32 @@ export function CompareView({
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {staleItems.length > 0 && (
+        <div role="alert" className="rounded-[var(--radius-card)] border-2 border-[var(--color-gold)] bg-[var(--color-gold-bg)] p-4 flex flex-col gap-2">
+          <p className="text-sm font-medium text-[var(--color-text)]">
+            {staleItems.length === 1 ? "One product in this comparison is unavailable." : "Some products in this comparison are unavailable."}
+          </p>
+          <ul className="flex flex-col gap-2">
+            {staleItems.map((item) => (
+              <li key={item.id} className="text-sm text-[var(--color-text)] flex flex-wrap items-center gap-2">
+                <span>
+                  <strong>{item.name ? shortProductName(item.name) : "A product from an older link"}</strong>: {item.message}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => toggle(item.id)}
+                  className="btn-pop bg-[var(--color-bg-raised)] px-3 py-1 text-xs"
+                  aria-label={`Remove ${item.name ?? "unavailable product"} from comparison`}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-[var(--color-text-muted)]">Search below to pick a replacement.</p>
         </div>
       )}
 
@@ -347,6 +410,14 @@ export function CompareView({
         />
       </div>
 
+      {canCompare && (
+        <CompareFacts
+          products={compareProducts}
+          ratings={Object.fromEntries(categoryProducts.map((row) => [row.product.id, row.rating]))}
+          priorities={priorities}
+        />
+      )}
+
       {!canCompare ? (
         <EmptyState
           title="Pick at least two products"
@@ -407,14 +478,14 @@ export function CompareView({
                             {def?.label ?? priorityKey}
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <FitBadge label={cell.label} />
+                            <FitBadge label={cell.label} emptyText="No review evidence" />
                             {isBest && (
                               <span className="text-xs font-semibold text-[var(--color-good)]">Best here</span>
                             )}
                           </div>
                         </div>
                         <p className="text-xs text-[var(--color-text-muted)]">
-                          {cell.fit ? cell.fit.summary : "Not stated"}
+                          {cell.fit ? cell.fit.summary : "No review mentions this priority for this product."}
                         </p>
                       </li>
                     );
@@ -494,7 +565,7 @@ export function CompareView({
                         <td key={product.id} className="p-2 border-b border-[var(--color-border)] align-top">
                           <div className="flex flex-col gap-1">
                             <div className="flex items-center gap-1.5">
-                              <FitBadge label={cell.label} />
+                              <FitBadge label={cell.label} emptyText="No review evidence" />
                               {bestIds.has(product.id) && (
                                 <span className="text-xs font-semibold text-[var(--color-good)]">Best</span>
                               )}
@@ -502,7 +573,7 @@ export function CompareView({
                             <p className="text-xs text-[var(--color-text-muted)]">
                               {cell.fit
                                 ? `${cell.fit.summary} (${cell.fit.supportingReviewIds.length} reviews)`
-                                : "Not stated"}
+                                : "No review mentions this priority for this product."}
                             </p>
                           </div>
                         </td>
@@ -544,23 +615,24 @@ export function CompareView({
               to enable it.
             </p>
           )}
-          {recStatus === "error" && (
-            <p className="text-sm text-[var(--color-primary-dark)]">
-              Could not generate a recommendation. Try again.
+          {(recStatus === "error" || recStatus === "unavailable") && (
+            <p className="text-sm text-[var(--color-primary-dark)]" role="status">
+              {recMessage ?? "The AI summary could not be generated."}
+              {recMessage && /unaffected/i.test(recMessage) ? "" : " The comparison above is unaffected."}
             </p>
           )}
           {recStatus === "done" && recommendation && (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3" data-testid="ai-recommendation">
               {!recommendation.bestMatch ? (
                 <p className="text-sm text-[var(--color-text)]">
-                  Not enough reviews on these priorities to recommend confidently yet.
+                  The reviews do not clearly favor one of these products on your priorities.
                 </p>
               ) : (
                 <ul className="flex flex-col gap-2">
                   {[
-                    { label: "Best match", answer: recommendation.bestMatch },
-                    { label: "Most important trade-off", answer: recommendation.mostImportantTradeoff },
-                    { label: "Alternative", answer: recommendation.alternative },
+                    { label: "Better fit for your priorities", answer: recommendation.bestMatch },
+                    { label: "Why you might pick the other", answer: recommendation.alternative },
+                    { label: "Main trade-off", answer: recommendation.mostImportantTradeoff },
                   ]
                     .filter((row): row is { label: string; answer: CompareAnswerLine } => row.answer !== null)
                     .map((row) => (
@@ -574,12 +646,28 @@ export function CompareView({
                         </p>
                       </li>
                     ))}
-                  {recommendation.evidenceLimited && (
-                    <li className="text-xs text-[var(--color-text-muted)]">
-                      Evidence for this is thinner than usual; take it as a starting point, not the final word.
-                    </li>
-                  )}
                 </ul>
+              )}
+              {recommendation.whenItDepends && (
+                <p className="text-sm text-[var(--color-text)]">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+                    It depends
+                  </span>
+                  <br />
+                  {recommendation.whenItDepends}
+                </p>
+              )}
+              {recommendation.evidenceGaps.length > 0 && (
+                <ul className="text-xs text-[var(--color-text-muted)] flex flex-col gap-0.5">
+                  {recommendation.evidenceGaps.map((gap) => (
+                    <li key={gap}>Evidence gap: {gap}</li>
+                  ))}
+                </ul>
+              )}
+              {recommendation.evidenceLimited && recommendation.bestMatch && (
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  Evidence for this is thinner than usual; take it as a starting point, not the final word.
+                </p>
               )}
             </div>
           )}

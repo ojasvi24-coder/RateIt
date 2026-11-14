@@ -40,24 +40,28 @@ not a sourced GIF, and is disabled under `prefers-reduced-motion: reduce`.
 
 ## Database
 
-Both local development and production use the same real Postgres database provisioned
-through the Vercel Marketplace (see DECISIONS.md for the full provider-switch writeup).
-`DATABASE_URL` (and related `*_URL` variables) come from Vercel's own environment, pulled
-locally with `vercel env pull .env.local` (requires `vercel login` and the project linked
-via `vercel link`). This repo previously used local SQLite for dev; that path was retired
-when the datasource switched to `postgresql`, since Prisma ties a schema's provider to one
-database technology for every environment, not per-environment.
+The app runs on Neon Postgres (free plan works). Prisma ORM talks to it through the standard
+`pg` driver, which is what Neon recommends on Vercel. Two connection strings are used:
+`DATABASE_URL` is Neon's pooled string and is used by the app and the importers;
+`DATABASE_URL_UNPOOLED` is the direct string and is used only for migrations
+(`prisma7.config.ts`). Local development and production share one database unless you create
+a Neon branch (`neon checkout <name>`) for local work. See DECISIONS.md, "Moved the database to
+Neon".
 
 ## Run it locally
 
 ```bash
 npm install
-vercel link                  # one-time: connect this checkout to the rate-it Vercel project
-vercel env pull .env.local   # pulls the real DATABASE_URL and related env vars
-npx prisma migrate deploy --config prisma7.config.ts   # applies the Postgres schema
-npx prisma db seed           # loads fixture data for local dev/tests, not customer-facing
+npm i -g neon@latest         # one-time: the Neon CLI
+neon login                   # one-time: opens a browser
+neon deploy                  # writes DATABASE_URL and DATABASE_URL_UNPOOLED into .env
+npx prisma migrate deploy --config prisma7.config.ts   # creates the tables
+npx prisma db seed --config prisma7.config.ts          # fixture data for dev/tests, not customer-facing
 npm run dev
 ```
+
+If you deploy on Vercel, also set `DATABASE_URL` in the project's environment variables.
+The catalog itself is not in the repo: build it with the `catalog:*` commands below.
 
 Open [http://localhost:3000](http://localhost:3000). `npx prisma studio` opens a local
 data browser against the same database if you want to inspect it directly.
@@ -147,6 +151,10 @@ npm run catalog:check-images                # flag image URLs that no longer loa
 npm run catalog:enrich-amazon -- --category Electronics --max-products 40 --dry-run
 npm run catalog:enrich-amazon -- --category Electronics   # the full, repeatable import
 npm run catalog:enrich-amazon -- --category all
+npm run catalog:enrich-amazon -- --category Electronics --release 2018   # older release, deduped
+npm run catalog:create-amazon -- --category Electronics --dry-run        # add new complete listings
+npm run catalog:eval-prompts                # current vs revised LLM prompts, same examples
+npm run catalog:verify-compare              # browser check of /compare (needs two servers, see script)
 ```
 
 `catalog:enrich-amazon` adds reviews for products we already have from Amazon Reviews 2023

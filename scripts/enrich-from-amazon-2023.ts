@@ -4,6 +4,7 @@ import path from "node:path";
 import { prisma } from "../lib/db";
 import { stageRetailRows, type RetailRow } from "../lib/datasets/stageRetailRows";
 import { publishEligibleRecords } from "../lib/datasets/publish";
+import { ensureAmazon2023SourceRule } from "../lib/datasets/amazonSourceRules";
 import {
   AMAZON_REVIEWS_2023_PRICE_TEXT,
   AMAZON_REVIEWS_2023_SNAPSHOT_DATE,
@@ -15,6 +16,9 @@ import {
   TopReviews,
   classifyReviewText,
   ensureDownloaded,
+  metaSpecs,
+  normalize2018Row,
+  review2018FileUrl,
   isPlausibleAsin,
   matchReview,
   metaFileUrl,
@@ -70,8 +74,14 @@ import { getCategoryConfig, isKnownCategory } from "../lib/matching/categories";
  *          --cache-dir <dir>     default .cache/amazon-reviews-2023
  */
 
-const PROVIDER = "amazon_reviews_2023";
-const DATASET_ID = "McAuley-Lab/Amazon-Reviews-2023";
+// --release 2018 reads the older Amazon Review Data (2018) instead. Same selection and the
+// same staging path, with a different source id. Cross-release duplicates are removed because
+// the text of every review already on file for a product (from any source) is checked first.
+const releaseFlagIndex = process.argv.indexOf("--release");
+const RELEASE: "2018" | "2023" = releaseFlagIndex >= 0 && process.argv[releaseFlagIndex + 1] === "2018" ? "2018" : "2023";
+const PROVIDER = RELEASE === "2018" ? "amazon_reviews_2018" : "amazon_reviews_2023";
+const DATASET_ID = RELEASE === "2018" ? "McAuley-Lab/Amazon-Review-Data-2018" : "McAuley-Lab/Amazon-Reviews-2023";
+const AMAZON_SOURCES = ["amazon_reviews_2023", "amazon_reviews_2018"];
 const SKIP_PROGRESS_EVERY = 5_000_000;
 
 /**
@@ -104,6 +114,7 @@ const has = (name: string) => flag(name) !== undefined;
 interface ProductState extends TargetProduct {
   priceOk: boolean;
   hasUsableImage: boolean;
+  hasSpecs: boolean;
   existingAmazonReviews: number;
   top: TopReviews;
   resolvedParent: string | null;
@@ -130,6 +141,7 @@ interface CategoryReport {
   metaTitleMismatch: Record<string, number>;
   pricesFilled: number;
   imagesFilled: number;
+  specsFilled: number;
   imageHostNotAllowed: number;
   eligibilityRefreshed: number;
 }
@@ -146,6 +158,32 @@ async function enrichCategory(category: string): Promise<CategoryReport> {
     throw new Error(`Unknown --category "${category}". Use one of: ${Object.keys(AMAZON_FILE_TO_PRODUCT_CATEGORIES).join(", ")}, all`);
   }
 
+  if (RELEASE === "2023" && !dryRun) await ensureAmazon2023SourceRule();
+  if (RELEASE === "2018" && !dryRun) {
+    // Same position as the 2023 release (see DECISIONS.md): the 2018 page names no data
+    // licence, only "please cite". Local, non-commercial dev use only; flip these three to
+    // false before any public or commercial deployment.
+    console.warn(
+      `Ensuring SourceRule "${PROVIDER}": storage, display and AI processing allowed for LOCAL, NON-COMMERCIAL DEV USE ONLY. ` +
+        "The Amazon Review Data (2018) page names no data licence (it asks users to cite Ni, Li and McAuley, EMNLP 2019).",
+    );
+    await prisma.sourceRule.upsert({
+      where: { provider: PROVIDER },
+      create: {
+        provider: PROVIDER,
+        storageAllowed: true,
+        displayAllowed: true,
+        aiProcessingAllowed: true,
+        retentionNote:
+          "Local, non-commercial class-project dev import only. No data licence is named for Amazon Review Data (2018); cite Ni, Li, McAuley (EMNLP 2019). Same treatment as amazon_reviews_2023. See DECISIONS.md.",
+        refreshNote:
+          "Streams categoryFiles/<Category>.json.gz from mcauleylab.ucsd.edu, matched to existing products by exact asin, deduped against every review already on file by normalized text.",
+        deletionNote:
+          "To remove: set the three SourceRule booleans to false, then delete Review rows where sourceProvider='amazon_reviews_2018'.",
+      },
+      update: {},
+    });
+  }
   const rule = await prisma.sourceRule.findUnique({ where: { provider: PROVIDER } });
   if (!rule || !rule.storageAllowed || !rule.displayAllowed) {
     throw new Error(`SourceRule for "${PROVIDER}" is missing or not storage/display allowed. Nothing will be imported.`);
@@ -171,6 +209,7 @@ async function enrichCategory(category: string): Promise<CategoryReport> {
     metaTitleMismatch: {},
     pricesFilled: 0,
     imagesFilled: 0,
+    specsFilled: 0,
     imageHostNotAllowed: 0,
     eligibilityRefreshed: 0,
   };
@@ -191,6 +230,7 @@ async function enrichCategory(category: string): Promise<CategoryReport> {
       availabilityCountry: true,
       priceCurrency: true,
       priceAmountCents: true,
+      specsJson: true,
       identifiers: { where: { type: "asin" }, select: { value: true } },
       images: { select: { url: true, kind: true, broken: true } },
       reviews: { select: { text: true, sourceProvider: true } },
@@ -211,7 +251,9 @@ async function enrichCategory(category: string): Promise<CategoryReport> {
   for (const p of sampled) {
     const identifier = p.identifiers[0].value;
     const existingTexts = p.reviews.map((r) => normalizeForDistinct(r.text));
-    const existingAmazon = p.reviews.filter((r) => r.sourceProvider === PROVIDER).length;
+    // Budget counts reviews already on file from either Amazon release, so the two releases
+    // together never push a product past --max-per-product.
+    const existingAmazon = p.reviews.filter((r) => AMAZON_SOURCES.includes(r.sourceProvider)).length;
     states.set(identifier, {
       productId: p.id,
       slug: p.slug,
@@ -220,6 +262,7 @@ async function enrichCategory(category: string): Promise<CategoryReport> {
       identifier,
       priceOk: p.priceCurrency === "USD" && (p.priceAmountCents ?? 0) > 0,
       hasUsableImage: p.images.some(isUsableImage),
+      hasSpecs: Boolean(p.specsJson),
       existingAmazonReviews: existingAmazon,
       top: new TopReviews(Math.max(0, maxPerProduct - existingAmazon), existingTexts),
       resolvedParent: null,
@@ -230,11 +273,15 @@ async function enrichCategory(category: string): Promise<CategoryReport> {
   if (sampled.length === 0) return report;
 
   // ---- 2. Files. ----
-  const reviewPath = path.join(cacheDir, `${category}.jsonl.gz`);
+  const skipMeta = has("skip-meta") || RELEASE === "2018";
+  const reviewPath =
+    RELEASE === "2018"
+      ? path.join(flag("cache-dir") ?? path.join(".cache", "amazon-reviews-2018"), `${category}.json.gz`)
+      : path.join(cacheDir, `${category}.jsonl.gz`);
   const metaPath = path.join(cacheDir, `meta_${category}.jsonl.gz`);
   if (!has("no-download")) {
-    await ensureDownloaded(reviewFileUrl(category), reviewPath, (m) => console.error(`  ${m}`));
-    if (!has("skip-meta")) await ensureDownloaded(metaFileUrl(category), metaPath, (m) => console.error(`  ${m}`));
+    await ensureDownloaded(RELEASE === "2018" ? review2018FileUrl(category) : reviewFileUrl(category), reviewPath, (m) => console.error(`  ${m}`));
+    if (!skipMeta) await ensureDownloaded(metaFileUrl(category), metaPath, (m) => console.error(`  ${m}`));
   }
 
   // ---- 3. Review scan. ----
@@ -243,13 +290,16 @@ async function enrichCategory(category: string): Promise<CategoryReport> {
   for await (const line of streamGzipLines(reviewPath, { maxLines: scanLimit, allowTruncated })) {
     scanned++;
     if (scanned % SKIP_PROGRESS_EVERY === 0) console.error(`  scanned ${(scanned / 1e6).toFixed(0)}M review lines, matched ${report.reviewLinesMatched}`);
-    const { parentAsin, asin } = peekAsins(line);
+    const peeked = peekAsins(line);
+    // The 2018 release has no parent_asin: a row's own asin is the only key.
+    const parentAsin = RELEASE === "2018" ? peeked.asin : peeked.parentAsin;
+    const asin = peeked.asin;
     if (!parentAsin) continue;
     if (!targets.has(parentAsin) && !(asin && targets.has(asin))) continue;
 
     let row: AmazonReviewRow;
     try {
-      row = JSON.parse(line) as AmazonReviewRow;
+      row = RELEASE === "2018" ? normalize2018Row(JSON.parse(line)) : (JSON.parse(line) as AmazonReviewRow);
     } catch {
       continue;
     }
@@ -287,7 +337,7 @@ async function enrichCategory(category: string): Promise<CategoryReport> {
 
   // ---- 4. Metadata scan (price and image repair). ----
   const metaByParent = new Map<string, AmazonMetaRow>();
-  if (!has("skip-meta")) {
+  if (!skipMeta) {
     const wanted = new Set<string>();
     for (const s of states.values()) {
       wanted.add(s.identifier);
@@ -311,9 +361,10 @@ async function enrichCategory(category: string): Promise<CategoryReport> {
     meta: AmazonMetaRow;
     priceCents: number | null;
     imageUrls: string[];
+    specs: Record<string, string> | null;
   }[] = [];
   for (const state of states.values()) {
-    if (state.priceOk && state.hasUsableImage) continue;
+    if (state.priceOk && state.hasUsableImage && state.hasSpecs) continue;
     const meta = metaByParent.get(state.identifier) ?? (state.resolvedParent ? metaByParent.get(state.resolvedParent) : undefined);
     if (!meta) continue;
     report.metaFound++;
@@ -333,8 +384,11 @@ async function enrichCategory(category: string): Promise<CategoryReport> {
       imageUrls = urls.filter(isAllowedImageUrl).slice(0, 3);
       if (urls.length > 0 && imageUrls.length === 0) report.imageHostNotAllowed++;
     }
-    if (priceCents !== null || imageUrls.length > 0) repairs.push({ state, meta, priceCents, imageUrls });
+    const foundSpecs = state.hasSpecs ? {} : metaSpecs(meta);
+    const specs = Object.keys(foundSpecs).length > 0 ? foundSpecs : null;
+    if (priceCents !== null || imageUrls.length > 0 || specs) repairs.push({ state, meta, priceCents, imageUrls, specs });
   }
+  report.specsFilled = repairs.filter((r) => r.specs !== null).length;
   report.pricesFilled = repairs.filter((r) => r.priceCents !== null).length;
   report.imagesFilled = repairs.filter((r) => r.imageUrls.length > 0).length;
 
@@ -369,7 +423,15 @@ async function enrichCategory(category: string): Promise<CategoryReport> {
   }
 
   // ---- 7. Writes. ----
-  for (const { state, priceCents, imageUrls, meta } of repairs) {
+  for (const { state, priceCents, imageUrls, meta, specs } of repairs) {
+    if (specs) {
+      await withRetry("specs repair", () =>
+        prisma.product.updateMany({
+          where: { id: state.productId, specsJson: null },
+          data: { specsJson: JSON.stringify(specs) },
+        }),
+      );
+    }
     if (priceCents !== null) {
       await withRetry("price repair", () =>
         prisma.product.update({

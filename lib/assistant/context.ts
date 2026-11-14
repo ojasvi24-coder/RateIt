@@ -59,6 +59,8 @@ const MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE = 2;
  * has to actually be this small. */
 const MAX_GROUNDING_REVIEWS = 18;
 const MAX_GROUNDING_PRODUCTS = 25;
+/** How many keyword matches are fetched before ranking down to MAX_GROUNDING_PRODUCTS. */
+const KEYWORD_CANDIDATE_POOL = 400;
 /** Below this many keyword matches, the match is too thin to trust as "the relevant
  * products"; fall back to a representative sample instead. */
 const MIN_KEYWORD_MATCHES = 5;
@@ -104,9 +106,27 @@ async function selectGroundingProducts(query: string | undefined, baseWhere: Pri
         ]),
       },
       orderBy: { id: "asc" },
-      take: MAX_GROUNDING_PRODUCTS,
+      take: KEYWORD_CANDIDATE_POOL,
     });
-    if (matches.length >= MIN_KEYWORD_MATCHES) return matches;
+    // Taking the first 25 by id returned laptop bags and memory ahead of the laptop itself
+    // for the query "laptop". Rank by where the keywords hit instead: the product name counts
+    // most, then brand, then category and summary, and products with more detailed reviews
+    // break ties (they give the model more to work with).
+    const ranked = matches
+      .map((product) => {
+        let score = 0;
+        for (const keyword of keywords) {
+          if (product.name.toLowerCase().includes(keyword)) score += 3;
+          if (product.brand.toLowerCase().includes(keyword)) score += 2;
+          if (product.category.toLowerCase().includes(keyword)) score += 1;
+          if (product.summary.toLowerCase().includes(keyword)) score += 1;
+        }
+        return { product, score: score + Math.min(2, Math.log10(1 + product.qualifyingReviewCount)) };
+      })
+      .sort((a, b) => b.score - a.score || a.product.id.localeCompare(b.product.id))
+      .slice(0, MAX_GROUNDING_PRODUCTS)
+      .map((entry) => entry.product);
+    if (matches.length >= MIN_KEYWORD_MATCHES) return ranked;
   }
 
   const categories = getAllCategoryConfigs().map((c) => c.category);

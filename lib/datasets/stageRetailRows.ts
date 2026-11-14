@@ -37,6 +37,9 @@ const RetailCreateSchema = z.object({
   retailerRatingCount: z.number().optional(),
   retailerRatingSource: z.string().optional(),
   images: z.array(z.object({ url: z.string().url(), kind: z.string().optional() })).optional(),
+  /** Factual attributes from the source's own metadata (for example "Item model number").
+   * Never inferred. Shown in the comparison's specs rows. */
+  specs: z.record(z.string(), z.string()).optional(),
 });
 
 const RetailRowSchema = z.object({
@@ -134,47 +137,63 @@ export async function stageRetailRows(options: StageRetailRowsOptions): Promise<
   let duplicate = 0;
   let failed = 0;
 
+  // Batched: one query finds which rows are already staged, and the new ones go in with a
+  // single insert. Row by row this cost two round trips per review, which is hours of
+  // latency against a hosted database for a large import. skipDuplicates keeps it safe if a
+  // concurrent run staged the same row between the check and the insert.
+  const candidates: { row: RetailRow; externalId: string }[] = [];
   for (const row of options.rows) {
     processed++;
     if (!row.text || !row.text.trim()) {
       failed++;
       continue;
     }
-
     const externalId = `${options.source}:${options.datasetId}:${options.config}:${row.externalReviewId}`;
-
     if (options.dryRun) {
       staged++;
       continue;
     }
+    candidates.push({ row, externalId });
+  }
 
+  if (candidates.length > 0) {
     try {
-      const existing = await prisma.datasetImportRecord.findUnique({ where: { externalId } });
-      if (existing) {
-        duplicate++;
-        continue;
+      const existing = new Set<string>();
+      for (let i = 0; i < candidates.length; i += 400) {
+        const found = await prisma.datasetImportRecord.findMany({
+          where: { externalId: { in: candidates.slice(i, i + 400).map((c) => c.externalId) } },
+          select: { externalId: true },
+        });
+        for (const f of found) existing.add(f.externalId);
       }
-      await prisma.datasetImportRecord.create({
-        data: {
-          source: options.source,
-          datasetId: options.datasetId,
-          config: options.config,
-          split: "full",
-          rowIndex: row.rowIndex,
-          externalId,
-          payloadJson: JSON.stringify(row),
-        },
-      });
-      staged++;
+      const fresh = candidates.filter((c, index) => !existing.has(c.externalId) && candidates.findIndex((o) => o.externalId === c.externalId) === index);
+      duplicate += candidates.length - fresh.length;
+      for (let i = 0; i < fresh.length; i += 200) {
+        const batch = fresh.slice(i, i + 200);
+        const result = await prisma.datasetImportRecord.createMany({
+          data: batch.map(({ row, externalId }) => ({
+            source: options.source,
+            datasetId: options.datasetId,
+            config: options.config,
+            split: "full",
+            rowIndex: row.rowIndex,
+            externalId,
+            payloadJson: JSON.stringify(row),
+          })),
+          skipDuplicates: true,
+        });
+        staged += result.count;
+        duplicate += batch.length - result.count;
+      }
     } catch (error) {
-      failed++;
+      failed += candidates.length;
       if (run) {
         await prisma.ingestionIssue.create({
           data: {
             ingestionRunId: run.id,
             type: "validation_error",
             message: error instanceof Error ? error.message : String(error),
-            rawPayload: JSON.stringify(row),
+            rawPayload: JSON.stringify({ rows: candidates.length }),
           },
         });
       }

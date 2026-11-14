@@ -78,3 +78,4 @@ scripts/ranker-train/__pycache__/
 
 # Amazon Reviews 2023 raw downloads (multi-GB, local only, never commit dataset content)
 .cache/
+.neon

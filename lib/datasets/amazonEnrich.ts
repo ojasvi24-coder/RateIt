@@ -319,3 +319,66 @@ export class TopReviews {
     return [...this.items];
   }
 }
+
+// ---------------------------------------------------------------------------------------
+// Specs from the dataset's own metadata
+// ---------------------------------------------------------------------------------------
+
+/** Detail keys that are bookkeeping or marketing, not a spec a shopper compares on. */
+const NON_SPEC_KEYS = /^(asin|best sellers rank|customer reviews|date first available|is discontinued by manufacturer|department|manufacturer|item model number|product dimensions|item weight|package dimensions|shipping weight)$/i;
+/** Keys that are real, comparable specs and worth keeping even though some look like the above. */
+const ALWAYS_SPEC_KEYS = /^(item model number|item weight|product dimensions|batteries|battery average life|screen size|display size|resolution|connectivity technology|wireless communication technology|memory storage capacity|hard disk size|ram|processor|operating system|color|material|compatible devices|special feature|special features|model name|number of items)/i;
+
+export function metaSpecs(meta: AmazonMetaRow, maxSpecs = 8): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [rawKey, rawValue] of Object.entries(meta.details ?? {})) {
+    const key = rawKey.trim();
+    const value = typeof rawValue === "string" ? rawValue.replace(/\s+/g, " ").trim() : "";
+    if (!key || !value || value.length > 80 || key.length > 40) continue;
+    if (NON_SPEC_KEYS.test(key) && !ALWAYS_SPEC_KEYS.test(key)) continue;
+    if (/^(true|false|n\/a|none|unknown)$/i.test(value)) continue;
+    out[key] = value;
+    if (Object.keys(out).length >= maxSpecs) break;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------
+// Amazon Review Data (2018) rows
+// ---------------------------------------------------------------------------------------
+
+export const AMAZON_2018_BASE_URL = "https://mcauleylab.ucsd.edu/public_datasets/data/amazon_v2";
+export function review2018FileUrl(category: string): string {
+  return `${AMAZON_2018_BASE_URL}/categoryFiles/${category}.json.gz`;
+}
+
+export interface Amazon2018ReviewRow {
+  overall?: number;
+  vote?: string;
+  verified?: boolean;
+  reviewerID?: string;
+  asin: string;
+  reviewText?: string;
+  summary?: string;
+  unixReviewTime?: number;
+}
+
+/** Maps a 2018-release row into the shape the 2023-release code already uses, so both
+ * releases share one selection and staging path. The 2018 release has no parent_asin, so
+ * parent_asin is set to the row's own asin: a 2018 row matches a product only when its asin
+ * is exactly an asin we hold for that product (exact variant). Timestamps there are in
+ * seconds. */
+export function normalize2018Row(row: Amazon2018ReviewRow): AmazonReviewRow {
+  const votes = row.vote ? Number.parseInt(row.vote.replace(/,/g, ""), 10) : 0;
+  return {
+    rating: row.overall,
+    title: row.summary,
+    text: row.reviewText ?? "",
+    asin: row.asin,
+    parent_asin: row.asin,
+    user_id: row.reviewerID,
+    timestamp: row.unixReviewTime ? row.unixReviewTime * 1000 : undefined,
+    helpful_vote: Number.isFinite(votes) ? votes : 0,
+    verified_purchase: row.verified,
+  };
+}

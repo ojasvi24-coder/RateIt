@@ -27,8 +27,18 @@ const CONFIG: Record<FitLabel, { text: string; icon: string; bg: string; fg: str
   },
 };
 
-export function FitBadge({ label, className }: { label: FitLabel; className?: string }) {
-  const cfg = CONFIG[label];
+export function FitBadge({
+  label,
+  className,
+  emptyText,
+}: {
+  label: FitLabel;
+  className?: string;
+  /** Replaces "Not enough reviews yet" for the no-evidence state, where a surface needs
+   * more precise wording (the comparison says no review covers the priority). */
+  emptyText?: string;
+}) {
+  const cfg = label === "not_enough_reviews" && emptyText ? { ...CONFIG[label], text: emptyText } : CONFIG[label];
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold border-2 border-[var(--color-ink)] shadow-[var(--shadow-pop-sm)] ${className ?? ""}`}
