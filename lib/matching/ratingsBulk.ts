@@ -37,7 +37,7 @@ export async function aggregateRatingsBySlug(slugs: string[]): Promise<Map<strin
                avg((rating / "ratingScale") * 5)
                  filter (where rating is not null and "ratingScale" is not null and "ratingScale" > 0) as average
         from "Review"
-        where "productId" = any(${chunk}::text[])
+        where "productId" = any(${chunk}::text[]) and status = 'published'
         group by "productId"`),
   );
   const statsByDbId = new Map(statRows.map((row) => [row.productId, row]));

@@ -1,8 +1,8 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getProduct, reviewsForProduct } from "@/lib/matching";
-import { disallowedReviewIds } from "@/lib/assistant/context";
+import { mapReview } from "@/lib/matching";
+import { aiBlockedProviders } from "@/lib/catalog/aiPolicy";
 import { strongestReviews } from "@/lib/catalog/evidence";
 import { selectComparisonExcerpts, truncateExcerpt } from "@/lib/catalog/comparison";
 import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
@@ -53,11 +53,15 @@ export interface ProductSummaryResult {
   /** Present for v2 summaries: a specific claim the excerpts do not cover. */
   evidenceNote: string | null;
   promptVersion: PromptVersion;
+  /** Product.reviewVersion this summary was built from. */
+  reviewVersion: number;
   generatedAt: string;
   cached: boolean;
 }
 
 type SummaryPayload = Omit<ProductSummaryResult, "generatedAt" | "cached">;
+/** What runProductSummary returns: the model's part, before the version it was built from is added. */
+type ModelSummary = Omit<SummaryPayload, "reviewVersion">;
 
 function parseCachedPayload(payload: string): SummaryPayload | null {
   try {
@@ -72,6 +76,7 @@ function parseCachedPayload(payload: string): SummaryPayload | null {
       evidenceNote: parsed.evidenceNote ?? null,
       // Summaries written before prompt versions existed came from the v1 prompt.
       promptVersion: parsed.promptVersion ?? "v1",
+      reviewVersion: parsed.reviewVersion ?? 0,
     };
   } catch {
     return null;
@@ -143,7 +148,7 @@ export async function runProductSummary(
   product: Product,
   reviews: Review[],
   version: PromptVersion,
-): Promise<SummaryPayload | null> {
+): Promise<ModelSummary | null> {
   const input = buildSummaryInput(product, reviews, version);
   try {
     const common = {
@@ -190,46 +195,64 @@ export async function runProductSummary(
   }
 }
 
+export interface SummarySource {
+  product: Product;
+  dbId: string;
+  /** Product.reviewVersion: changes on every community-review write for this product. */
+  reviewVersion: number;
+  qualifyingReviewCount: number;
+  /** The product's stored summary, loaded together with the product row the page already read. */
+  cached: { payload: string; reviewCountAtGen: number; generatedAt: Date } | null;
+}
+
+/** How many of a product's strongest reviews a summary is built from on a cache miss. */
+const SUMMARY_REVIEW_FETCH = 40;
+
 /**
- * Grounded AI summary for one product, cached in ProductAiSummary and regenerated when the
- * review count changed or the prompt version did, so a page view does not always cost a live
- * API call. Returns null when GROQ_API_KEY is unset, the product has no reviews, or the call
- * fails, so callers render nothing rather than an error. The rest of the product page does not
- * depend on it.
+ * The AI summary for one product, from the row the page already loaded. A stored summary is
+ * reused, at no extra database query and no model call, while the prompt version, the product's
+ * review-data version and its qualifying-review count all still match; any community write for
+ * this product changes the version and so makes exactly this product's summary stale. On a miss a
+ * bounded set of the product's strongest reviews is fetched, the model is called once, and the
+ * result is stored. Returns null if there is nothing usable and the model cannot be reached; the
+ * rest of the product page never depends on it.
  */
-export async function generateProductSummary(productId: string): Promise<ProductSummaryResult | null> {
-  if (!process.env.GROQ_API_KEY) return null;
-
-  const product = await getProduct(productId);
-  if (!product) return null;
-  const blocked = await disallowedReviewIds(productId);
-  const reviews = (await reviewsForProduct(productId)).filter((r) => !blocked.has(r.id));
-  if (reviews.length === 0) return null;
-
+export async function getProductSummary(source: SummarySource): Promise<ProductSummaryResult | null> {
   const version = resolvePromptVersion("productSummary");
-  const dbProduct = await prisma.product.findUnique({ where: { slug: productId }, include: { aiSummary: true } });
-  if (dbProduct?.aiSummary && dbProduct.aiSummary.reviewCountAtGen === reviews.length) {
-    const parsed = parseCachedPayload(dbProduct.aiSummary.payload);
-    if (parsed && parsed.promptVersion === version) {
-      return { ...parsed, generatedAt: dbProduct.aiSummary.generatedAt.toISOString(), cached: true };
+
+  if (source.cached) {
+    const parsed = parseCachedPayload(source.cached.payload);
+    if (
+      parsed &&
+      parsed.promptVersion === version &&
+      parsed.reviewVersion === source.reviewVersion &&
+      source.cached.reviewCountAtGen === source.qualifyingReviewCount
+    ) {
+      return { ...parsed, generatedAt: source.cached.generatedAt.toISOString(), cached: true };
     }
   }
 
-  const result = await runProductSummary(product, reviews, version);
+  if (!process.env.GROQ_API_KEY) return null;
+
+  const blocked = await aiBlockedProviders();
+  const rows = await prisma.review.findMany({
+    where: { productId: source.dbId, status: "published", ...(blocked.size > 0 ? { sourceProvider: { notIn: [...blocked] } } : {}) },
+    orderBy: [{ qualityScore: { sort: "desc", nulls: "last" } }, { publishedAt: "desc" }],
+    take: SUMMARY_REVIEW_FETCH,
+    include: { attributeMentions: true },
+  });
+  if (rows.length === 0) return null;
+  const reviews = rows.map((row) => mapReview({ ...row, media: [] }, source.product.id));
+
+  const result = await runProductSummary(source.product, reviews, version);
   if (!result) return null;
+  const payload: SummaryPayload = { ...result, reviewVersion: source.reviewVersion };
 
   const now = new Date();
   await prisma.productAiSummary.upsert({
-    where: { productId: dbProduct!.id },
-    update: { model: PRIMARY_MODEL, payload: JSON.stringify(result), reviewCountAtGen: reviews.length, generatedAt: now },
-    create: {
-      productId: dbProduct!.id,
-      model: PRIMARY_MODEL,
-      payload: JSON.stringify(result),
-      reviewCountAtGen: reviews.length,
-      generatedAt: now,
-    },
+    where: { productId: source.dbId },
+    update: { model: PRIMARY_MODEL, payload: JSON.stringify(payload), reviewCountAtGen: source.qualifyingReviewCount, generatedAt: now },
+    create: { productId: source.dbId, model: PRIMARY_MODEL, payload: JSON.stringify(payload), reviewCountAtGen: source.qualifyingReviewCount, generatedAt: now },
   });
-
-  return { ...result, generatedAt: now.toISOString(), cached: false };
+  return { ...payload, generatedAt: now.toISOString(), cached: false };
 }

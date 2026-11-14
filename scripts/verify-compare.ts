@@ -163,8 +163,8 @@ async function checkRendered(page: Page, label: string, viewport: string, names:
 }
 
 async function runAi(page: Page): Promise<{ text: string; ok: boolean }> {
-  await page.getByRole("button", { name: /Get AI recommendation/ }).click();
-  const done = page.locator('[data-testid="ai-recommendation"]');
+  await page.getByRole("button", { name: /Which one fits my priorities better/ }).click();
+  const done = page.locator('[data-testid="ask-answer"]');
   const failed = page.locator('[role="status"]');
   await Promise.race([done.waitFor({ timeout: 90000 }), failed.first().waitFor({ timeout: 90000 })]);
   const ok = await done.isVisible().catch(() => false);
@@ -235,7 +235,7 @@ async function main(): Promise<void> {
         } else {
           await openCompare(failing, FAILING_AI_URL, exact.map((p) => p.slug));
           const ai = await runAi(failing);
-          record(`AI failure [${viewport.name}]: shows a clear message`, !ai.ok && /unaffected/i.test(ai.text), ai.text.slice(0, 160));
+          record(`AI failure [${viewport.name}]: shows a clear message`, !ai.ok && /still works|unaffected/i.test(ai.text), ai.text.slice(0, 160));
           const body = (await failing.locator("body").innerText()).replace(/\s+/g, " ");
           record(`AI failure [${viewport.name}]: table still shows prices and facts`, (body.match(/\$\d[\d,]*\.\d{2}/g) ?? []).length >= 2 && /Reviews on file/.test(body));
           await failing.screenshot({ path: path.join(".cache", "verify", `ai-failure-${viewport.name}.png`), fullPage: true });

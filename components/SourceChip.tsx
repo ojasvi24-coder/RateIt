@@ -5,6 +5,7 @@ const SOURCE_LABELS: Record<SourceType, string> = {
   forum: "Forum",
   video: "Video",
   creator: "Creator",
+  community: "Rate It community review",
 };
 
 const DISCLOSURE_LABELS: Record<Disclosure, string> = {

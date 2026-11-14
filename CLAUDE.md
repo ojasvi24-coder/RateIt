@@ -56,10 +56,11 @@ Hypotheses (never present as proven):
    verified current USD price, or an explicit "Price unavailable" state. Never convert,
    relabel, or guess a price or a country; "not stated" beats a guess every time.
 5. No dark patterns, no urgency timers, no fake scarcity, no forced signup. No fake
-   testimonials, fake user counts, fake ratings of RateIt itself, or invented press. No
-   real user accounts exist yet: `/saved` is local-only (no login), `/admin` is gated by a
-   single shared token, not a real auth system. See `DECISIONS.md` for the documented path
-   to real auth.
+   testimonials, fake user counts, fake ratings of RateIt itself, or invented press. Accounts
+   are optional and only for writing and managing community reviews (email and password,
+   signed session cookie, see `DECISIONS.md`); every other surface works without one, and a
+   review can always be written anonymously. `/saved` is local-only (no login), `/admin` is
+   gated by a single shared token, not a real auth system.
 6. Accessibility: WCAG AA contrast, full keyboard use, visible focus, semantic HTML, alt
    text, prefers-reduced-motion respected. Never use color alone for meaning (Good fit and
    Trade-off need icon plus text).

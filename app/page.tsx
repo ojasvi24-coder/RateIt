@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { HeroSearch } from "@/components/HeroSearch";
-import { ProductIllustration } from "@/components/illustrations/ProductIllustration";
+import { CategoryIcon } from "@/components/CategoryIcon";
 import { ProductPhoto } from "@/components/ProductPhoto";
+import { ttlMemo } from "@/lib/cache/memo";
+import { Sparkle } from "@/components/Sparkle";
+import { getCategoryIndex } from "@/lib/catalog/categoryIndex";
+import { mentionCount } from "@/lib/ranking/evidence";
 import { getCatalogStats, getMostReviewed, getPopulatedCategories, getProductsWithPhotos } from "@/lib/catalogStats";
 import { getCategoryConfig } from "@/lib/matching/categories";
 import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
@@ -17,65 +21,100 @@ const TILE_BADGES = ["badge-purple", "badge-lime", "badge-hotpink", "badge-coral
 const MOST_REVIEWED_MIN_REVIEWS = 5;
 const MOST_REVIEWED_MAX_CARDS = 4;
 
-/** Minimum real products before a category earns a suggested search prompt: a category
- * with only one or two products would make a suggestion feel broken even though it is
- * technically non-empty. */
-const SUGGESTION_MIN_PRODUCTS = 10;
+/** A suggested search is shown only when the reviews can back it: at least this many products
+ * in the category each have at least this many reviews that mention the priority. */
+const SUGGESTION_MIN_PRODUCTS_WITH_EVIDENCE = 8;
+const SUGGESTION_MIN_MENTIONS = 5;
+const MAX_SUGGESTIONS = 5;
 
-function buildSearchSuggestions(categories: { category: string; label: string; count: number }[]): string[] {
-  const suggestions: string[] = [];
-  for (const cat of categories) {
-    if (cat.count < SUGGESTION_MIN_PRODUCTS) continue;
-    const cfg = getCategoryConfig(cat.category);
-    const [first, second] = cfg.priorities;
-    if (first) suggestions.push(`Best ${cfg.label.toLowerCase()} for ${first.label.toLowerCase()}`);
-    if (second) suggestions.push(`Best ${cfg.label.toLowerCase()} for ${second.label.toLowerCase()}`);
-  }
-  return suggestions.slice(0, 5);
+export interface SearchSuggestion {
+  label: string;
+  href: string;
 }
 
+/**
+ * Each suggestion opens /find with that category and priority already ranked from review
+ * evidence (no AI, no extra database read once the category index is warm), and is offered only
+ * if enough products have enough reviews about that priority.
+ */
+async function buildSearchSuggestions(categories: { category: string; label: string; count: number }[]): Promise<SearchSuggestion[]> {
+  const suggestions: SearchSuggestion[] = [];
+  for (const cat of categories) {
+    if (suggestions.length >= MAX_SUGGESTIONS) break;
+    const cfg = getCategoryConfig(cat.category);
+    const index = await getCategoryIndex(cat.category);
+    for (const def of cfg.priorities.slice(0, 2)) {
+      if (suggestions.length >= MAX_SUGGESTIONS) break;
+      const covered = index.products.filter((p) => mentionCount(p.evidence[def.attribute]) >= SUGGESTION_MIN_MENTIONS).length;
+      if (covered < SUGGESTION_MIN_PRODUCTS_WITH_EVIDENCE) continue;
+      suggestions.push({
+        label: `Best ${cfg.label.toLowerCase()} for ${def.label.toLowerCase()}`,
+        href: `/find?category=${cat.category}&priority=${def.key}`,
+      });
+    }
+  }
+  return suggestions;
+}
+
+// The home page's numbers and featured products only change when an import runs, so they are
+// kept in memory for five minutes per server instance instead of being read on every view.
+const loadHomeData = ttlMemo(
+  async () => {
+    const [stats, categories, mostReviewed, photoProducts] = await Promise.all([
+      getCatalogStats(),
+      getPopulatedCategories(),
+      getMostReviewed(MOST_REVIEWED_MAX_CARDS, MOST_REVIEWED_MIN_REVIEWS),
+      getProductsWithPhotos(12),
+    ]);
+    const suggestions = await buildSearchSuggestions(categories);
+    return { stats, categories, mostReviewed, photoProducts, suggestions };
+  },
+  5 * 60 * 1000,
+  () => "home",
+);
+
 export default async function Home() {
-  const [stats, categories, mostReviewed, photoProducts] = await Promise.all([
-    getCatalogStats(),
-    getPopulatedCategories(),
-    getMostReviewed(MOST_REVIEWED_MAX_CARDS, MOST_REVIEWED_MIN_REVIEWS),
-    getProductsWithPhotos(6),
-  ]);
-  const suggestions = buildSearchSuggestions(categories);
+  const { stats, categories, mostReviewed, photoProducts, suggestions } = await loadHomeData();
 
   return (
     <div className="flex flex-col gap-20 pb-20">
       <section className="border-b-2 border-[var(--color-ink)] bg-[var(--color-bg-sunken)]">
-        <div className="max-w-5xl mx-auto px-4 pt-16 pb-14 flex flex-col items-center text-center gap-6">
-          <span className="badge badge-lime border-2 border-[var(--color-ink)] shadow-[var(--shadow-pop-sm)] sticker-tilt text-sm px-4 py-1.5">
-            Reviews that matter to you
+        <div className="max-w-5xl mx-auto px-4 pt-12 sm:pt-16 pb-10 flex flex-col items-center text-center gap-6">
+          <span className="sparkle-badge sticker-tilt">
+            <span className="badge badge-lime shine border-2 border-[var(--color-ink)] shadow-[var(--shadow-pop-sm)] text-sm px-4 py-1.5">
+              Reviews that matter to you
+            </span>
+            <Sparkle className="sparkle s1" />
+            <Sparkle className="sparkle s2" />
+            <Sparkle className="sparkle s3" />
+            <Sparkle className="sparkle s4" />
+            <Sparkle className="sparkle s5" />
           </span>
-          <h1 className="text-5xl sm:text-6xl font-serif-heading leading-[1.05] max-w-2xl">
+          <h1 className="text-5xl sm:text-6xl font-serif-heading leading-[1.02] max-w-3xl">
             Find your next favorite.{" "}
             <span className="text-[var(--color-primary-dark)]">Backed by real reviews.</span>
           </h1>
           <p className="text-[var(--color-text-muted)] max-w-xl text-base">
-            Describe what you need, or search a product by name. RateIt matches real reviews
-            to your priorities and tells you what fits, what is a trade-off, and who said
-            it, always with a link to the source.
+            Tell us what matters to you. RateIt reads real reviews, shows what fits and what is a
+            trade-off, and links every claim to who said it.
           </p>
           <div className="w-full max-w-2xl">
             <HeroSearch suggestions={suggestions} />
           </div>
-          <Link
-            href="/find"
-            className="text-sm font-semibold text-[var(--color-primary-dark)] underline"
-          >
+          <Link href="/find" className="text-sm font-semibold text-[var(--color-primary-dark)] underline">
             Or pick your priorities instead, no AI required
           </Link>
+        </div>
 
-          {photoProducts.length > 0 && (
-            <ul className="w-full grid grid-cols-3 sm:grid-cols-6 gap-3 mt-4">
-              {photoProducts.map((product) => (
-                <li key={product.id}>
+        {photoProducts.length > 0 && (
+          <div className="photo-slider pb-10" aria-label="Real products in the catalog">
+            <ul className="photo-slider-track">
+              {[...photoProducts, ...photoProducts].map((product, i) => (
+                <li key={`${product.id}-${i}`} aria-hidden={i >= photoProducts.length ? true : undefined}>
                   <Link
                     href={`/products/${product.id}`}
-                    className="card card-interactive flex items-center justify-center p-2 aspect-square overflow-hidden"
+                    tabIndex={i >= photoProducts.length ? -1 : undefined}
+                    className="card card-interactive flex items-center justify-center p-2 w-36 h-36 sm:w-44 sm:h-44 overflow-hidden"
                     title={product.name}
                   >
                     <ProductPhoto
@@ -88,8 +127,8 @@ export default async function Home() {
                 </li>
               ))}
             </ul>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
       {categories.length > 0 && (
@@ -109,7 +148,7 @@ export default async function Home() {
                   href={`/find?category=${cat.category}`}
                   className="card card-interactive group p-5 flex items-center gap-4"
                 >
-                  <ProductIllustration category={cat.category} className="w-14 h-14 shrink-0" />
+                  <CategoryIcon category={cat.category} className="w-14 h-14" />
                   <div className="flex flex-col gap-1.5">
                     <p className="font-medium text-[var(--color-text)]">{cat.label}</p>
                     <span

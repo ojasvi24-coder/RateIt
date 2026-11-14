@@ -55,6 +55,10 @@ model Product {
   /// plain filter that count/groupBy/findMany can all share. 0 until first computed.
   qualifyingReviewCount Int @default(0)
   eligibilityCheckedAt  DateTime?
+  /// Bumped on every community-review write for this product. Cached AI answers and summaries
+  /// store the version they were built from, so a write makes exactly this product's cached
+  /// answers stale and nothing else's. Imports do not bump it (they are not user edits).
+  reviewVersion         Int @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -136,11 +140,27 @@ model Review {
   /// sha256 of (productId + sourceProvider + normalized text), prevents re-importing
   /// the same review content twice even when the source has no stable external id.
   contentHash             String    @unique
+  /// Community reviews only (sourceProvider "rateit_community"): sha256 of the anonymous
+  /// per-browser author id. There are no user accounts, so this is what ties a review to the
+  /// browser that wrote it, and (productId, authorKey) being unique is what enforces one
+  /// review per product per author. Null for every imported review (nulls do not collide).
+  authorKey               String?
+  /// published | hidden. A moderator can hide a community review; hidden reviews are excluded
+  /// from every read path.
+  status                  String    @default("published")
+  /// Set when a community review is edited.
+  updatedAt               DateTime?
+  /// Community reviews written while signed in: the account that wrote it. Null for anonymous
+  /// (browser-cookie) reviews and for every imported review.
+  userId                  String?
+  /// The name shown on the review. Null means the author chose to post anonymously.
+  authorName              String?
 
   attributeMentions ReviewAttributeMention[]
   media             ReviewMedia[]
 
   @@unique([sourceProvider, externalReviewId])
+  @@unique([productId, authorKey])
   @@index([productId])
   @@index([sourceProvider])
 }
@@ -300,4 +320,15 @@ model FeedbackSubmission {
   whereYouResearched String
   whatWasConfusing   String
   submittedAt        DateTime @default(now())
+}
+
+/// An optional account. Anyone can still read, and write a review, without one.
+model User {
+  id           String   @id @default(cuid())
+  /// Lower-cased.
+  email        String   @unique
+  displayName  String
+  /// scrypt$<salt hex>$<hash hex>. The password itself is never stored.
+  passwordHash String
+  createdAt    DateTime @default(now())
 }

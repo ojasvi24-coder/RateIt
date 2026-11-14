@@ -14,32 +14,16 @@ import type {
   Insight,
   Product,
   PriorityKey,
-  Review,
 } from "@/lib/types";
 import type { PopulatedCategory } from "@/lib/catalogStats";
 import { PriorityChips } from "@/components/PriorityChips";
 import { FitBadge } from "@/components/FitBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { ProductPhoto } from "@/components/ProductPhoto";
+import { ShopButton } from "@/components/ShopButton";
 import { CompareFacts } from "@/components/CompareFacts";
+import { AskPanel } from "@/components/AskPanel";
 import type { ComparisonAvailability } from "@/lib/catalog/comparison";
-
-/** Same 3-line shape as app/api/assistant's AssistantResult: one consistent AI-answer
- * contract across /ask and /compare. */
-interface CompareAnswerLine {
-  product: Product;
-  line: string;
-  supportingReviews: Review[];
-}
-
-interface CompareRecommendation {
-  bestMatch: CompareAnswerLine | null;
-  mostImportantTradeoff: CompareAnswerLine | null;
-  alternative: CompareAnswerLine | null;
-  whenItDepends: string | null;
-  evidenceGaps: string[];
-  evidenceLimited: boolean;
-}
 
 const MAX_PRIORITIES = 3;
 const SEARCH_RESULTS_LIMIT = 8;
@@ -88,9 +72,6 @@ export function CompareView({
   const [searchQuery, setSearchQuery] = useState("");
   const [insights, setInsights] = useState<Record<string, Insight> | null>(null);
   const [isLoading, startTransition] = useTransition();
-  const [recommendation, setRecommendation] = useState<CompareRecommendation | null>(null);
-  const [recStatus, setRecStatus] = useState<"idle" | "loading" | "done" | "not_configured" | "error" | "unavailable">("idle");
-  const [recMessage, setRecMessage] = useState<string | null>(null);
   // Selected products that can no longer be compared (a stale link or a stored selection),
   // identified by name so the shopper can swap them for another product.
   const [staleItems, setStaleItems] = useState<ComparisonAvailability[]>([]);
@@ -170,8 +151,6 @@ export function CompareView({
     clear();
     setPriorities(getCategoryConfig(next).priorities.slice(0, 3).map((p) => p.key));
     setSearchQuery("");
-    setRecommendation(null);
-    setRecStatus("idle");
   };
 
   const togglePriority = (key: PriorityKey) => {
@@ -215,41 +194,6 @@ export function CompareView({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [validSelectedIds.join(","), priorities.join(","), canCompare]);
-
-  useEffect(() => {
-    startTransition(() => {
-      setRecommendation(null);
-      setRecStatus("idle");
-      setRecMessage(null);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [validSelectedIds.join(","), priorities.join(",")]);
-
-  const getRecommendation = async () => {
-    setRecStatus("loading");
-    try {
-      const res = await fetch("/api/assistant/compare", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productIds: validSelectedIds, priorities }),
-      });
-      if (res.status === 503) {
-        setRecStatus("not_configured");
-        return;
-      }
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
-        setRecMessage(body.error ?? null);
-        setRecStatus(body.code === "unavailable" ? "unavailable" : "error");
-        return;
-      }
-      const data = (await res.json()) as CompareRecommendation;
-      setRecommendation(data);
-      setRecStatus("done");
-    } catch {
-      setRecStatus("error");
-    }
-  };
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -433,9 +377,7 @@ export function CompareView({
             {compareProducts.map((product) => (
               <div
                 key={product.id}
-                className={`card p-4 flex flex-col gap-3 ${
-                  recommendation?.bestMatch?.product.id === product.id ? "border-[var(--color-primary)]" : ""
-                }`}
+                className="card p-4 flex flex-col gap-3"
               >
                 <div className="flex items-center gap-3">
                   <ProductPhoto
@@ -456,12 +398,8 @@ export function CompareView({
                       {formatPrice(product)} {priceDisplayLabel(product)}
                     </p>
                   </div>
-                  {recommendation?.bestMatch?.product.id === product.id && (
-                    <span className="chip border-[var(--color-ink)] text-[var(--color-primary-dark)] bg-[var(--color-bg-raised)] shrink-0">
-                      AI pick
-                    </span>
-                  )}
                 </div>
+                <ShopButton productId={product.id} className="self-start" />
                 <ul className="flex flex-col gap-2">
                   {priorities.map((priorityKey) => {
                     const def = categoryConfig.priorities.find((p) => p.key === priorityKey);
@@ -508,11 +446,7 @@ export function CompareView({
                   <th
                     key={product.id}
                     scope="col"
-                    className={`text-left p-3 border-b-2 align-top ${
-                      recommendation?.bestMatch?.product.id === product.id
-                        ? "border-[var(--color-ink)] bg-[var(--color-primary-bg)]"
-                        : "border-[var(--color-ink)]"
-                    }`}
+                    className="text-left p-3 border-b-2 align-top border-[var(--color-ink)]"
                   >
                     <div className="flex items-center gap-2">
                       <ProductPhoto
@@ -537,11 +471,7 @@ export function CompareView({
                         </p>
                       </div>
                     </div>
-                    {recommendation?.bestMatch?.product.id === product.id && (
-                      <span className="chip mt-2 border-[var(--color-ink)] text-[var(--color-primary-dark)] bg-[var(--color-bg-raised)]">
-                        AI pick
-                      </span>
-                    )}
+                    <ShopButton productId={product.id} className="mt-2" />
                   </th>
                 ))}
               </tr>
@@ -588,90 +518,14 @@ export function CompareView({
         </div>
       )}
 
-      {canCompare && insights && (
-        <div className="card p-5 flex flex-col gap-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <h2 className="text-lg font-serif-heading">AI-assisted recommendation</h2>
-            {recStatus !== "loading" && (
-              <button
-                type="button"
-                onClick={getRecommendation}
-                className="btn-pop bg-[var(--color-primary-dark)] text-white px-4 py-2 text-sm"
-              >
-                {recommendation ? "Ask again" : "Get AI recommendation"}
-              </button>
-            )}
-          </div>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            Uses an AI model (via Groq) to read only the reviews shown above for these products.
-            This is a real, metered API call, run only when you click the button.
-          </p>
-          {recStatus === "loading" && (
-            <p className="text-sm text-[var(--color-text-muted)]">Thinking...</p>
-          )}
-          {recStatus === "not_configured" && (
-            <p className="text-sm text-[var(--color-text)]">
-              The AI assistant is not set up on this server. Add <code>GROQ_API_KEY</code>{" "}
-              to enable it.
-            </p>
-          )}
-          {(recStatus === "error" || recStatus === "unavailable") && (
-            <p className="text-sm text-[var(--color-primary-dark)]" role="status">
-              {recMessage ?? "The AI summary could not be generated."}
-              {recMessage && /unaffected/i.test(recMessage) ? "" : " The comparison above is unaffected."}
-            </p>
-          )}
-          {recStatus === "done" && recommendation && (
-            <div className="flex flex-col gap-3" data-testid="ai-recommendation">
-              {!recommendation.bestMatch ? (
-                <p className="text-sm text-[var(--color-text)]">
-                  The reviews do not clearly favor one of these products on your priorities.
-                </p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {[
-                    { label: "Better fit for your priorities", answer: recommendation.bestMatch },
-                    { label: "Why you might pick the other", answer: recommendation.alternative },
-                    { label: "Main trade-off", answer: recommendation.mostImportantTradeoff },
-                  ]
-                    .filter((row): row is { label: string; answer: CompareAnswerLine } => row.answer !== null)
-                    .map((row) => (
-                      <li key={row.label} className="text-sm text-[var(--color-text-muted)]">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                          {row.label}
-                        </span>
-                        <p className="text-[var(--color-text)]">
-                          <span className="font-medium">{shortProductName(row.answer.product.name)}:</span>{" "}
-                          {row.answer.line}
-                        </p>
-                      </li>
-                    ))}
-                </ul>
-              )}
-              {recommendation.whenItDepends && (
-                <p className="text-sm text-[var(--color-text)]">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                    It depends
-                  </span>
-                  <br />
-                  {recommendation.whenItDepends}
-                </p>
-              )}
-              {recommendation.evidenceGaps.length > 0 && (
-                <ul className="text-xs text-[var(--color-text-muted)] flex flex-col gap-0.5">
-                  {recommendation.evidenceGaps.map((gap) => (
-                    <li key={gap}>Evidence gap: {gap}</li>
-                  ))}
-                </ul>
-              )}
-              {recommendation.evidenceLimited && recommendation.bestMatch && (
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  Evidence for this is thinner than usual; take it as a starting point, not the final word.
-                </p>
-              )}
-            </div>
-          )}
-        </div>
+      {canCompare && (
+        <AskPanel
+          mode="compare"
+          category={category}
+          productIds={compareProducts.map((p) => p.id)}
+          reviewVersions={Object.fromEntries(compareProducts.map((p) => [p.id, p.reviewVersion ?? 0]))}
+          priorities={priorities}
+        />
       )}
     </div>
   );

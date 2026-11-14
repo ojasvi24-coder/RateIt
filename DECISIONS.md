@@ -2686,3 +2686,174 @@ kept because publishing needs it.
 Not changed: `/api/products` still returns every product in a category with its images
 (about 490 KB for Electronics), and `/api/insights` and product pages still read a product's
 reviews on each view. Pagination of the `/find` list is the next saving if transfer gets tight.
+
+## Community reviews, Ask RateIt defaults, trained priority ranker, low Neon usage
+
+Scope of this pass: use only the catalog and reviews already stored. No external imports,
+backfills or bulk review processing. New review rows exist only when a visitor submits one.
+
+### Comparison
+- Root cause of the broken comparison: the picker, the table and the AI each applied their own
+  rule for what counts as comparable, so a pair could be offered that the AI then rejected, and
+  a stale link in the URL had no handling. All three now use one eligibility rule
+  (`customerFacingWhere()` plus the configured minimum of distinct, substantive reviews after
+  dedupe, a USD price and a working image). The table is built from stored data only, so it
+  stays usable when the AI fails. Stale selections show which product is unavailable, with
+  Remove and a replacement search.
+
+### Ask RateIt defaults (prompt version `ask-v1`)
+- Offline evaluation (`npm run catalog:eval-prompts`) on the same 8 product and comparison
+  cases, scored by automatic checks (answer first, attributed review detail, drawback or other
+  choice, evidence gap, length). Current prompt: 63% mean. Proposed prompt: 90% mean. The
+  current prompt often returned no answer when evidence was mixed or thin. The proposed one is
+  the default. Small sample and automatic checks only, so this is a sanity check, not proof.
+- Default questions: single product "Is this worth it for my budget?", "What's the biggest
+  trade-off?" and one category question (for example battery for electronics). Comparison:
+  "Which one fits my priorities better?", "What's the biggest trade-off between them?", "Is
+  the pricier one worth it for my budget?".
+- Answers are cached by sorted product ids, normalized question, priorities, budget, prompt
+  version and each product's review version.
+
+### Community reviews (deviation from the "no real accounts" status quo, documented)
+- There are no accounts. Identity is an httpOnly cookie holding a random id, stored hashed.
+  One review per product per browser (unique on product and author key). Clearing cookies loses
+  the ability to edit or delete. This is the weakest part of the design and is stated to
+  shoppers on the form, How it works and Trust pages. Real auth would replace it.
+- Server validation (20 to 2000 characters, spam rejection), in-process rate limits (per author
+  and per address; these reset on a cold start and are per instance, not global), moderation
+  through the admin token (hide and unhide).
+- Labeled "Rate It community review". Short or generic reviews are published but do not count
+  toward comparison eligibility or Ask. Each write bumps `Product.reviewVersion`, which
+  invalidates only that product's summary and answers.
+
+### Priority ranker
+- A small pairwise logistic-regression ranker trained in TypeScript (no new dependency) on
+  hand-labeled scenarios, with family-grouped train and held-out splits. Filters run first.
+  It is active only because it beat the rule-based baseline and a rating-only ranker on both
+  held-out and cross-validation (activation margin 0.05). The baseline remains the fallback
+  (`RANKER=baseline` forces it). Labels are few and written by one person, so treat the gain as
+  indicative. Reproduce with `npm run ranker:label-cards` and `npm run ranker:train`.
+
+### Neon usage
+- `npm run catalog:snapshot` takes one bounded read for local work. A per-category evidence
+  index is held in process for 10 minutes (3 statements to build, 0 to use), so ranking and
+  product pages no longer load every review in a category. The home page's counts and featured
+  products are kept in memory for 5 minutes.
+- Observed SQL statements (`npm run catalog:measure`): product page 9 cold, 6 warm; AI summary
+  0 on a cache hit, 4 on the one-time miss; uncached comparison question 3, repeated 0;
+  review create 8, edit 9, delete 6; ranking 3 cold, 0 warm. No polling, scheduled jobs or
+  per-product loops were added.
+
+### Design
+- Kept the existing loud sticker look and added two small animated GIFs (home hero, empty
+  compare), each with a static PNG for reduced motion, lazy-loaded except the hero. Drawn from
+  shapes, so no third-party artwork. Added the missing `--color-accent-warm` and `.price-tag`.
+
+### Still faked or limited
+- The old `/api/assistant/compare` route is no longer used by the UI. It is kept because the
+  prompt evaluation imports its schema.
+- Categories with few products that have 5 or more detailed reviews limit comparisons; run
+  `npm run catalog:audit` for current counts.
+
+## Optional accounts, anonymous reviews, review consent, real photo slider
+
+Changes made at the owner's request after the pass above.
+
+- Accounts are optional and exist only for community reviews. Nothing else requires one, and a
+  review can always be written anonymously. This changes the earlier "no real accounts" stance;
+  CLAUDE.md rule 5 was updated to match.
+- Implementation, no new dependency: a `User` table (lower-cased email, display name, scrypt
+  password hash with a random salt), a stateless session cookie signed with HMAC-SHA256
+  (httpOnly, 30 days, `AUTH_SECRET`, or derived from `DATABASE_URL` when unset), so knowing who is
+  signed in costs no query. Sign in is rate limited per address and per email; the in-process
+  limits reset on a cold start. There is no email verification and no password reset yet: a lost
+  password means a lost account. That is the biggest gap, and the next thing to add before real
+  use. A stolen cookie works until it expires, since sessions are stateless.
+- A signed-in reviewer is identified by account, so one review per product follows them across
+  devices; they can post under their name or tick "Post anonymously" (the name is then not
+  stored on the review). Existing anonymous browser reviews are not moved into accounts.
+- Review use: the optional training checkbox was removed (and its column dropped). Every
+  published community review is used, and the review form says so in plain words. Writing a
+  review has two ways to use it: it changes the product's attribute evidence, which the ranker
+  reads as features (immediately, with no retrain), and it is shown to Ask as an excerpt like any
+  other review. `npm run community:export` writes all published community reviews (no name, email
+  or id) as extra labeling and evaluation material for the ranker. The hosted language model is
+  not fine-tuned on reviews, and the ranker is not retrained automatically.
+- Home page: the cartoon GIFs were removed. A slow sliding row of real product photos replaces
+  them (pauses on hover and focus, a scrollable static row under reduced motion), served from the
+  same five-minute in-memory home data, so it adds no extra Neon reads.
+- Home suggestion chips now open `/find` for a category and priority, ranked from review
+  evidence, and appear only if at least 8 products each have 5 or more reviews mentioning that
+  priority. Free-text search still goes to Ask. This replaced sending the chip text to the
+  general assistant, which picked products by keyword on names and summaries without checking
+  review coverage.
+- The Ask default "topic" question is built from a topic every chosen product has 3 or more
+  mentions for; with none, it is left out. A last-resort model (`qwen/qwen3.8-27b`, override
+  with `GROQ_LAST_RESORT_MODEL`) is tried after the first two hit their daily limits.
+
+### Ask RateIt example questions
+- The three examples on /ask used to be fixed text. Two were not backed by the data: the catalog
+  has no real phones (matches were chargers and accessories) and no running shoes. They are now
+  chosen by the server from candidate examples, and an example is shown only if at least 6
+  products of that type (matched on name, accessories excluded) each have 5 or more reviews that
+  mention the topic. Served from the in-memory category index for 10 minutes, so it adds no
+  Neon reads once warm. Today's examples: headphones for long flights, a durable game controller, a
+  wireless mouse with long battery life. (An earlier laptop example was wrong: the check matched
+  "Mouse for Laptop" listings. Matching now reads only the part of the name before "for", "with"
+  or the first comma, and the catalog has no real laptops.)
+
+### Ask RateIt: product choice and model cooldowns
+- The free-text assistant used to choose products by keyword on names and summaries and showed
+  about 2 reviews each, so "A game controller that holds up to heavy use" came back "not enough
+  reviews". It now picks products by name (what the listing says it is), then by how many reviews
+  mention the question's topics, from the in-memory category index, and shows more reviews per
+  product, chosen for the topic. It falls back to the old keyword choice when the question names
+  no product type.
+- A rate-limited model is now skipped for as long as Groq says to wait (seconds for a per-minute
+  limit, up to 30 minutes for a daily one), not a flat 5 minutes. That flat wait had kept a working
+  model out of use after a brief per-minute limit.
+- New logo: a lime review bubble with a pink star and a tilted coral "It" tag, also the tab icon.
+
+## Shop button, header account, confetti, second logo, star animation
+
+- Shop button on product cards, the product page and both compare layouts. It links to
+  `/go/[slug]`, which looks up the stored ASIN and redirects to `https://www.amazon.com/dp/<ASIN>`.
+  The address is fixed and the ASIN is checked against Amazon's format, so nothing a visitor
+  types can change the destination. The lookup runs on click only (one small query), so showing a
+  Shop button costs no database reads. No affiliate tag, so RateIt earns nothing from the click;
+  the Trust page says so. All 870 customer-facing products have an ASIN today. A product with none
+  returns 404 rather than a guessed link.
+- Header: signed out shows a lime "Sign in" button; signed in shows an initial bubble and "Hi,
+  <name>" with Sign out, like a marketplace. It reads the signed session cookie through
+  `/api/auth/me` (no database query). `/account` is the sign in and sign up page.
+- Confetti after a new review is posted (not after an edit): a dependency-free canvas burst of
+  about two seconds, skipped under reduced motion.
+- Logo, third version: the violet sticker-seal mark with a white star and a lime sparkle, and the
+  wordmark "RateIt" in Pacifico (a cursive script, loaded with next/font so it adds no extra
+  request to another host) in deep violet with a lime offset shadow. The pink underline was
+  removed. It replaced the bubble-and-coral-tag version and the lowercase-with-underline version.
+- Home page: the star-wave GIF was added and then removed at the owner's request, along with the
+  small image helper and the script that drew it. The home page has no animated GIF now; its
+  motion is the sliding row of real product photos.
+- Products with no link: `npm run catalog:hide-no-link` lists (and with `--apply` hides) any
+  customer-facing product whose Shop button has no valid stored ASIN, and accepts `--slugs` for
+  products found to be dead on Amazon. Run today it found 0 of 870: every product has a
+  well-formed ASIN. It does not contact Amazon, since checking whether a listing is still live
+  would mean crawling a marketplace (CLAUDE.md rule 8). A listing Amazon has since removed can
+  only be found by a person clicking Shop, then hidden with `--slugs`.
+
+### Logo, final version (light header, gradient brush cursive)
+- The dark-pill version and the outlined sticker version were dropped (the outline looked rough).
+  The logo is now "RateIt" in Kaushan Script (a brushy cursive, loaded with next/font) filled with a
+  purple-to-magenta gradient and no outline, beside a gradient four-point sparkle with a small pink
+  twinkling one (also the tab icon). Chosen from nine cursive fonts compared side by side: the thin
+  scripts lost legibility at header size. The twinkle stops under reduced motion. The tagline badge
+  keeps its sparkles and softer shine sweep.
+
+### Category symbols
+- Each category tile on the home page now has its own sticker-style symbol (`components/CategoryIcon.tsx`):
+  laptop, headphones, sneaker, cooking pot, pump bottle, t-shirt, dumbbell, game controller and
+  wrench, on colored tiles with an ink outline and hard shadow. They are plain inline SVG (no
+  image requests, no database reads) and hidden from assistive technology since the category name
+  sits beside them. An unknown category gets a star. Only categories that have products appear on
+  the home page, so running shoes, sports and tools show once they have stock.

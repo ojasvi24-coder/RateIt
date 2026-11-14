@@ -33,7 +33,7 @@ const BASE_WEIGHT = 1;
 type DbProduct = Prisma.ProductGetPayload<{ include: { images: true } }>;
 type DbReview = Prisma.ReviewGetPayload<{ include: { attributeMentions: true; media: true } }>;
 
-function mapProduct(row: DbProduct): Product {
+export function mapProduct(row: DbProduct): Product {
   return {
     id: row.slug,
     name: row.name,
@@ -44,6 +44,7 @@ function mapProduct(row: DbProduct): Product {
     subcategory: row.subcategory,
     status: row.status as "draft" | "published",
     specs: row.specsJson ? (JSON.parse(row.specsJson) as Record<string, string>) : null,
+    reviewVersion: row.reviewVersion,
     // Only images that can actually be shown: not a placeholder, not flagged broken.
     images: row.images.filter(isUsableImage).map((img) => ({
       id: img.id,
@@ -65,7 +66,7 @@ function mapProduct(row: DbProduct): Product {
   };
 }
 
-function mapReview(row: DbReview, productSlug: string): Review {
+export function mapReview(row: DbReview, productSlug: string): Review {
   return {
     id: row.id,
     productId: productSlug,
@@ -156,7 +157,7 @@ export async function reviewsForProduct(
   if (!product) return [];
   if (requireEligible && !isCustomerFacingEligible(product)) return [];
   const rows = await prisma.review.findMany({
-    where: { productId: product.id },
+    where: { productId: product.id, status: "published" },
     include: { attributeMentions: true, media: true },
     orderBy: { publishedAt: "desc" },
   });
@@ -472,7 +473,7 @@ export async function rankProducts(
 
   const reviewRows = await inBatches(productRows.map((p) => p.id), (chunk) =>
     prisma.review.findMany({
-      where: { productId: { in: chunk } },
+      where: { productId: { in: chunk }, status: "published" },
       include: { attributeMentions: true, media: true },
       orderBy: { publishedAt: "desc" },
     }),

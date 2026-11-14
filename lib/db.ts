@@ -3,6 +3,7 @@ import { PrismaClient } from "@/lib/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
+import { countQuery } from "@/lib/dbStats";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
@@ -23,6 +24,14 @@ function createClient() {
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     max: Number(process.env.DATABASE_POOL_MAX ?? 5),
+  });
+  // Report every statement to lib/dbStats.ts so Neon usage can be measured per request.
+  pool.on("connect", (client) => {
+    const original = client.query.bind(client) as (...args: unknown[]) => unknown;
+    (client as unknown as { query: (...args: unknown[]) => unknown }).query = (...args: unknown[]) => {
+      countQuery();
+      return original(...args);
+    };
   });
   pool.on("error", (error) => {
     console.error("Postgres pool: idle client error (a new connection will be opened):", error.message);

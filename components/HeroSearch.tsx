@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function HeroSearch({ suggestions }: { suggestions: string[] }) {
+export function HeroSearch({ suggestions }: { suggestions: { label: string; href: string }[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
 
@@ -45,12 +45,12 @@ export function HeroSearch({ suggestions }: { suggestions: string[] }) {
           <span className="text-xs text-[var(--color-text-muted)]">Try:</span>
           {suggestions.map((s) => (
             <button
-              key={s}
+              key={s.label}
               type="button"
-              onClick={() => go(s)}
+              onClick={() => router.push(s.href)}
               className="chip text-[var(--color-text-muted)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary-dark)] bg-[var(--color-bg-raised)]"
             >
-              {s}
+              {s.label}
             </button>
           ))}
         </div>

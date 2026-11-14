@@ -32,17 +32,6 @@ interface Turn {
   errorMessage: string | null;
 }
 
-// Ordered deliberately: the first two match categories this catalog actually has real,
-// reviewed products in (headphones, phones), verified to return a confident answer.
-// The last one (running shoes) has zero real products right now, verified to honestly
-// return "not enough data" rather than fail or guess, so a shopper's first click also
-// shows that this app will say so plainly instead of making something up.
-const EXAMPLES = [
-  "A comfortable pair of headphones for long flights",
-  "A reliable prepaid phone for an older parent",
-  "A marathon training shoe for someone with wide feet",
-];
-
 /** One line of the 3-line answer: a real product, a short grounded sentence about it,
  * and a link to the product page where the full supporting reviews are already shown
  * (never duplicated inline here, keeping each answer to the three short lines the brief
@@ -77,6 +66,18 @@ function AskPageInner() {
   const prefill = searchParams.get("q") ?? "";
   const [query, setQuery] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
+  // Example questions come from the server, which keeps only ones the stored reviews can answer.
+  const [examples, setExamples] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/ask/examples")
+      .then((r) => (r.ok ? r.json() : { examples: [] }))
+      .then((d: { examples?: string[] }) => live && setExamples(d.examples ?? []))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
   const [, startTransition] = useTransition();
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -145,7 +146,7 @@ function AskPageInner() {
 
       {turns.length === 0 && (
         <div className="flex flex-wrap gap-2">
-          {EXAMPLES.map((ex) => (
+          {examples.map((ex) => (
             <button
               key={ex}
               type="button"

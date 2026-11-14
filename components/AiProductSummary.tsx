@@ -1,8 +1,8 @@
-import { generateProductSummary } from "@/lib/assistant/productSummary";
+import { getProductSummary, type SummarySource } from "@/lib/assistant/productSummary";
 import { formatRelativeDate } from "@/lib/format";
 
-export async function AiProductSummary({ productId }: { productId: string }) {
-  const summary = await generateProductSummary(productId);
+export async function AiProductSummary({ source }: { source: SummarySource }) {
+  const summary = await getProductSummary(source);
   if (!summary) return null;
 
   return (

@@ -36,7 +36,7 @@ export async function refreshProductEligibility(options: { productIds?: string[]
   for (let i = 0; i < ids.length; i += BATCH) {
     const chunk = ids.slice(i, i + BATCH);
     const reviews = await prisma.review.findMany({
-      where: { productId: { in: chunk } },
+      where: { productId: { in: chunk }, status: "published" },
       select: { productId: true, text: true },
     });
     const byProduct = new Map<string, { text: string }[]>();

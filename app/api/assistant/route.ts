@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateText, NoObjectGeneratedError, Output } from "ai";
 import { generateWithFallback, isRateLimitError } from "@/lib/assistant/llm";
-import { buildGroundingContext, buildValidIdSets } from "@/lib/assistant/context";
+import { buildGrounding } from "@/lib/assistant/context";
 import { getProduct, reviewsForProduct } from "@/lib/matching";
 import { priorityMatchPrompt, resolvePromptVersion } from "@/lib/assistant/prompts";
 import { AssistantResponseSchema, LineSchema } from "@/lib/assistant/priorityMatchSchema";
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "query must be 500 characters or fewer." }, { status: 400 });
   }
 
-  const [groundingContext, validIds] = await Promise.all([buildGroundingContext(query), buildValidIdSets()]);
+  const { context: groundingContext, ...validIds } = await buildGrounding(query);
 
   let parsed: z.infer<typeof AssistantResponseSchema> | undefined;
   try {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Logo } from "./Logo";
+import { Wordmark } from "./Logo";
 import type { PopulatedCategory } from "@/lib/catalogStats";
 
 const links = [
@@ -17,6 +17,28 @@ const links = [
 export function Nav() {
   const pathname = usePathname();
   const [categories, setCategories] = useState<PopulatedCategory[]>([]);
+  // Who is signed in, from a signed cookie: the request sends no database query.
+  const [user, setUser] = useState<{ name: string } | null | undefined>(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((data: { user: { name: string } | null }) => {
+        if (!cancelled) setUser(data.user);
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function signOut() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    window.location.reload();
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -38,10 +60,10 @@ export function Nav() {
       >
         <Link
           href="/"
-          className="flex items-center gap-2 text-lg font-serif-heading text-[var(--color-text)] shrink-0"
+          aria-label="RateIt home"
+          className="shrink-0 rounded-lg"
         >
-          <Logo className="text-[var(--color-primary)]" size={24} />
-          RateIt
+          <Wordmark size={34} />
         </Link>
         <ul className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
           <li>
@@ -93,6 +115,34 @@ export function Nav() {
               </li>
             );
           })}
+          {user === null && (
+            <li>
+              <Link
+                href="/account"
+                aria-current={pathname === "/account" ? "page" : undefined}
+                className="rounded-full px-3.5 py-1.5 font-semibold border-2 border-[var(--color-ink)] bg-[var(--color-lime)] text-[var(--color-ink)] shadow-[var(--shadow-pop-sm)]"
+              >
+                Sign in
+              </Link>
+            </li>
+          )}
+          {user && (
+            <li className="flex items-center gap-2 pl-1">
+              <Link
+                href="/account"
+                title="Your account"
+                className="flex items-center gap-2 rounded-full border-2 border-[var(--color-ink)] bg-[var(--color-bg-raised)] pl-1 pr-3 py-1 font-semibold text-[var(--color-text)]"
+              >
+                <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--color-ink)] bg-[var(--color-hotpink)] text-sm font-bold text-[var(--color-ink)]">
+                  {user.name.trim().charAt(0).toUpperCase()}
+                </span>
+                <span className="max-w-[10rem] truncate">Hi, {user.name}</span>
+              </Link>
+              <button type="button" onClick={signOut} className="text-sm underline text-[var(--color-text-muted)] hover:text-[var(--color-primary-dark)]">
+                Sign out
+              </button>
+            </li>
+          )}
         </ul>
       </nav>
     </header>

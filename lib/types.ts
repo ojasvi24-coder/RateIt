@@ -1,4 +1,4 @@
-export type SourceType = "marketplace" | "forum" | "video" | "creator";
+export type SourceType = "marketplace" | "forum" | "video" | "creator" | "community";
 
 export type Disclosure = "none_stated" | "sponsored" | "incentivized" | "affiliate";
 
@@ -105,6 +105,8 @@ export interface Product {
   retailerRatingCount: number | null;
   retailerRatingSource: string | null;
   retailerRatingObservedAt: string | null;
+  /** Bumped on every community-review write for this product; part of the answer-cache key. */
+  reviewVersion?: number;
 }
 
 export interface ProductImage {

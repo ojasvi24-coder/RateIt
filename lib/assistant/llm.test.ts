@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { APICallError, RetryError } from "ai";
-import { FALLBACK_MODEL, PRIMARY_MODEL, generateWithFallback, isRateLimitError, resetModelCooldowns } from "./llm";
+import { FALLBACK_MODEL, PRIMARY_MODEL, cooldownMs, generateWithFallback, isRateLimitError, resetModelCooldowns, retryAfterSeconds } from "./llm";
 
 const rateLimit = () =>
   new APICallError({ message: "rate limit", url: "x", requestBodyValues: {}, statusCode: 429 });
@@ -52,5 +52,25 @@ describe("generateWithFallback", () => {
     const run = vi.fn().mockRejectedValue(new Error("invalid request"));
     await expect(generateWithFallback(run)).rejects.toThrow("invalid request");
     expect(run).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("cooldown length", () => {
+  const limited = (message: string, headers?: Record<string, string>) =>
+    new APICallError({ message, url: "x", requestBodyValues: {}, statusCode: 429, responseHeaders: headers });
+
+  it("reads the wait Groq asks for from its message or retry-after header", () => {
+    expect(retryAfterSeconds(limited("Limit 200000. Please try again in 13m13.5s. Need more"))).toBeCloseTo(793.5);
+    expect(retryAfterSeconds(limited("Please try again in 577ms"))).toBeNull();
+    expect(retryAfterSeconds(limited("Please try again in 2h1m0s."))).toBe(7260);
+    expect(retryAfterSeconds(limited("x", { "retry-after": "42" }))).toBe(42);
+    expect(retryAfterSeconds(limited("nothing useful"))).toBeNull();
+  });
+
+  it("skips a model for about as long as it asked, within bounds", () => {
+    expect(cooldownMs(limited("Please try again in 8.2s"))).toBe(9_200);
+    expect(cooldownMs(limited("Please try again in 0.1s"))).toBe(5_000);
+    expect(cooldownMs(limited("Please try again in 5h0m0s"))).toBe(30 * 60 * 1000);
+    expect(cooldownMs(limited("unknown"))).toBe(5 * 60 * 1000);
   });
 });

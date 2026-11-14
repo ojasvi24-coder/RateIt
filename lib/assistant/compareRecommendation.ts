@@ -40,7 +40,7 @@ const CompareSchemaV1 = z.object({
   evidenceLimited: z.boolean().describe("True if the reviews given are too thin to recommend confidently."),
 });
 
-const CompareSchemaV2 = z.object({
+export const CompareSchemaV2 = z.object({
   bestMatch: LineSchema.nullable().describe(
     "Which product fits the shopper's priorities better and the strongest reason why. Null only if the data is too thin to pick.",
   ),

@@ -41,6 +41,8 @@
      as body text color on a light background, since the raw hues themselves do not pass
      WCAG AA for text. */
   --color-lime: #c3f53c;
+  /* Selected-star and highlight fill: always used with --color-ink text on top. */
+  --color-accent-warm: #ffb81f;
   --color-hotpink: #ff5ea8;
 
   --font-sans: var(--font-inter);
@@ -321,4 +323,126 @@ a {
   .animate-sparkle {
     animation: none !important;
   }
+}
+
+/* A sticker-style price tag. Ink text on a bright fill, so it passes AA contrast. */
+.price-tag {
+  display: inline-block;
+  background: var(--color-lime);
+  color: var(--color-ink);
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  padding: 0.15rem 0.8rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--color-ink);
+  transform: rotate(-1.5deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .price-tag { transform: none; }
+}
+
+/* A slow, endless row of real product photos. The list is rendered twice, so moving it by half
+   its width loops without a jump. Pauses on hover and keyboard focus; with reduced motion it
+   does not move and becomes a row the visitor can scroll sideways. */
+.photo-slider {
+  overflow: hidden;
+}
+.photo-slider-track {
+  display: flex;
+  gap: 0.75rem;
+  width: max-content;
+  padding: 0.25rem 0.75rem;
+  animation: photo-slide 50s linear infinite;
+}
+.photo-slider:hover .photo-slider-track,
+.photo-slider:focus-within .photo-slider-track {
+  animation-play-state: paused;
+}
+@keyframes photo-slide {
+  to { transform: translateX(calc(-50% - 0.375rem)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-slider { overflow-x: auto; }
+  .photo-slider-track { animation: none; }
+  .photo-slider-track li[aria-hidden="true"] { display: none; }
+}
+
+/* The header logo: brushy cursive (Kaushan Script) filled with a purple-to-magenta gradient, no
+   outline, with a faint colored glow underneath. It sits beside a tilted gradient sparkle. */
+.logo-mark {
+  transform: rotate(-8deg);
+}
+.logo-script {
+  font-family: var(--font-script), "Brush Script MT", cursive;
+  font-size: 2.1rem;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  padding: 0 0.15rem 0.1rem;
+  background: linear-gradient(100deg, #6d3cf5 10%, #b02fd6 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 5px rgba(176, 47, 214, 0.28));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .logo-mark {
+    transition: transform 0.15s ease;
+  }
+  .logo-lockup:hover .logo-mark {
+    transform: rotate(8deg) scale(1.1);
+  }
+  .logo-twinkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: twinkle 2.6s ease-in-out infinite;
+  }
+}
+
+/* Sparkles around the hero tagline badge, plus a slow shine across it. Static under reduced
+   motion (sparkles stay visible, nothing moves). */
+.sparkle-badge {
+  position: relative;
+  display: inline-flex;
+}
+.sparkle-badge .sparkle {
+  position: absolute;
+  width: 1rem;
+  height: 1rem;
+  pointer-events: none;
+}
+.sparkle-badge .sparkle.s1 { top: -0.7rem; left: -0.9rem; color: var(--color-accent-warm); width: 1.2rem; height: 1.2rem; }
+.sparkle-badge .sparkle.s2 { top: -0.9rem; right: 1.6rem; color: var(--color-hotpink); width: 0.8rem; height: 0.8rem; }
+.sparkle-badge .sparkle.s3 { top: -0.5rem; right: -1rem; color: var(--color-primary); width: 1.3rem; height: 1.3rem; }
+.sparkle-badge .sparkle.s4 { bottom: -0.7rem; left: 1.4rem; color: var(--color-hotpink); width: 0.9rem; height: 0.9rem; }
+.sparkle-badge .sparkle.s5 { bottom: -0.8rem; right: 2.2rem; color: var(--color-accent-warm); width: 1.1rem; height: 1.1rem; }
+.shine {
+  position: relative;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sparkle-badge .sparkle {
+    animation: twinkle 2.6s ease-in-out infinite;
+  }
+  .sparkle-badge .sparkle.s2 { animation-delay: 0.5s; }
+  .sparkle-badge .sparkle.s3 { animation-delay: 1.1s; }
+  .sparkle-badge .sparkle.s4 { animation-delay: 1.6s; }
+  .sparkle-badge .sparkle.s5 { animation-delay: 2.1s; }
+  .shine::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 40%;
+    left: -60%;
+    background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    animation: shine-sweep 3.8s ease-in-out infinite;
+  }
+}
+@keyframes twinkle {
+  0%, 100% { transform: scale(0.45) rotate(0deg); opacity: 0.35; }
+  50% { transform: scale(1.1) rotate(25deg); opacity: 1; }
+}
+@keyframes shine-sweep {
+  0%, 55% { left: -60%; }
+  100% { left: 130%; }
 }

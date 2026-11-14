@@ -23,10 +23,10 @@ export interface CatalogStats {
 export async function getCatalogStats(): Promise<CatalogStats> {
   const [totalProducts, totalReviews, bySource, byCategory] = await Promise.all([
     prisma.product.count({ where: customerFacingWhere() }),
-    prisma.review.count({ where: { product: customerFacingWhere() } }),
+    prisma.review.count({ where: { product: customerFacingWhere(), status: "published" } }),
     prisma.review.groupBy({
       by: ["sourceType"],
-      where: { product: customerFacingWhere() },
+      where: { product: customerFacingWhere(), status: "published" },
       _count: { _all: true },
     }),
     prisma.product.groupBy({
@@ -41,6 +41,7 @@ export async function getCatalogStats(): Promise<CatalogStats> {
     forum: 0,
     video: 0,
     creator: 0,
+    community: 0,
   };
   for (const row of bySource) {
     sourceTypeCounts[row.sourceType as SourceType] = row._count._all;

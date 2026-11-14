@@ -1,0 +1,25 @@
+{
+  "version": "v2-2026-11-14",
+  "featureNames": [
+    "positiveRate",
+    "negativeRate",
+    "evidenceCoverage",
+    "mentionShare",
+    "topPriorityPositiveRate",
+    "topPriorityNegativeRate",
+    "ratingAverage",
+    "reviewConfidence",
+    "valueForMoney"
+  ],
+  "weights": {
+    "positiveRate": 3.916,
+    "negativeRate": -2.7158,
+    "evidenceCoverage": 1.6373,
+    "mentionShare": 4.0727,
+    "topPriorityPositiveRate": 1.1912,
+    "topPriorityNegativeRate": -0.2454,
+    "ratingAverage": 5.5304,
+    "reviewConfidence": 0.0892,
+    "valueForMoney": 2.8681
+  }
+}

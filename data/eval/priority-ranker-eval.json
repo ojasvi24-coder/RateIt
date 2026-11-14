@@ -1,0 +1,39 @@
+{
+  "version": "v2",
+  "trainedAt": "2026-11-14",
+  "labels": {
+    "total": 58,
+    "ties": 10,
+    "used": 48,
+    "annotator": "single annotator, not independent of the author"
+  },
+  "heldOut": {
+    "families": 16,
+    "trainPairs": 17,
+    "testPairs": 31,
+    "lambda": 0.1,
+    "baselineAccuracy": 0.7096774193548387,
+    "trainedAccuracy": 0.8387096774193549,
+    "ratingOnlyAccuracy": 0.7258064516129032,
+    "discordantPairs": {
+      "trainedOnly": 6,
+      "baselineOnly": 2
+    }
+  },
+  "crossValidation": {
+    "folds": 6,
+    "testedPairCount": 85,
+    "baselineAccuracy": 0.788235294117647,
+    "trainedAccuracy": 0.8823529411764706,
+    "ratingOnlyAccuracy": 0.7529411764705882,
+    "note": "A pair appears in the test set of each fold that holds out one of its two product families, so tested pairs exceed labelled pairs."
+  },
+  "finalLambda": 0.001,
+  "activationMargin": 0.05,
+  "active": true,
+  "caveats": [
+    "About 48 labelled pairs from one annotator; differences of a few pairs are within noise.",
+    "Most products are their own family, so the family split is close to a product-level split.",
+    "Labels are cross-type comparisons inside the Electronics list, which is how that list is ranked."
+  ]
+}

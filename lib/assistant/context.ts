@@ -1,9 +1,11 @@
-import type { Prisma } from "@/lib/generated/prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getAllCategoryConfigs } from "@/lib/matching/categories";
 import { customerFacingWhere } from "@/lib/matching/eligibility";
 import { strongestReviews, type EvidenceInput } from "@/lib/catalog/evidence";
 import { formatPrice } from "@/lib/formatPrice";
+import { getCategoryIndex } from "@/lib/catalog/categoryIndex";
+import { pickProductsByEvidence, topicsForQuery } from "@/lib/assistant/retrieval";
 
 /**
  * Compact text serialization of the full published catalog for the assistant's system
@@ -150,7 +152,11 @@ async function selectGroundingProducts(query: string | undefined, baseWhere: Pri
  * as many real products as the cap allows, and within each product prefers reviews that
  * already have attribute-mention evidence (the more analyzable ones) over ones that do not.
  */
-function sampleReviewsForGrounding<T extends { productId: string } & EvidenceInput>(reviews: T[]): T[] {
+function sampleReviewsForGrounding<T extends { productId: string } & EvidenceInput>(
+  reviews: T[],
+  perProduct = MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE,
+  maxTotal = MAX_GROUNDING_REVIEWS,
+): T[] {
   const byProduct = new Map<string, T[]>();
   for (const review of reviews) {
     const list = byProduct.get(review.productId);
@@ -159,18 +165,18 @@ function sampleReviewsForGrounding<T extends { productId: string } & EvidenceInp
   }
   for (const list of byProduct.values()) {
     // Strongest evidence first (substantive, high quality score, attribute mentions).
-    byProduct.set(list[0].productId, strongestReviews(list, MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE));
+    byProduct.set(list[0].productId, strongestReviews(list, perProduct));
   }
 
   const sampled: T[] = [];
   let round = 0;
-  while (sampled.length < MAX_GROUNDING_REVIEWS) {
+  while (sampled.length < maxTotal) {
     let addedThisRound = 0;
     for (const list of byProduct.values()) {
       if (round >= list.length) continue;
       sampled.push(list[round]);
       addedThisRound++;
-      if (sampled.length >= MAX_GROUNDING_REVIEWS) break;
+      if (sampled.length >= maxTotal) break;
     }
     if (addedThisRound === 0) break;
     round++;
@@ -204,13 +210,49 @@ function takeWithinCharBudget(lines: string[], maxChars: number): string[] {
 const MAX_PRODUCT_LINES_CHARS = 7000;
 const MAX_REVIEW_LINES_CHARS = 9000;
 
+/** Reviews kept per product when building a grounding context. The sampler below uses at most
+ * MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE of them, so fetching more only costs database transfer. */
+const REVIEWS_FETCHED_PER_PRODUCT = 3;
+
+export interface Grounding {
+  context: string;
+  /** Exactly the products and reviews the model was shown: the only ids a citation may use. */
+  productSlugs: Set<string>;
+  reviewIds: Set<string>;
+}
+
 export async function buildGroundingContext(query?: string): Promise<string> {
+  return (await buildGrounding(query)).context;
+}
+
+/**
+ * Products for a question that names a product type, chosen from the in-memory category index by
+ * name match and by how many reviews mention the question's topics (see retrieval.ts). Costs one
+ * small read of the chosen rows; the index itself is shared with every other page. Empty when the
+ * question does not name a product type, and the caller falls back to keyword selection.
+ */
+async function selectByEvidence(query: string, baseWhere: Prisma.ProductWhereInput) {
+  const indexes = await Promise.all(getAllCategoryConfigs().map((c) => getCategoryIndex(c.category)));
+  const picks = pickProductsByEvidence(query, indexes.flatMap((i) => i.products));
+  if (picks.length === 0) return [];
+  const rows = await prisma.product.findMany({ where: { ...baseWhere, slug: { in: picks.map((p) => p.slug) } } });
+  const order = new Map(picks.map((p, i) => [p.slug, i]));
+  return rows.sort((a, b) => (order.get(a.slug) ?? 0) - (order.get(b.slug) ?? 0));
+}
+
+export async function buildGrounding(query?: string): Promise<Grounding> {
   const categoryLines = getAllCategoryConfigs()
     .map((c) => `${c.category}: priorities = ${c.priorities.map((p) => p.key).join(", ")}`)
     .join("\n");
 
-  const products = await selectGroundingProducts(query, customerFacingWhere());
+  const byEvidence = query ? await selectByEvidence(query, customerFacingWhere()) : [];
+  const products = byEvidence.length > 0 ? byEvidence : await selectGroundingProducts(query, customerFacingWhere());
   const isFullCatalogSample = !query || products.length === 0;
+  // A question about specific products gets fewer products and more reviews each, picked for the
+  // question's topic, so the model has real evidence to answer from.
+  const focused = byEvidence.length > 0;
+  const topics = query && focused ? topicsForQuery(query) : [];
+  const reviewsPerProduct = focused ? 4 : REVIEWS_FETCHED_PER_PRODUCT;
 
   const allProductLines = products.map(
     (p) => `[${p.slug}] ${p.name} (${p.brand}, ${p.category}), ${formatPrice(p)}. ${p.summary}`,
@@ -218,16 +260,32 @@ export async function buildGroundingContext(query?: string): Promise<string> {
   const productLines = takeWithinCharBudget(allProductLines, MAX_PRODUCT_LINES_CHARS).join("\n");
 
   const disallowedProviders = await allowedForAiProcessing();
-  const reviews = await prisma.review.findMany({
-    where: {
-      product: { slug: { in: products.map((p) => p.slug) } },
-      ...(disallowedProviders ? { sourceProvider: { notIn: [...disallowedProviders] } } : {}),
-    },
-    include: { attributeMentions: true, product: { select: { slug: true } } },
-    orderBy: { id: "asc" },
-  });
+  // The top few reviews per selected product (a window query), not every review of every
+  // selected product: this used to load up to 25 products' whole review sets to use 18 reviews.
+  const blocked = disallowedProviders ? [...disallowedProviders] : [];
+  const topIds = products.length
+    ? await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+        select id from (
+          select r.id, row_number() over (
+            partition by r."productId" order by
+              (select count(*) from "ReviewAttributeMention" m where m."reviewId" = r.id and m.attribute = any(${topics}::text[])) desc,
+              r."qualityScore" desc nulls last, r."publishedAt" desc nulls last
+          ) as rn
+          from "Review" r
+          where r."productId" = any(${products.map((p) => p.id)}::text[])
+            and r.status = 'published'
+            and not (r."sourceProvider" = any(${blocked}::text[]))
+        ) ranked where rn <= ${reviewsPerProduct}`)
+    : [];
+  const reviews = topIds.length
+    ? await prisma.review.findMany({
+        where: { id: { in: topIds.map((r) => r.id) } },
+        include: { attributeMentions: true, product: { select: { slug: true } } },
+        orderBy: { id: "asc" },
+      })
+    : [];
 
-  const sampledReviews = sampleReviewsForGrounding(reviews);
+  const sampledReviews = focused ? sampleReviewsForGrounding(reviews, 4, 28) : sampleReviewsForGrounding(reviews);
 
   const allReviewLines = sampledReviews.map((r) => {
     const mentions = r.attributeMentions
@@ -240,7 +298,7 @@ export async function buildGroundingContext(query?: string): Promise<string> {
   const reviewLines = keptReviewLines.join("\n");
   const omittedCount = reviews.length - keptReviewLines.length;
 
-  return [
+  const context = [
     "CATEGORIES AND PRIORITIES",
     categoryLines,
     "",
@@ -250,22 +308,8 @@ export async function buildGroundingContext(query?: string): Promise<string> {
     `REVIEWS (one per line${omittedCount > 0 ? `; a ${MAX_REVIEWS_PER_PRODUCT_IN_SAMPLE}-per-product, ${MAX_GROUNDING_REVIEWS}-total sample of this selection's real reviews, not the full set; say so if asked about total review counts` : ""})`,
     reviewLines,
   ].join("\n");
-}
 
-export async function buildValidIdSets(): Promise<{ productSlugs: Set<string>; reviewIds: Set<string> }> {
-  const disallowedProviders = await allowedForAiProcessing();
-  const [products, reviews] = await Promise.all([
-    prisma.product.findMany({ where: customerFacingWhere(), select: { slug: true } }),
-    prisma.review.findMany({
-      where: {
-        product: customerFacingWhere(),
-        ...(disallowedProviders ? { sourceProvider: { notIn: [...disallowedProviders] } } : {}),
-      },
-      select: { id: true },
-    }),
-  ]);
-  return {
-    productSlugs: new Set(products.map((p) => p.slug)),
-    reviewIds: new Set(reviews.map((r) => r.id)),
-  };
+  const shownReviewIds = new Set(sampledReviews.slice(0, keptReviewLines.length).map((r) => r.id));
+  const shownSlugs = new Set(products.slice(0, allProductLines.length).map((p) => p.slug));
+  return { context, productSlugs: shownSlugs, reviewIds: shownReviewIds };
 }

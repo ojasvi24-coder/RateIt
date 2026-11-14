@@ -51,6 +51,15 @@ export default function TrustPage() {
           does not have configured yet. Our review pipeline can also accept real reviews an
           operator supplies directly.
         </p>
+        <p className="text-sm text-[var(--color-text)]">
+          Visitors can also write a review on a product page. These are labeled &ldquo;Rate
+          It community review&rdquo; and are never mixed in with imported reviews without
+          that label. We cannot verify that a community reviewer bought the product.
+          Each account, or each browser if you are not signed in, can leave one review per
+          product. Accounts are optional and use an email and a password we store only as a
+          salted hash; a reviewer can post under their name or anonymously. A review can be
+          hidden by an administrator if it breaks the rules.
+        </p>
       </section>
 
       <section className="flex flex-col gap-3">
@@ -79,6 +88,15 @@ export default function TrustPage() {
           We cannot confirm that a reviewer owns the product, that a star rating was not
           manipulated, or that a disclosure is complete. Every review links to its
           original source so you can judge for yourself.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-2xl font-serif-heading">The Shop button</h2>
+        <p className="text-sm text-[var(--color-text)]">
+          &ldquo;Shop on Amazon&rdquo; opens the product&apos;s original Amazon listing in a new tab, the page its
+          reviews came from. It is a plain link with no affiliate tag, so RateIt earns nothing from it. The price
+          shown here is the one recorded from the source, so use the listing to check today&apos;s price.
         </p>
       </section>
 

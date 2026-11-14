@@ -8,6 +8,7 @@ import { FitBadge } from "./FitBadge";
 import { ProductPhoto } from "./ProductPhoto";
 import { RealDataChip } from "./RealDataChip";
 import { SaveButton } from "./SaveButton";
+import { ShopButton } from "./ShopButton";
 import { useCompareSelection } from "@/lib/compareSelection";
 
 function verdictLine(insight: Insight): string {
@@ -28,10 +29,13 @@ export function ProductCard({
   product,
   insight,
   rating,
+  explanations,
 }: {
   product: Product;
   insight: Insight;
   rating?: AggregateRating;
+  /** Evidence that actually fed this product's ranking; shown instead of the generic verdict. */
+  explanations?: { text: string; kind: "strength" | "tradeoff" }[];
 }) {
   const { isSelected, toggle, ids, max } = useCompareSelection();
   const selected = isSelected(product.id);
@@ -67,7 +71,21 @@ export function ProductCard({
           <SaveButton productId={product.id} />
         </div>
       </div>
-      <p className="text-sm text-[var(--color-text)]">{verdictLine(insight)}</p>
+      {explanations && explanations.length > 0 ? (
+        <ul className="flex flex-col gap-1 text-sm text-[var(--color-text)]" aria-label="Why this ranks here">
+          {explanations.map((e) => (
+            <li key={e.text} className="flex gap-1.5">
+              <span aria-hidden="true">{e.kind === "strength" ? "✓" : "⚠"}</span>
+              <span>
+                <span className="font-semibold">{e.kind === "strength" ? "Good for you: " : "Trade-off: "}</span>
+                {e.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-[var(--color-text)]">{verdictLine(insight)}</p>
+      )}
       <p className="text-xs text-[var(--color-text-muted)]">
         {rating && rating.average !== null
           ? `${rating.average} out of 5 average (${rating.sampleSize} of ${rating.totalReviews} reviews rated, our data only)`
@@ -97,6 +115,7 @@ export function ProductCard({
           {selected ? "In compare" : "Add to compare"}
         </label>
       </div>
+      <ShopButton productId={product.id} className="self-start mt-1" />
     </li>
   );
 }
