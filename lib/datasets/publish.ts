@@ -116,6 +116,9 @@ export interface PublishOptions {
   /** Max staged rows to consider in this run. Defaults to a bounded batch, not "everything". */
   limit?: number;
   confirmLargeImport?: boolean;
+  /** Only consider rows staged under this DatasetImportRecord.config. Lets a caller publish
+   * disjoint slices of one source in parallel without two runs racing on the same rows. */
+  config?: string;
 }
 
 export interface PublishSummary {
@@ -189,7 +192,7 @@ export async function publishEligibleRecords(
   }
 
   const records = await prisma.datasetImportRecord.findMany({
-    where: { source, publishedReviewId: null },
+    where: { source, publishedReviewId: null, ...(options.config ? { config: options.config } : {}) },
     orderBy: { rowIndex: "asc" },
     take: limit,
   });
