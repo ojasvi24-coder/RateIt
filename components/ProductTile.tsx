@@ -1,0 +1,55 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
+import { shortProductName } from "@/lib/productDisplayName";
+import { ProductPhoto } from "@/components/ProductPhoto";
+import { StarRating } from "@/components/StarRating";
+import type { AggregateRating, Product } from "@/lib/types";
+
+/**
+ * A marketplace-style product tile: photo on white, brand, a two-line title (the full title is on
+ * hover and on the product page), star rating with review count, and price. Buttons go in
+ * `children`, pinned to the bottom so tiles in a grid line up.
+ */
+export function ProductTile({
+  product,
+  rating,
+  selected = false,
+  children,
+}: {
+  product: Product;
+  rating?: AggregateRating;
+  selected?: boolean;
+  children?: ReactNode;
+}) {
+  const label = priceDisplayLabel(product);
+  return (
+    <article
+      className={`card flex h-full flex-col gap-2 p-3 ${selected ? "ring-2 ring-[var(--color-primary)] ring-offset-2" : ""}`}
+      data-testid="product-tile"
+    >
+      <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-[var(--color-border)] bg-white p-2">
+        <ProductPhoto
+          photo={product.images.find((img) => img.kind === "official") ?? product.images[0]}
+          category={product.category}
+          name={product.name}
+          className="h-full w-full object-contain"
+        />
+      </div>
+      <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{product.brand}</p>
+      <Link
+        href={`/products/${product.id}`}
+        title={product.name}
+        className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--color-text)] hover:underline"
+      >
+        {shortProductName(product.name)}
+      </Link>
+      <StarRating value={rating?.average} count={rating?.totalReviews} />
+      <p className="text-base font-bold text-[var(--color-text)]" title={product.priceText ?? undefined}>
+        {formatPrice(product)}
+        {label && <span className="ml-1.5 text-[11px] font-normal text-[var(--color-text-muted)]">{label}</span>}
+      </p>
+      {children && <div className="mt-auto flex flex-col gap-2 pt-1">{children}</div>}
+    </article>
+  );
+}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Wordmark } from "./Logo";
 import type { PopulatedCategory } from "@/lib/catalogStats";
 
@@ -17,6 +17,32 @@ const links = [
 export function Nav() {
   const pathname = usePathname();
   const [categories, setCategories] = useState<PopulatedCategory[]>([]);
+  // The Categories menu is open for the page it was opened on, so moving to another page closes
+  // it with no effect needed. Choosing an item, clicking anywhere else, or pressing Escape
+  // closes it at once.
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const menuOpen = menuPath === pathname;
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const closeMenu = () => setMenuPath(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuPath(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuPath(null);
+        menuRef.current?.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
   // Who is signed in, from a signed cookie: the request sends no database query.
   const [user, setUser] = useState<{ name: string } | null | undefined>(undefined);
 
@@ -53,7 +79,7 @@ export function Nav() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b-2 border-[var(--color-ink)] bg-[var(--color-bg)]/95 backdrop-blur supports-[backdrop-filter]:bg-[var(--color-bg)]/85">
+    <header className="md:sticky top-0 z-40 w-full border-b-2 border-[var(--color-ink)] bg-[var(--color-bg)]/95 backdrop-blur supports-[backdrop-filter]:bg-[var(--color-bg)]/85">
       <nav
         aria-label="Primary"
         className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
@@ -67,7 +93,12 @@ export function Nav() {
         </Link>
         <ul className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
           <li>
-            <details className="group relative">
+            <details
+              ref={menuRef}
+              open={menuOpen}
+              onToggle={(event) => setMenuPath(event.currentTarget.open ? pathname : null)}
+              className="group relative"
+            >
               <summary
                 aria-current={pathname.startsWith("/find") ? "page" : undefined}
                 className={`list-none cursor-pointer rounded-full px-3 py-1.5 font-semibold transition-colors border-2 ${
@@ -78,9 +109,10 @@ export function Nav() {
               >
                 Categories
               </summary>
-              <div className="absolute left-0 top-full mt-2 w-64 card p-2 flex flex-col gap-0.5 z-50">
+              <div className="dropdown-pop absolute left-0 top-full mt-2 w-64 card p-2 flex flex-col gap-0.5 z-50">
                 <Link
                   href="/find"
+                  onClick={closeMenu}
                   className="rounded-md px-3 py-2 text-sm font-semibold text-[var(--color-primary-dark)] hover:bg-[var(--color-bg-sunken)]"
                 >
                   All products
@@ -89,6 +121,7 @@ export function Nav() {
                   <Link
                     key={cfg.category}
                     href={`/find?category=${cfg.category}`}
+                    onClick={closeMenu}
                     className="rounded-md px-3 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--color-bg-sunken)]"
                   >
                     {cfg.label}

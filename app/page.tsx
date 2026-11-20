@@ -4,6 +4,7 @@ import { CategoryIcon } from "@/components/CategoryIcon";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { ttlMemo } from "@/lib/cache/memo";
 import { Sparkle } from "@/components/Sparkle";
+import { ExtensionTeaser } from "@/components/ExtensionTeaser";
 import { getCategoryIndex } from "@/lib/catalog/categoryIndex";
 import { mentionCount } from "@/lib/ranking/evidence";
 import { getCatalogStats, getMostReviewed, getPopulatedCategories, getProductsWithPhotos } from "@/lib/catalogStats";
@@ -220,9 +221,9 @@ export default async function Home() {
         <div className="card p-6 sm:p-8 flex flex-col gap-3">
           <h2 className="text-xl font-serif-heading">Why trust these reviews</h2>
           <p className="text-sm text-[var(--color-text)] max-w-2xl">
-            Every product shown has verified U.S. availability, a verified current USD price
-            or an honest &ldquo;Price unavailable,&rdquo; and reviews that trace back to a
-            real, cited source. Today that is <strong>{stats.totalReviews} reviews</strong>{" "}
+            Every product shown has verified U.S. availability, a USD listed price from the
+            source (labeled with its date) or an honest &ldquo;Price unavailable,&rdquo; and
+            reviews that link back to the product&apos;s Amazon page. Today that is <strong>{stats.totalReviews} reviews</strong>{" "}
             across <strong>{stats.totalProducts} products</strong>.
           </p>
           <Link href="/trust" className="text-sm font-semibold text-[var(--color-primary-dark)] underline self-start">
@@ -244,11 +245,13 @@ export default async function Home() {
           <h3 className="font-medium text-[var(--color-primary-dark)]">With RateIt</h3>
           <ul className="mt-3 flex flex-col gap-2 text-sm text-[var(--color-text)]">
             <li>You pick what matters to you: comfort, travel, battery, and more.</li>
-            <li>We show reviews matched to your situation, from across sources.</li>
+            <li>We show what fits you and what is a trade-off, from what reviewers actually wrote.</li>
             <li>Every line links to where it came from, or says &ldquo;not stated&rdquo;.</li>
           </ul>
         </div>
       </section>
+
+      <ExtensionTeaser />
 
       <section className="max-w-5xl mx-auto px-4">
         <div className="card p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

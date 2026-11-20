@@ -2857,3 +2857,41 @@ Changes made at the owner's request after the pass above.
   image requests, no database reads) and hidden from assistive technology since the category name
   sits beside them. An unknown category gets a star. Only categories that have products appear on
   the home page, so running shoes, sports and tools show once they have stock.
+
+## Nav menu, marketplace compare, Saved, Trust page, browser extension teaser
+
+- Categories menu: it now closes at once when an item is chosen, when another nav link is used,
+  on an outside click, on Escape, and on any page change (open state is tied to the page it was
+  opened on, so no effect is needed). It fades in over 0.12 seconds and closes instantly; the fade
+  is off under reduced motion.
+- Compare page rebuilt in marketplace style. Products are shown as tiles (photo on white, brand,
+  two-line title with the full title on hover, star rating with the number beside it, price), a
+  three-slot "Your comparison" tray with empty slots, and a picker with Browse and Saved tabs. The
+  result is one table: a card header per product (photo, brand, title, stars, price, Shop button,
+  remove), then At a glance, Specs, and How reviews fit your priorities. "Lowest price", "Top
+  rated" and "Most reviews" badges appear only when one product clearly stands out (a tie gets no
+  badge, and a rating needs at least 3 rated reviews and a 0.1 gap). Phones get one stacked card
+  per product. Noisy source spec fields (Units, Number Of Items, a repeated Brand, and similar)
+  are left out of Specs. The old CompareFacts component was removed.
+- Saved: the Compare page's Saved tab and the Saved page both group saved products by category;
+  the Saved page has a "Compare N saved" link. The Saved page now makes one request for the whole
+  list (`/api/products/by-ids`, three queries in total) instead of about three queries per saved
+  product. A saved product in another category is offered with a "switch category" button (one
+  small lookup, only when the Saved tab is open and such products exist).
+- Trust page rewritten from what the site actually does: reviews come from the Amazon Reviews 2023
+  research dataset (all labeled Marketplace, all "No disclosure stated" because the dataset has no
+  such field), "Open original" opens the product's Amazon page (the dataset has no per-review
+  link), prices are dated listed prices from the snapshot, the eligibility rule, the Shop button
+  with no affiliate tag, the trained ranker and its caveats, the AI features, community reviews and
+  accounts, what stays in the browser, what cannot be verified, and dataset credits. Removed: the
+  Sephora credit (no Sephora data is in the live database), the forum, video and creator source
+  types and the Reddit mention (none of that is shown), and the neutrality "if we ever" wording.
+  Home page copy that said reviews come "from across sources" and "verified current USD price" was
+  corrected to match.
+- Browser extension: a "Coming soon" section on the home page. It is a concept only and says so:
+  nothing can be installed, there is no release date, and no email or sign-up is requested. The
+  picture is a generic sketch (blank product, three placeholder priorities, the site's own label
+  words) with no real product, review, rating or price, captioned "Concept sketch only".
+- The header is sticky only from the medium breakpoint up. On a phone it wraps to two or three
+  rows (now with the Sign in button), and keeping that stuck to the top covered too much of the
+  screen.

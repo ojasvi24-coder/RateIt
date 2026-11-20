@@ -446,3 +446,30 @@ a {
   0%, 55% { left: -60%; }
   100% { left: 130%; }
 }
+
+/* Menus open with a quick fade and lift, and close instantly. Not animated under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .dropdown-pop {
+    animation: dropdown-in 0.12s ease-out;
+    transform-origin: top left;
+  }
+}
+@keyframes dropdown-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Small decorative motion for the extension teaser: a slow float on the sketched panel and
+   twinkling sparkles. Both are off under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .float-slow {
+    animation: float-slow 6s ease-in-out infinite;
+  }
+  .twinkle {
+    animation: twinkle 2.8s ease-in-out infinite;
+  }
+}
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}

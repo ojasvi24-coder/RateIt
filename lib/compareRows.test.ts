@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { buildFactRows, compareHighlights } from "./compareRows";
+import type { AggregateRating, Product } from "./types";
+
+function product(id: string, over: Partial<Product> = {}): Product {
+  return {
+    id,
+    name: `Product ${id}`,
+    brand: `Brand ${id}`,
+    priceText: null,
+    summary: "",
+    category: "electronics",
+    subcategory: null,
+    status: "published",
+    specs: null,
+    images: [],
+    dataOrigin: "real_import",
+    availabilityCountry: "US",
+    priceCurrency: "USD",
+    priceAmountCents: 2000,
+    priceObservedAt: null,
+    retailerRatingAverage: null,
+    retailerRatingCount: null,
+    retailerRatingSource: null,
+    retailerRatingObservedAt: null,
+    ...over,
+  };
+}
+const rating = (average: number | null, totalReviews: number, sampleSize = totalReviews): AggregateRating => ({ average, sampleSize, totalReviews });
+
+describe("buildFactRows", () => {
+  it("lists the headline facts first, then specs from every product, with Not stated for gaps", () => {
+    const a = product("a", { specs: { Weight: "1 lb" } });
+    const b = product("b", { specs: { Color: "Black" } });
+    const rows = buildFactRows([a, b], { a: rating(4.5, 10), b: rating(4, 7) });
+    expect(rows.filter((r) => r.group === "glance").map((r) => r.label)).toEqual(["Price", "Brand", "Retailer rating", "Reviews on file"]);
+    expect(rows.find((r) => r.label === "Reviews on file")?.values).toEqual(["10", "7"]);
+    expect(rows.find((r) => r.label === "Weight")).toMatchObject({ group: "specs", values: ["1 lb", "Not stated"] });
+    expect(rows.find((r) => r.label === "Color")?.values).toEqual(["Not stated", "Black"]);
+    expect(rows.find((r) => r.label === "Retailer rating")?.values).toEqual(["Not stated", "Not stated"]);
+  });
+
+  it("leaves out spec fields that repeat a headline row or say nothing comparable", () => {
+    const a = product("a", { specs: { Brand: "Acme", Units: "1 Count", "Number Of Items": "1", Weight: "1 lb" } });
+    const rows = buildFactRows([a, product("b")], {});
+    expect(rows.filter((r) => r.group === "specs").map((r) => r.label)).toEqual(["Weight"]);
+  });
+});
+
+describe("compareHighlights", () => {
+  it("badges the one product that clearly stands out on price, rating and review count", () => {
+    const a = product("a", { priceAmountCents: 1500 });
+    const b = product("b", { priceAmountCents: 2500 });
+    const result = compareHighlights([a, b], { a: rating(4.2, 30), b: rating(4.6, 12) });
+    expect(result.a).toEqual(["lowest_price", "most_reviewed"]);
+    expect(result.b).toEqual(["top_rated"]);
+  });
+
+  it("gives no badge on a tie, or when the evidence is too thin", () => {
+    const a = product("a", { priceAmountCents: 2000 });
+    const b = product("b", { priceAmountCents: 2000 });
+    expect(compareHighlights([a, b], { a: rating(4.5, 10), b: rating(4.5, 10) })).toEqual({ a: [], b: [] });
+    expect(compareHighlights([a, b], { a: rating(5, 2), b: rating(3, 2) })).toEqual({ a: [], b: [] });
+  });
+
+  it("ignores products with no verified USD price, and a single product gets nothing", () => {
+    const a = product("a", { priceAmountCents: 1000 });
+    const b = product("b", { priceAmountCents: null });
+    expect(compareHighlights([a, b], { a: rating(null, 5), b: rating(null, 5) }).a).not.toContain("lowest_price");
+    expect(compareHighlights([a], { a: rating(4, 5) })).toEqual({ a: [] });
+  });
+});

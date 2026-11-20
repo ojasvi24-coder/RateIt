@@ -1,59 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import Link from "next/link";
-import { getCategoryConfig } from "@/lib/matching/categories";
-import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
-import { shortProductName } from "@/lib/productDisplayName";
+import { getCategoryConfig, isKnownCategory } from "@/lib/matching/categories";
 import { useCompareSelection } from "@/lib/compareSelection";
-import type {
-  AggregateRating,
-  AttributeFit,
-  CategoryId,
-  FitLabel,
-  Insight,
-  Product,
-  PriorityKey,
-} from "@/lib/types";
+import { useSavedItems } from "@/lib/savedItems";
+import { shortProductName } from "@/lib/productDisplayName";
+import type { AggregateRating, CategoryId, Insight, Product, PriorityKey } from "@/lib/types";
 import type { PopulatedCategory } from "@/lib/catalogStats";
-import { PriorityChips } from "@/components/PriorityChips";
-import { FitBadge } from "@/components/FitBadge";
-import { EmptyState } from "@/components/EmptyState";
-import { ProductPhoto } from "@/components/ProductPhoto";
-import { ShopButton } from "@/components/ShopButton";
-import { CompareFacts } from "@/components/CompareFacts";
-import { AskPanel } from "@/components/AskPanel";
 import type { ComparisonAvailability } from "@/lib/catalog/comparison";
+import { PriorityChips } from "@/components/PriorityChips";
+import { ProductTile } from "@/components/ProductTile";
+import { CompareTable } from "@/components/CompareTable";
+import { AskPanel } from "@/components/AskPanel";
 
 const MAX_PRIORITIES = 3;
-const SEARCH_RESULTS_LIMIT = 8;
+const SEARCH_RESULTS_LIMIT = 12;
 
-/** Ordering used only to mark which product has the strongest evidence for one priority
- * row (never the only way that's conveyed: FitBadge already pairs an icon with text, this
- * adds a second, textual "Best here" marker, not a color-only signal). good_fit is the
- * clearest positive signal; mixed (real positive and negative evidence) is more informative
- * than trade_off alone; no evidence at all ranks last. */
-const FIT_RANK: Record<FitLabel, number> = { good_fit: 3, mixed: 2, trade_off: 1, not_enough_reviews: 0 };
-
-interface RowCell {
-  label: FitLabel;
-  fit: AttributeFit | undefined;
-}
-
-function rowCellFor(insight: Insight | undefined, priorityKey: PriorityKey): RowCell {
-  const fit = [...(insight?.goodFit ?? []), ...(insight?.tradeOffs ?? [])].find((f) => f.priorityKey === priorityKey);
-  if (fit) return { label: fit.label, fit };
-  return { label: "not_enough_reviews", fit: undefined };
-}
-
-/** The product id(s) with the strongest evidence for this priority, across the products
- * being compared. Empty when every product ties (never force a single "winner" on a tie). */
-function bestProductIdsForRow(cells: { productId: string; cell: RowCell }[]): Set<string> {
-  const maxRank = Math.max(...cells.map((c) => FIT_RANK[c.cell.label]));
-  const atMax = cells.filter((c) => FIT_RANK[c.cell.label] === maxRank);
-  if (atMax.length === cells.length || maxRank === FIT_RANK.not_enough_reviews) return new Set();
-  return new Set(atMax.map((c) => c.productId));
-}
+type PickerTab = "search" | "saved";
 
 export function CompareView({
   initialCategory,
@@ -65,6 +28,7 @@ export function CompareView({
   initialPriorities: PriorityKey[];
 }) {
   const { ids: selectedIds, toggle, clear, isSelected, max } = useCompareSelection();
+  const { savedIds } = useSavedItems();
   const [populatedCategories, setPopulatedCategories] = useState<PopulatedCategory[]>([]);
   const [category, setCategory] = useState<CategoryId>(initialCategory);
   const [categoryProducts, setCategoryProducts] = useState<{ product: Product; rating: AggregateRating }[]>([]);
@@ -76,6 +40,10 @@ export function CompareView({
   // identified by name so the shopper can swap them for another product.
   const [staleItems, setStaleItems] = useState<ComparisonAvailability[]>([]);
   const [seededFromLink, setSeededFromLink] = useState(false);
+  const [tab, setTab] = useState<PickerTab>("search");
+  // Saved products that live in other categories, found with one small lookup when the Saved tab
+  // is open. Keyed by the ids it was fetched for, so a stale answer is never shown.
+  const [savedElsewhere, setSavedElsewhere] = useState<{ key: string; items: ComparisonAvailability[] } | null>(null);
 
   const categoryConfig = getCategoryConfig(category);
 
@@ -197,22 +165,76 @@ export function CompareView({
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const pool = q ? categoryProducts.filter(({ product }) => product.name.toLowerCase().includes(q)) : categoryProducts;
+    const pool = q ? categoryProducts.filter(({ product }) => `${product.brand} ${product.name}`.toLowerCase().includes(q)) : categoryProducts;
     return pool.slice(0, SEARCH_RESULTS_LIMIT);
   }, [categoryProducts, searchQuery]);
 
+  const savedHere = categoryProducts.filter((row) => savedIds.includes(row.product.id));
+  const savedOtherIds = categoryProducts.length > 0 ? savedIds.filter((id) => !categoryProducts.some((row) => row.product.id === id)) : [];
+  const savedOtherKey = savedOtherIds.join(",");
+
+  useEffect(() => {
+    if (tab !== "saved" || savedOtherKey === "") return;
+    let cancelled = false;
+    fetch(`/api/compare/check?ids=${encodeURIComponent(savedOtherKey)}`)
+      .then((res) => res.json())
+      .then((data: { items: ComparisonAvailability[] }) => {
+        if (!cancelled) setSavedElsewhere({ key: savedOtherKey, items: data.items });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, savedOtherKey]);
+
+  const otherCategorySaved = (savedElsewhere && savedElsewhere.key === savedOtherKey ? savedElsewhere.items : []).filter(
+    (item) => item.comparable && item.category !== null && item.category !== category && isKnownCategory(item.category),
+  );
+
+  const pickerRows = tab === "saved" ? savedHere : searchResults;
+  const priorityLabels = Object.fromEntries(categoryConfig.priorities.map((def) => [def.key, def.label]));
+  const ratings = Object.fromEntries(categoryProducts.map((row) => [row.product.id, row.rating]));
+
+  const tileAction = (product: Product) => {
+    const selected = isSelected(product.id);
+    const disabled = !selected && selectedIds.length >= max;
+    return (
+      <button
+        type="button"
+        onClick={() => toggle(product.id)}
+        disabled={disabled}
+        aria-pressed={selected}
+        className={`btn-pop min-h-11 px-3 py-2 text-sm disabled:opacity-50 ${
+          selected ? "bg-[var(--color-primary-dark)] text-white" : "bg-[var(--color-bg-raised)] text-[var(--color-text)]"
+        }`}
+      >
+        {selected ? "Added: remove" : disabled ? "Comparison full" : "Add to compare"}
+      </button>
+    );
+  };
+
   return (
-    <div className="max-w-5xl mx-auto px-4 py-10 flex flex-col gap-8">
-      <div>
-        <h1 className="text-3xl font-serif-heading">Compare products</h1>
-        <p className="text-sm text-[var(--color-text-muted)] mt-1">
-          Choose up to {max} products and up to {MAX_PRIORITIES} priorities.
+    <div className="max-w-5xl mx-auto px-4 py-10 flex flex-col gap-10">
+      <div className="flex flex-col gap-3">
+        <h1 className="text-4xl font-serif-heading">Compare products</h1>
+        <p className="max-w-2xl text-sm text-[var(--color-text-muted)]">
+          Put up to {max} products side by side: photos, prices, ratings, specs, and how each product&apos;s reviews fit what you care about.
         </p>
+        <ol className="flex flex-wrap gap-2 text-xs font-semibold text-[var(--color-text)]">
+          {["Pick a category", "Add products", "Choose priorities", "Read the verdict"].map((step, i) => (
+            <li key={step} className="inline-flex items-center gap-2 rounded-full border-2 border-[var(--color-ink)] bg-[var(--color-bg-raised)] px-3 py-1">
+              <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-lime)] text-[11px]">
+                {i + 1}
+              </span>
+              {step}
+            </li>
+          ))}
+        </ol>
       </div>
 
       {populatedCategories.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h2 className="text-sm font-medium text-[var(--color-text)]">Category</h2>
+          <h2 className="text-sm font-semibold text-[var(--color-text)]">Category</h2>
           <ul className="flex flex-wrap gap-2" aria-label="Category">
             {populatedCategories.map((cfg) => (
               <li key={cfg.category}>
@@ -220,7 +242,7 @@ export function CompareView({
                   type="button"
                   aria-pressed={category === cfg.category}
                   onClick={() => changeCategory(cfg.category)}
-                  className={`rounded-full border-2 px-4 py-2 text-sm font-semibold ${
+                  className={`min-h-11 rounded-full border-2 px-4 py-2 text-sm font-semibold ${
                     category === cfg.category
                       ? "border-[var(--color-ink)] bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)] shadow-[var(--shadow-pop-sm)]"
                       : "border-[var(--color-border-strong)] text-[var(--color-text)]"
@@ -228,29 +250,6 @@ export function CompareView({
                 >
                   {cfg.label}
                 </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {validSelectedIds.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium text-[var(--color-text)]">Selected to compare</h2>
-          <ul className="flex flex-wrap gap-2" aria-label="Selected products">
-            {compareProducts.map((product) => (
-              <li key={product.id}>
-                <span className="chip bg-[var(--color-primary-bg)] border-[var(--color-ink)] text-[var(--color-primary-dark)] pr-1.5">
-                  {shortProductName(product.name)}
-                  <button
-                    type="button"
-                    onClick={() => toggle(product.id)}
-                    aria-label={`Remove ${product.name} from comparison`}
-                    className="ml-1 rounded-full w-5 h-5 inline-flex items-center justify-center hover:bg-[var(--color-primary)] hover:text-white"
-                  >
-                    &times;
-                  </button>
-                </span>
               </li>
             ))}
           </ul>
@@ -283,239 +282,158 @@ export function CompareView({
         </div>
       )}
 
-      <div className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-[var(--color-text)]">Search products to compare</h2>
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={`Search ${categoryConfig.label.toLowerCase()}...`}
-          className="w-full rounded-full border-2 border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-4 py-2.5 text-sm"
-          aria-label="Search products to compare"
-        />
-        {categoryProducts.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-muted)]">Loading products...</p>
-        ) : (
-          <ul className="flex flex-col gap-2 max-h-96 overflow-y-auto" aria-label="Search results">
-            {searchResults.map(({ product, rating }) => {
-              const selected = isSelected(product.id);
-              const disabled = !selected && selectedIds.length >= max;
-              return (
-                <li key={product.id}>
-                  <div className="card flex items-center gap-3 p-3">
-                    <ProductPhoto
-                      photo={product.images.find((img) => img.kind === "official") ?? product.images[0]}
-                      category={product.category}
-                      name={product.name}
-                      className="w-12 h-12 shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate" title={product.name}>
-                        {shortProductName(product.name)}
-                      </p>
-                      <p className="text-xs text-[var(--color-text-muted)]">
-                        {product.brand} &middot; {formatPrice(product)}
-                        {priceDisplayLabel(product) && <span title={product.priceText ?? undefined}> {priceDisplayLabel(product)}</span>}
-                        {" "}&middot; {rating.totalReviews} review
-                        {rating.totalReviews === 1 ? "" : "s"}
-                      </p>
-                    </div>
+      <section aria-labelledby="tray-heading" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="tray-heading" className="text-2xl font-serif-heading">
+            Your comparison{" "}
+            <span className="text-base font-sans font-medium text-[var(--color-text-muted)]">
+              {validSelectedIds.length} of {max}
+            </span>
+          </h2>
+          {validSelectedIds.length > 0 && (
+            <button type="button" onClick={clear} className="text-sm font-semibold text-[var(--color-primary-dark)] underline">
+              Clear all
+            </button>
+          )}
+        </div>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Products in your comparison">
+          {Array.from({ length: max }, (_, slot) => {
+            const product = compareProducts[slot];
+            return (
+              <li key={product?.id ?? `empty-${slot}`}>
+                {product ? (
+                  <ProductTile product={product} rating={ratings[product.id]} selected>
                     <button
                       type="button"
                       onClick={() => toggle(product.id)}
-                      disabled={disabled}
-                      aria-pressed={selected}
-                      className={`btn-pop px-3 py-1.5 text-xs shrink-0 disabled:opacity-50 ${
-                        selected
-                          ? "bg-[var(--color-primary-dark)] text-white"
-                          : "bg-[var(--color-bg-raised)] text-[var(--color-text)]"
-                      }`}
+                      aria-label={`Remove ${product.name} from comparison`}
+                      className="btn-pop min-h-11 bg-[var(--color-bg-raised)] px-3 py-2 text-sm text-[var(--color-text)]"
                     >
-                      {selected ? "Remove" : "Add"}
+                      Remove
                     </button>
-                  </div>
-                </li>
-              );
-            })}
-            {searchResults.length === 0 && (
-              <p className="text-sm text-[var(--color-text-muted)] px-1">No products match that search.</p>
-            )}
-          </ul>
-        )}
-      </div>
+                  </ProductTile>
+                ) : (
+                  <a
+                    href="#compare-picker"
+                    className="flex h-full min-h-48 flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border-2 border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] p-4 text-center text-sm font-semibold text-[var(--color-text-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-primary-dark)]"
+                  >
+                    <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-current text-2xl leading-none">
+                      +
+                    </span>
+                    {slot < 2 ? "Add a product" : "Add a third (optional)"}
+                  </a>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
-      <div className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-[var(--color-text)]">Priorities</h2>
-        <PriorityChips
-          priorities={categoryConfig.priorities}
-          selected={priorities}
-          onToggle={togglePriority}
-          max={MAX_PRIORITIES}
-        />
-      </div>
-
-      {canCompare && (
-        <CompareFacts
-          products={compareProducts}
-          ratings={Object.fromEntries(categoryProducts.map((row) => [row.product.id, row.rating]))}
-          priorities={priorities}
-        />
-      )}
-
-      {!canCompare ? (
-        <EmptyState
-          title="Pick at least two products"
-          body="Search above and add two or three products to see them side by side."
-        />
-      ) : isLoading || !insights ? (
-        <p className="text-sm text-[var(--color-text-muted)]">Comparing...</p>
-      ) : (
-        <div>
-          {/* Stacked cards below sm: a real reflow, not just a scrollable table, since a
-              480px-wide table is still hard to use on a 375px phone. */}
-          <div className="sm:hidden flex flex-col gap-4">
-            {compareProducts.map((product) => (
-              <div
-                key={product.id}
-                className="card p-4 flex flex-col gap-3"
+      <section id="compare-picker" aria-labelledby="picker-heading" className="flex scroll-mt-28 flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="picker-heading" className="text-2xl font-serif-heading">
+            Find products
+          </h2>
+          <div role="tablist" aria-label="Where to pick from" className="inline-flex rounded-full border-2 border-[var(--color-ink)] bg-[var(--color-bg-raised)] p-1">
+            {(
+              [
+                ["search", `Browse ${categoryConfig.label.toLowerCase()}`],
+                ["saved", `Saved (${savedIds.length})`],
+              ] as const
+            ).map(([key, text]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                onClick={() => setTab(key)}
+                className={`min-h-9 rounded-full px-4 py-1.5 text-sm font-semibold ${
+                  tab === key ? "bg-[var(--color-ink)] text-white" : "text-[var(--color-text-muted)] hover:text-[var(--color-ink)]"
+                }`}
               >
-                <div className="flex items-center gap-3">
-                  <ProductPhoto
-                    photo={product.images.find((img) => img.kind === "official") ?? product.images[0]}
-                    category={product.category}
-                    name={product.name}
-                    className="w-12 h-12 shrink-0"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <Link
-                      href={`/products/${product.id}?p=${priorities.join(",")}`}
-                      className="underline font-medium"
-                      title={product.name}
-                    >
-                      {shortProductName(product.name)}
-                    </Link>
-                    <p className="text-xs text-[var(--color-text-muted)]" title={product.priceText ?? undefined}>
-                      {formatPrice(product)} {priceDisplayLabel(product)}
-                    </p>
-                  </div>
-                </div>
-                <ShopButton productId={product.id} className="self-start" />
-                <ul className="flex flex-col gap-2">
-                  {priorities.map((priorityKey) => {
-                    const def = categoryConfig.priorities.find((p) => p.key === priorityKey);
-                    const cell = rowCellFor(insights[product.id], priorityKey);
-                    const rowCells = compareProducts.map((p) => ({
-                      productId: p.id,
-                      cell: rowCellFor(insights[p.id], priorityKey),
-                    }));
-                    const isBest = bestProductIdsForRow(rowCells).has(product.id);
-                    return (
-                      <li key={priorityKey} className="flex flex-col gap-1 border-t border-[var(--color-border)] pt-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-medium text-[var(--color-text-muted)]">
-                            {def?.label ?? priorityKey}
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <FitBadge label={cell.label} emptyText="No review evidence" />
-                            {isBest && (
-                              <span className="text-xs font-semibold text-[var(--color-good)]">Best here</span>
-                            )}
-                          </div>
-                        </div>
-                        <p className="text-xs text-[var(--color-text-muted)]">
-                          {cell.fit ? cell.fit.summary : "No review mentions this priority for this product."}
-                        </p>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
+                {text}
+              </button>
             ))}
           </div>
-
-          {/* Table at sm and up: horizontal scroll is fine once there's room for more
-              than one column to actually show at once. */}
-          <div className="hidden sm:block overflow-x-auto">
-          <table className="w-full border-collapse text-sm min-w-[480px]">
-            <thead>
-              <tr className="sticky top-0 bg-[var(--color-bg)]">
-                <th scope="col" className="text-left p-2 border-b-2 border-[var(--color-ink)]">
-                  Priority
-                </th>
-                {compareProducts.map((product) => (
-                  <th
-                    key={product.id}
-                    scope="col"
-                    className="text-left p-3 border-b-2 align-top border-[var(--color-ink)]"
-                  >
-                    <div className="flex items-center gap-2">
-                      <ProductPhoto
-                        photo={product.images.find((img) => img.kind === "official") ?? product.images[0]}
-                        category={product.category}
-                        name={product.name}
-                        className="w-10 h-10 shrink-0"
-                      />
-                      <div>
-                        <Link
-                          href={`/products/${product.id}?p=${priorities.join(",")}`}
-                          className="underline"
-                          title={product.name}
-                        >
-                          {shortProductName(product.name)}
-                        </Link>
-                        <p
-                          className="text-xs font-normal text-[var(--color-text-muted)]"
-                          title={product.priceText ?? undefined}
-                        >
-                          {formatPrice(product)} {priceDisplayLabel(product)}
-                        </p>
-                      </div>
-                    </div>
-                    <ShopButton productId={product.id} className="mt-2" />
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {priorities.map((priorityKey) => {
-                const def = categoryConfig.priorities.find((p) => p.key === priorityKey);
-                const rowCells = compareProducts.map((p) => ({
-                  productId: p.id,
-                  cell: rowCellFor(insights[p.id], priorityKey),
-                }));
-                const bestIds = bestProductIdsForRow(rowCells);
-                return (
-                  <tr key={priorityKey}>
-                    <th scope="row" className="text-left p-2 border-b border-[var(--color-border)] font-medium">
-                      {def?.label ?? priorityKey}
-                    </th>
-                    {compareProducts.map((product) => {
-                      const cell = rowCellFor(insights[product.id], priorityKey);
-                      return (
-                        <td key={product.id} className="p-2 border-b border-[var(--color-border)] align-top">
-                          <div className="flex flex-col gap-1">
-                            <div className="flex items-center gap-1.5">
-                              <FitBadge label={cell.label} emptyText="No review evidence" />
-                              {bestIds.has(product.id) && (
-                                <span className="text-xs font-semibold text-[var(--color-good)]">Best</span>
-                              )}
-                            </div>
-                            <p className="text-xs text-[var(--color-text-muted)]">
-                              {cell.fit
-                                ? `${cell.fit.summary} (${cell.fit.supportingReviewIds.length} reviews)`
-                                : "No review mentions this priority for this product."}
-                            </p>
-                          </div>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          </div>
         </div>
+
+        {tab === "search" && (
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Search ${categoryConfig.label.toLowerCase()}...`}
+            className="w-full rounded-full border-2 border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-5 py-3 text-sm"
+            aria-label="Search products to compare"
+          />
+        )}
+
+        {categoryProducts.length === 0 ? (
+          <p className="text-sm text-[var(--color-text-muted)]">Loading products...</p>
+        ) : (
+          <>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label={tab === "saved" ? "Saved products" : "Search results"}>
+              {pickerRows.map(({ product, rating }) => (
+                <li key={product.id}>
+                  <ProductTile product={product} rating={rating} selected={isSelected(product.id)}>
+                    {tileAction(product)}
+                  </ProductTile>
+                </li>
+              ))}
+            </ul>
+            {tab === "search" && searchResults.length === 0 && <p className="px-1 text-sm text-[var(--color-text-muted)]">No products match that search.</p>}
+            {tab === "saved" && savedHere.length === 0 && (
+              <p className="px-1 text-sm text-[var(--color-text-muted)]">
+                {savedIds.length === 0
+                  ? "You have not saved any products yet. Tap Save on a product to keep it here for comparing."
+                  : `None of your saved products are in ${categoryConfig.label}.`}
+              </p>
+            )}
+            {tab === "saved" && otherCategorySaved.length > 0 && (
+              <div className="rounded-[var(--radius-card)] border-2 border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] p-4">
+                <p className="text-sm font-semibold text-[var(--color-text)]">Saved in other categories</p>
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]">Products are compared within one category. Switching clears your current comparison.</p>
+                <ul className="mt-3 flex flex-col gap-2">
+                  {otherCategorySaved.map((item) => (
+                    <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                      <span className="min-w-0 truncate" title={item.name ?? undefined}>
+                        {item.name ? shortProductName(item.name) : "Saved product"}
+                      </span>
+                      <button type="button" onClick={() => changeCategory(item.category as CategoryId)} className="btn-pop bg-[var(--color-bg-raised)] px-3 py-1.5 text-xs">
+                        Open {getCategoryConfig(item.category as CategoryId).label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      <section aria-labelledby="priorities-heading" className="flex flex-col gap-3">
+        <h2 id="priorities-heading" className="text-2xl font-serif-heading">
+          What matters to you
+        </h2>
+        <PriorityChips priorities={categoryConfig.priorities} selected={priorities} onToggle={togglePriority} max={MAX_PRIORITIES} />
+      </section>
+
+      {!canCompare ? (
+        <div className="rounded-[var(--radius-card)] border-2 border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] p-8 text-center">
+          <p className="text-lg font-semibold text-[var(--color-text)]">Pick at least two products</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-[var(--color-text-muted)]">
+            Add two or three products above and you will see them side by side, with how their reviews fit your priorities.
+          </p>
+        </div>
+      ) : (
+        <CompareTable
+          products={compareProducts}
+          ratings={ratings}
+          priorities={priorities}
+          priorityLabels={priorityLabels}
+          insights={isLoading ? null : insights}
+          onRemove={toggle}
+        />
       )}
 
       {canCompare && (

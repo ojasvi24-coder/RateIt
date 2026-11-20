@@ -1,124 +1,194 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { getMinQualifyingReviews } from "@/lib/catalog/config";
 
 export const metadata: Metadata = { title: "Trust and sources: RateIt" };
 
-export default function TrustPage() {
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <div className="max-w-2xl mx-auto px-4 py-10 flex flex-col gap-8">
+    <section aria-labelledby={id} className="card flex flex-col gap-3 p-5">
+      <h2 id={id} className="text-2xl font-serif-heading">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+const body = "text-sm text-[var(--color-text)]";
+const list = "flex flex-col gap-2 text-sm text-[var(--color-text)] list-disc pl-5";
+const link = "underline text-[var(--color-blue)]";
+
+/** What RateIt shows, where it comes from, and what it cannot promise. Written from how the site works today. */
+export default function TrustPage() {
+  const minReviews = getMinQualifyingReviews();
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-10 flex flex-col gap-6">
       <div>
         <h1 className="text-4xl font-serif-heading">Trust and sources</h1>
-        <p className="mt-3 text-[var(--color-text)]">
-          We show what each source discloses and flag what we cannot verify. We do not
-          claim to detect fake or paid reviews.
+        <p className="mt-3 max-w-2xl text-[var(--color-text)]">
+          This page says what is on RateIt today, where it comes from, and what we cannot promise. If something here does
+          not match what you see, tell us on the{" "}
+          <Link href="/feedback" className={link}>
+            feedback page
+          </Link>
+          .
         </p>
       </div>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-serif-heading">Source types</h2>
-        <ul className="flex flex-col gap-2 text-sm text-[var(--color-text)]">
-          <li><strong>Marketplace:</strong> a review left on a store product page.</li>
-          <li><strong>Forum:</strong> a post or thread on a discussion board.</li>
-          <li><strong>Video:</strong> a review published as a video.</li>
-          <li><strong>Creator:</strong> a post from an individual reviewer or publication.</li>
+      <Section id="reviews" title="Where the reviews come from">
+        <ul className={list}>
+          <li>
+            The reviews on product pages come from the Amazon Reviews 2023 research dataset, built by the McAuley Lab at UC San
+            Diego. We downloaded it ahead of time and loaded the products and reviews we show. RateIt does not scrape Amazon or
+            any other store, and nothing is fetched live while you browse.
+          </li>
+          <li>
+            Every imported review is labeled &ldquo;Marketplace&rdquo;, because it was written on Amazon. Because the dataset has no
+            field for sponsored or incentivized reviews, each one shows &ldquo;No disclosure stated&rdquo;. That means the
+            dataset did not say, not that we checked and found nothing.
+          </li>
+          <li>
+            &ldquo;Open original&rdquo; opens the product&apos;s Amazon page, where the review was written. The dataset does not
+            include a link to each single review, so we cannot link to one.
+          </li>
+          <li>
+            The dataset&apos;s maintainers say they cannot assign it a license and that it is made available mainly for research.
+            RateIt began as a UC Berkeley course project and is a non-commercial build, which is why it is used here. It is not a
+            live commercial product.
+          </li>
+          <li>No review, rating or quote on RateIt is written by us. If a source does not say something, the page says &ldquo;Not stated&rdquo;.</li>
         </ul>
-      </section>
+      </Section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-serif-heading">Disclosure flags</h2>
-        <ul className="flex flex-col gap-2 text-sm text-[var(--color-text)]">
-          <li><strong>No disclosure stated:</strong> the source did not state a financial relationship.</li>
-          <li><strong>Sponsored:</strong> the source disclosed the review was sponsored.</li>
-          <li><strong>Incentivized:</strong> the source disclosed receiving an incentive, like a free unit.</li>
-          <li><strong>Affiliate:</strong> the source disclosed an affiliate link.</li>
+      <Section id="products" title="Which products appear">
+        <p className={body}>A product is shown only if all of these are true. The same rule applies on every page, including search, comparisons and the AI.</p>
+        <ul className={list}>
+          <li>It has verified U.S. availability.</li>
+          <li>It has a price in U.S. dollars from the source, or the page says &ldquo;Price unavailable&rdquo;. We never convert or guess a price.</li>
+          <li>It has a product photo that loads. If a photo fails to load on your screen, we show a plain illustration instead.</li>
+          <li>
+            It has at least {minReviews} detailed reviews. Duplicates and one-line reviews such as &ldquo;great product&rdquo; do not
+            count toward that number.
+          </li>
         </ul>
-        <p className="text-sm text-[var(--color-text-muted)]">
-          A disclosure flag reflects what the source stated. It is not a claim about
-          whether the review is honest.
+        <p className={body}>
+          Two clean-ups are done by hand, not by the automatic rule. We removed accessories such as case covers, cables and
+          chargers from the headphones category. And we check that every product has a stored listing link, so the Shop button
+          has somewhere to go. Other categories may still hold an accessory we have not caught yet.
         </p>
-      </section>
+      </Section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-serif-heading">Where our review data comes from right now</h2>
-        <p className="text-sm text-[var(--color-text)]">
-          Every product shown here has verified U.S. availability. Reviews and photos come
-          from real customer review datasets, imported locally for this non-commercial
-          build and never scraped live from a running site. Each one links back to its
-          original source where the source allows it. A separate fictional data set exists
-          for local testing only and is never shown on this site. We are not connected to a
-          live feed from any retailer; every import is a one-time, operator-run local
-          download, not a running connection. Our Reddit collector is real and uses
-          Reddit&apos;s own API, not scraping, but it also needs credentials this project
-          does not have configured yet. Our review pipeline can also accept real reviews an
-          operator supplies directly.
-        </p>
-        <p className="text-sm text-[var(--color-text)]">
-          Visitors can also write a review on a product page. These are labeled &ldquo;Rate
-          It community review&rdquo; and are never mixed in with imported reviews without
-          that label. We cannot verify that a community reviewer bought the product.
-          Each account, or each browser if you are not signed in, can leave one review per
-          product. Accounts are optional and use an email and a password we store only as a
-          salted hash; a reviewer can post under their name or anonymously. A review can be
-          hidden by an administrator if it breaks the rules.
-        </p>
-      </section>
+      <Section id="prices" title="Prices and the Shop button">
+        <ul className={list}>
+          <li>
+            Prices come from the same dataset snapshot as the reviews, so they are labeled &ldquo;Listed price&rdquo; with the date
+            when the source gives one. They can be out of date. Use the listing to check today&apos;s price.
+          </li>
+          <li>
+            &ldquo;Shop on Amazon&rdquo; opens the product&apos;s original Amazon listing in a new tab. It is a plain link with no
+            affiliate tag, so RateIt earns nothing from it. RateIt has no ads.
+          </li>
+          <li>Amazon may have changed or removed a listing since the data was collected. We cannot check that without crawling Amazon, which we do not do.</li>
+        </ul>
+      </Section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-serif-heading">Dataset attribution</h2>
-        <p className="text-sm text-[var(--color-text)]">
-          This project imports skincare review text from the{" "}
-          <a
-            href="https://www.kaggle.com/datasets/nadyinky/sephora-products-and-skincare-reviews"
-            className="underline text-[var(--color-blue)]"
-          >
-            Sephora Products and Skincare Reviews dataset
-          </a>{" "}
-          by nadyinky, used under a{" "}
-          <a href="https://creativecommons.org/licenses/by/4.0/" className="underline text-[var(--color-blue)]">
-            Creative Commons Attribution 4.0 International (CC BY 4.0)
-          </a>{" "}
-          license. These reviews do not yet appear on a product page, since this
-          dataset&apos;s own product file has no photo for us to show alongside a review, and
-          we never substitute a stock or invented one.
+      <Section id="matching" title="How products are matched and ranked">
+        <ul className={list}>
+          <li>
+            You pick priorities. We count how many detailed reviews are positive or negative about each one, then mark each product
+            Good fit, Trade-off or Mixed with an icon and words. If fewer than three reviews cover a priority, we say there are not
+            enough reviews instead of guessing.
+          </li>
+          <li>
+            A small scoring model that we trained ourselves orders the products that pass your filters. It runs on our own server.
+            It was trained on a small set of hand-labeled shopper scenarios, so treat the order as a guide, not proof of the best
+            product. If the model is switched off, a plain rule-based score takes over.
+          </li>
+          <li>
+            Ranking uses only your priorities and the review evidence. Price, brand and links do not change it, and nobody pays to
+            be ranked higher.
+          </li>
+        </ul>
+        <p className={body}>
+          More detail is on the{" "}
+          <Link href="/how-it-works" className={link}>
+            How it works
+          </Link>{" "}
+          page.
         </p>
-      </section>
+      </Section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-serif-heading">What we cannot verify</h2>
-        <p className="text-sm text-[var(--color-text)]">
-          We cannot confirm that a reviewer owns the product, that a star rating was not
-          manipulated, or that a disclosure is complete. Every review links to its
-          original source so you can judge for yourself.
-        </p>
-      </section>
+      <Section id="ai" title="The AI features">
+        <ul className={list}>
+          <li>
+            Ask RateIt, the summary on a product page, and the question box on the comparison page use an AI language model, when
+            the site operator has turned it on. When it is off, the rest of the site works the same.
+          </li>
+          <li>
+            The model is shown only reviews and facts already stored on RateIt for the products you asked about. It does not browse
+            the web. Its answer is checked on our server against real product and review ids before you see it.
+          </li>
+          <li>
+            It can still be wrong or miss a point, so answers say who said what and say what the reviews do not cover. Answers are
+            saved, so asking the same question again does not call the AI again.
+          </li>
+          <li>The model is not retrained on your reviews. Reviews you write are used as review evidence, like every other review.</li>
+        </ul>
+      </Section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-serif-heading">The Shop button</h2>
-        <p className="text-sm text-[var(--color-text)]">
-          &ldquo;Shop on Amazon&rdquo; opens the product&apos;s original Amazon listing in a new tab, the page its
-          reviews came from. It is a plain link with no affiliate tag, so RateIt earns nothing from it. The price
-          shown here is the one recorded from the source, so use the listing to check today&apos;s price.
-        </p>
-      </section>
+      <Section id="community" title="Community reviews and accounts">
+        <ul className={list}>
+          <li>
+            Anyone can write a review on a product page. It is labeled &ldquo;Rate It community review&rdquo; and is never mixed in
+            with imported reviews without that label. We cannot verify that a community reviewer bought the product.
+          </li>
+          <li>
+            You can write a review without an account, or sign in to show your name and to edit or delete your review from any
+            device. Each account, or each browser if you are not signed in, can leave one review per product.
+          </li>
+          <li>
+            Short or generic reviews are still shown, but they are marked as not counted toward comparisons or the AI. An
+            administrator can hide a review that breaks the rules.
+          </li>
+          <li>
+            For an account we keep your email, display name and a salted hash of your password, never the password itself. There is
+            no email check or password reset yet, so a lost password means a lost account.
+          </li>
+        </ul>
+      </Section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-serif-heading">Neutrality policy</h2>
-        <p className="text-sm text-[var(--color-text)]">
-          If RateIt ever includes affiliate links, they will never change which products
-          rank higher or which reviews we show. Ranking is based only on fit to your
-          stated priorities.
-        </p>
-      </section>
+      <Section id="privacy" title="What stays in your browser">
+        <ul className={list}>
+          <li>Saved products and your compare picks are stored in your browser only. They do not follow you to another device.</li>
+          <li>
+            RateIt uses two cookies, both only when needed: a sign-in cookie if you sign in, and a random id so you can edit an
+            anonymous review you wrote. RateIt has no ad or tracking scripts.
+          </li>
+          <li>Feedback you send on the feedback page is stored so we can read it.</li>
+        </ul>
+      </Section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-serif-heading">Report a problem</h2>
-        <p className="text-sm text-[var(--color-text)]">
-          If something looks wrong, use the{" "}
-          <a href="/feedback" className="underline text-[var(--color-blue)]">
-            feedback form
-          </a>
-          .
-        </p>
-      </section>
+      <Section id="limits" title="What we cannot verify">
+        <ul className={list}>
+          <li>That a reviewer owns the product, that a star rating was not manipulated, or that a review is honest. We do not try to detect fake reviews.</li>
+          <li>That a price or listing is still current. The data is a snapshot, not a live feed.</li>
+          <li>That the dataset covers every product or every review a store has. It is a sample.</li>
+        </ul>
+      </Section>
+
+      <Section id="attribution" title="Dataset credits">
+        <ul className={list}>
+          <li>
+            Amazon Reviews 2023, McAuley Lab, UC San Diego (Hou et al., &ldquo;Bridging Language and Items for Retrieval and
+            Recommendation&rdquo;, 2024). Source of the products, prices, photos and reviews shown on RateIt.
+          </li>
+          <li>
+            A small number of reviews come from the same lab&apos;s earlier Amazon review data (2018), which they also release for
+            research.
+          </li>
+        </ul>
+      </Section>
     </div>
   );
 }
