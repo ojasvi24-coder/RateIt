@@ -106,7 +106,7 @@ describe("answer cache key", () => {
     expect(normalizeQuestion("What's the biggest trade-off?")).toBe("what s the biggest trade off");
     expect(answerCacheKey({ ...parts, budgetCents: 6000 })).not.toBe(key);
     expect(answerCacheKey({ ...parts, priorities: ["price"] })).not.toBe(key);
-    expect(answerCacheKey({ ...parts, promptVersion: "some-other-version" })).not.toBe(key);
+    expect(answerCacheKey({ ...parts, promptVersion: "ask-v2" })).not.toBe(key);
     expect(answerCacheKey({ ...parts, slugs: ["a", "c"] })).not.toBe(key);
   });
 

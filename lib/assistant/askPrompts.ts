@@ -12,7 +12,7 @@ import { z } from "zod";
  * plus an optional note naming a specific evidence gap.
  */
 
-export const ASK_PROMPT_VERSION = "ask-v2";
+export const ASK_PROMPT_VERSION = "ask-v1";
 
 export type QuestionKind = "worth_it" | "trade_off" | "category" | "which_fits";
 

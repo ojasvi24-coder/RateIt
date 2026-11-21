@@ -2,7 +2,6 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { customerFacingWhere } from "@/lib/matching/eligibility";
-import { isPriceFresh } from "@/lib/formatPrice";
 import type { AttributeEvidence, Polarity, RankableProduct } from "@/lib/ranking/evidence";
 
 /**
@@ -52,7 +51,7 @@ const cache = new Map<string, { builtAt: number; promise: Promise<CategoryIndex>
 async function build(category: string): Promise<CategoryIndex> {
   const rows = await prisma.product.findMany({
     where: { category, ...customerFacingWhere() },
-    select: { id: true, slug: true, name: true, brand: true, subcategory: true, priceAmountCents: true, priceObservedAt: true, qualifyingReviewCount: true },
+    select: { id: true, slug: true, name: true, brand: true, subcategory: true, priceAmountCents: true, qualifyingReviewCount: true },
     orderBy: { slug: "asc" },
   });
   if (rows.length === 0) return { category, builtAt: Date.now(), products: [] };
@@ -97,7 +96,6 @@ async function build(category: string): Promise<CategoryIndex> {
         category,
         subcategory: p.subcategory,
         priceCents: p.priceAmountCents,
-        currentPriceCents: isPriceFresh(p) ? p.priceAmountCents : null,
         qualifyingReviewCount: p.qualifyingReviewCount,
         ratingAverage: average != null ? Math.round(average * 10) / 10 : null,
         reviewTotal: rating?.total ?? 0,

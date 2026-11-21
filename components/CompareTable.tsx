@@ -263,7 +263,7 @@ export function CompareTable({
       </div>
 
       <p className="text-xs text-[var(--color-text-muted)]">
-        A price is shown only if it was checked in the last 30 days. Otherwise it says Price unavailable and when it was last checked. Use See today&apos;s price on Amazon to check.
+        Prices are the ones recorded from the source, with their date, and Amazon may have changed them since. Use See today&apos;s price on Amazon to check.
       </p>
     </section>
   );

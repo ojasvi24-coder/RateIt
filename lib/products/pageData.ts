@@ -2,7 +2,6 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { getCategoryConfig } from "@/lib/matching/categories";
 import { getCategoryIndex, type IndexedProduct } from "@/lib/catalog/categoryIndex";
-import { isPriceFresh } from "@/lib/formatPrice";
 import { loadImportedReviewPage, loadProductDetail, REVIEW_PAGE_SIZE } from "@/lib/products/detail";
 import { listCommunityReviews, type CommunityReviewDto } from "@/lib/community/service";
 import { insightFromEvidence } from "@/lib/ranking/insightFromEvidence";
@@ -66,7 +65,6 @@ export async function loadProductPageData(slug: string, priorities: PriorityKey[
     category: product.category,
     subcategory: product.subcategory ?? null,
     priceCents: row.priceAmountCents,
-    currentPriceCents: isPriceFresh(row) ? row.priceAmountCents : null,
     qualifyingReviewCount: row.qualifyingReviewCount,
     ratingAverage: null,
     reviewTotal: 0,

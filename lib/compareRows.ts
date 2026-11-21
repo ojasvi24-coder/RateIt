@@ -1,4 +1,4 @@
-import { formatPrice, hasCurrentUsdPrice, isHandCheckedPrice, priceDisplayLabel } from "@/lib/formatPrice";
+import { formatPrice, isHandCheckedPrice, priceDisplayLabel } from "@/lib/formatPrice";
 import type { AggregateRating, Product } from "@/lib/types";
 
 /**
@@ -69,8 +69,7 @@ export function compareHighlights(products: Product[], ratings: Record<string, A
   const result: Record<string, Highlight[]> = Object.fromEntries(products.map((p) => [p.id, []]));
   if (products.length < 2) return result;
 
-  // Only prices current enough to show can be compared: a "Price unavailable" product never wins "lowest price".
-  const priced = products.filter((p) => hasCurrentUsdPrice(p) && p.priceAmountCents! > 0);
+  const priced = products.filter((p) => p.priceCurrency === "USD" && p.priceAmountCents != null && p.priceAmountCents > 0);
   if (priced.length >= 2) {
     const sorted = [...priced].sort((a, b) => a.priceAmountCents! - b.priceAmountCents!);
     // Prices from a dated snapshot are only "listed" prices. The badge says plain "checked" only when

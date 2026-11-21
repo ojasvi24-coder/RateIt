@@ -473,13 +473,3 @@ a {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-5px); }
 }
-
-/* A price that is too old to show: a quiet, dashed tag instead of the bright price tag. */
-.price-tag-unavailable {
-  background: var(--color-bg-sunken);
-  color: var(--color-text-muted);
-  border-style: dashed;
-  box-shadow: none;
-  transform: none;
-  font-weight: 600;
-}
