@@ -65,7 +65,7 @@ export default function TrustPage() {
         <p className={body}>A product is shown only if all of these are true. The same rule applies on every page, including search, comparisons and the AI.</p>
         <ul className={list}>
           <li>It has verified U.S. availability.</li>
-          <li>It has a price in U.S. dollars from the source, or the page says &ldquo;Price unavailable&rdquo;. We never convert or guess a price.</li>
+          <li>It has a price in U.S. dollars on file. We show that price only if it was checked in the last 30 days. If not, the page says &ldquo;Price unavailable&rdquo; and when it was last checked. We never convert or guess a price.</li>
           <li>It has a product photo that loads. If a photo fails to load on your screen, we show a plain illustration instead.</li>
           <li>
             It has at least {minReviews} detailed reviews. Duplicates and one-line reviews such as &ldquo;great product&rdquo; do not
@@ -82,21 +82,23 @@ export default function TrustPage() {
       <Section id="prices" title="Prices and the Shop button">
         <ul className={list}>
           <li>
-            Prices come from the same dataset snapshot as the reviews, so they are labeled &ldquo;Listed price&rdquo; with the date
-            when the source gives one. They can be out of date. Use the listing to check today&apos;s price.
+            A price is shown only if it was checked in the last 30 days. Most prices on RateIt came from a 2023 dataset snapshot, so
+            for most products the page says &ldquo;Price unavailable&rdquo; with &ldquo;Last checked Sep 2023&rdquo; or similar,
+            instead of an old number. Use the button to see today&apos;s price on Amazon.
           </li>
           <li>
             &ldquo;See today&apos;s price on Amazon&rdquo; opens the product&apos;s original Amazon listing in a new tab. It is a plain link with no
             affiliate tag, so RateIt earns nothing from it. RateIt has no ads.
           </li>
           <li>
-            On the comparison page, the &ldquo;Lowest listed price&rdquo; badge compares those dated prices. It says &ldquo;Lowest
-            checked price&rdquo; only when every price being compared was checked on Amazon by hand.
+            On the comparison page, a &ldquo;Lowest listed price&rdquo; or &ldquo;Lowest checked price&rdquo; badge only appears when at
+            least two of the products being compared have a current price. Budget filters work the same way: a product with no
+            current price is left out of an &ldquo;under $50&rdquo; result.
           </li>
           <li>
             RateIt cannot refresh prices on its own. That would mean reading live Amazon pages, which we do not do. When the site&apos;s
-            owner checks a price by hand on Amazon and enters it, the product shows &ldquo;Checked on Amazon&rdquo; with the month
-            instead of &ldquo;Listed price&rdquo;. Amazon can still change it the next day.
+            owner checks a price by hand on Amazon and enters it, the product shows &ldquo;Checked on Amazon&rdquo; with the month and
+            the price, for 30 days. After that it goes back to &ldquo;Price unavailable&rdquo;. Amazon can still change it the next day.
           </li>
           <li>
             Amazon may have changed or removed a listing since the data was collected, and we cannot check that ourselves. If a Shop

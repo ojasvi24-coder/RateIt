@@ -18,7 +18,8 @@ function product(id: string, over: Partial<Product> = {}): Product {
     availabilityCountry: "US",
     priceCurrency: "USD",
     priceAmountCents: 2000,
-    priceObservedAt: null,
+    // Checked today, so the price is current. A test below makes a stale one.
+    priceObservedAt: new Date().toISOString(),
     retailerRatingAverage: null,
     retailerRatingCount: null,
     retailerRatingSource: null,
@@ -62,6 +63,15 @@ describe("compareHighlights", () => {
     const checked = (id: string, cents: number) => product(id, { priceAmountCents: cents, priceText: "Price checked on Amazon by hand (2026-11-20)" });
     expect(compareHighlights([checked("a", 1000), checked("b", 2000)], {}).a).toContain("lowest_checked_price");
     expect(compareHighlights([checked("a", 1000), product("b", { priceAmountCents: 2000 })], {}).a).toContain("lowest_price");
+  });
+
+  it("ignores a price older than 30 days: a product showing Price unavailable never wins lowest price", () => {
+    const stale = product("a", { priceAmountCents: 500, priceObservedAt: "2023-09-01T00:00:00.000Z" });
+    const fresh1 = product("b", { priceAmountCents: 2000 });
+    const fresh2 = product("c", { priceAmountCents: 3000 });
+    expect(compareHighlights([stale, fresh1], {}).a).not.toContain("lowest_price");
+    expect(compareHighlights([stale, fresh1], {}).b).not.toContain("lowest_price");
+    expect(compareHighlights([stale, fresh1, fresh2], {}).b).toContain("lowest_price");
   });
 
   it("gives no badge on a tie, or when the evidence is too thin", () => {

@@ -298,8 +298,11 @@ function FindPageInner() {
             </select>
           </div>
         </div>
-
-
+        {budget !== "any" && (
+          <p className="text-xs text-[var(--color-text-muted)]">
+            A budget only counts prices checked in the last 30 days. Products whose price is not current are left out, since we will not guess.
+          </p>
+        )}
 
         {rows.length === 0 ? (
           <EmptyState

@@ -216,9 +216,9 @@ export default async function Home() {
         <div className="card p-6 sm:p-8 flex flex-col gap-3">
           <h2 className="text-xl font-serif-heading">Why trust these reviews</h2>
           <p className="text-sm text-[var(--color-text)] max-w-2xl">
-            Every product shown has verified U.S. availability, a USD listed price from the
-            source (labeled with its date) or an honest &ldquo;Price unavailable,&rdquo; and
-            reviews that link back to the product&apos;s Amazon page. Today that is <strong>{stats.totalReviews} reviews</strong>{" "}
+            Every product shown has verified U.S. availability, a USD price checked in the last
+            30 days or an honest &ldquo;Price unavailable&rdquo; with the date we last checked,
+            and reviews that link back to the product&apos;s Amazon page. Today that is <strong>{stats.totalReviews} reviews</strong>{" "}
             across <strong>{stats.totalProducts} products</strong>.
           </p>
           <Link href="/trust" className="text-sm font-semibold text-[var(--color-primary-dark)] underline self-start">

@@ -223,7 +223,7 @@ export async function answerProductQuestion(request: AskRequest): Promise<AskOut
       slug: p.slug,
       name: p.name,
       brand: p.brand,
-      priceText: `${formatPrice({ priceCurrency: p.priceCurrency, priceAmountCents: p.priceAmountCents })}${label ? ` (${label})` : ""}`,
+      priceText: `${formatPrice({ priceCurrency: p.priceCurrency, priceAmountCents: p.priceAmountCents, priceObservedAt: p.priceObservedAt })}${label ? ` (${label})` : ""}`,
       specs: p.specsJson ? (JSON.parse(p.specsJson) as Record<string, string>) : null,
       reviewCount: p.qualifyingReviewCount,
       coverage,

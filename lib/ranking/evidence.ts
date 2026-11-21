@@ -24,6 +24,14 @@ export interface RankableProduct {
   category: string;
   subcategory?: string | null;
   priceCents: number | null;
+  /**
+   * The price only when it was checked recently enough to show (see lib/formatPrice.ts); null when it
+   * is too old. Budget filters use this, so a product whose page says "Price unavailable" is never
+   * included in an "under $50" result on the strength of an old price. When absent (older callers and
+   * tests), priceCents is used. priceCents itself stays as recorded, since the ranker only compares
+   * prices within one category snapshot.
+   */
+  currentPriceCents?: number | null;
   /** Distinct, substantive reviews on file (the visibility gate's own count). */
   qualifyingReviewCount: number;
   /** This app's own average, normalized to /5, or null when nothing is rated. */
@@ -180,7 +188,8 @@ export interface ShopperFilters {
 export function applyFilters<T extends RankableProduct>(products: T[], filters: ShopperFilters): T[] {
   return products.filter((p) => {
     if (p.category !== filters.category) return false;
-    if (filters.budgetCents != null && !(p.priceCents != null && p.priceCents <= filters.budgetCents)) return false;
+    const budgetPrice = p.currentPriceCents !== undefined ? p.currentPriceCents : p.priceCents;
+    if (filters.budgetCents != null && !(budgetPrice != null && budgetPrice <= filters.budgetCents)) return false;
     if (filters.subcategoryValues && !(p.subcategory != null && filters.subcategoryValues.includes(p.subcategory))) return false;
     return true;
   });

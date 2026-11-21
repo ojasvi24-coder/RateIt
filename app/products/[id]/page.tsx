@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { loadProductPageData } from "@/lib/products/pageData";
 import { getAuthorKey } from "@/lib/community/identity";
 import { communityCue } from "@/lib/community/validation";
-import { formatPrice, isHandCheckedPrice, priceDisplayLabel } from "@/lib/formatPrice";
+import { formatPrice, hasCurrentUsdPrice, isHandCheckedPrice, priceDisplayLabel } from "@/lib/formatPrice";
 import { amazonSearchTerm } from "@/lib/productDisplayName";
 import type { PriorityKey } from "@/lib/types";
 import { FitBadge } from "@/components/FitBadge";
@@ -81,20 +81,22 @@ export default async function ProductPage({
           <h1 className="text-4xl font-serif-heading mt-1">{product.name}</h1>
           <p className="mt-2 text-[var(--color-text)]">{product.summary}</p>
           <p className="mt-2 text-sm text-[var(--color-text-muted)]">
-            <span className="price-tag">{formatPrice(product)}</span>
+            <span className={hasCurrentUsdPrice(product) ? "price-tag" : "price-tag price-tag-unavailable"}>{formatPrice(product)}</span>
             {priceDisplayLabel(product) ? ` ${priceDisplayLabel(product)}` : ""}
             {rating.average !== null
               ? ` · ${rating.average} out of 5 average (${rating.sampleSize} of ${rating.totalReviews} reviews rated, our data only, normalized to /5)`
               : ` · Not enough rated reviews yet (${rating.totalReviews} reviews on file)`}
           </p>
-          {product.priceText ? <p className="mt-1 text-xs text-[var(--color-text-muted)]">As recorded in source: {product.priceText}</p> : null}
+          {product.priceText && hasCurrentUsdPrice(product) ? <p className="mt-1 text-xs text-[var(--color-text-muted)]">As recorded: {product.priceText}</p> : null}
           <div className="mt-3 flex flex-col items-start gap-2">
             <ShopButton productId={product.id} />
             <ReportLinkButton productId={product.id} searchTerm={amazonSearchTerm(product.brand, product.name)} />
             <p className="max-w-md text-xs text-[var(--color-text-muted)]">
-              {isHandCheckedPrice(product)
-                ? "This price was checked on Amazon on the date shown. Amazon can change it at any time."
-                : "This is a listed price from a dated snapshot, so Amazon's price today may differ. Use the button above to see it."}
+              {!hasCurrentUsdPrice(product)
+                ? "We do not show a price because the last one we have is more than 30 days old. Use the button above to see today's price on Amazon."
+                : isHandCheckedPrice(product)
+                  ? "This price was checked on Amazon on the date shown. Amazon can change it at any time."
+                  : "This price was checked in the last 30 days. Amazon can change it at any time."}
             </p>
           </div>
         </div>
