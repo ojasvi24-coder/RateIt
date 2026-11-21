@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPrice, hasVerifiedUsdPrice, isListedPrice, priceDisplayLabel } from "./formatPrice";
+import { formatPrice, hasVerifiedUsdPrice, isHandCheckedPrice, isListedPrice, priceDisplayLabel } from "./formatPrice";
 
 describe("formatPrice", () => {
   it("formats a verified USD price", () => {
@@ -20,6 +20,15 @@ describe("hasVerifiedUsdPrice", () => {
     expect(hasVerifiedUsdPrice({ priceCurrency: "USD", priceAmountCents: 1999 })).toBe(true);
     expect(hasVerifiedUsdPrice({ priceCurrency: "USD", priceAmountCents: null })).toBe(false);
     expect(hasVerifiedUsdPrice({ priceCurrency: "INR", priceAmountCents: 1999 })).toBe(false);
+  });
+});
+
+describe("hand-checked prices", () => {
+  it("labels a price an operator checked on Amazon, with the month", () => {
+    const product = { priceText: "Price checked on Amazon by hand (2026-11-20)", priceObservedAt: "2026-11-20T00:00:00.000Z" };
+    expect(isHandCheckedPrice(product)).toBe(true);
+    expect(isListedPrice(product)).toBe(false);
+    expect(priceDisplayLabel(product)).toBe("Checked on Amazon (Nov 2026)");
   });
 });
 

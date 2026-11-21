@@ -2895,3 +2895,171 @@ Changes made at the owner's request after the pass above.
 - The header is sticky only from the medium breakpoint up. On a phone it wraps to two or three
   rows (now with the Sign in button), and keeping that stuck to the top covered too much of the
   screen.
+
+## Prices, dead Amazon pages, thin evidence in compare, and Neon
+
+- Prices cannot be made "current" automatically. They come from a 2023 dataset snapshot. Matching
+  Amazon's live prices would mean reading live Amazon pages, which is scraping a marketplace
+  (CLAUDE.md rule 8, and against Amazon's terms), so it was not done. Honest changes instead:
+  the dated "Listed price (Sep 2023)" label stays beside every price; the product page and the
+  compare page now say Amazon's price today may differ and point to Shop on Amazon; and
+  `npm run catalog:set-price` lets the owner enter a price they checked by hand on Amazon (dry run
+  unless `--apply`; one product or a CSV of `slug,price`). Such a product shows "Checked on Amazon
+  (month year)". This is a manual path for a few products, not a refresh of the catalog. The
+  real automated route is Amazon's official Product Advertising API, which needs an approved
+  Amazon Associates account and uses affiliate links (so it conflicts with the no-affiliate
+  stance); it was not built without those credentials. CLAUDE.md rule 4 asks for a "verified
+  current" USD price: today's prices are verified as listed prices from a dated snapshot, and are
+  labeled as that.
+- Amazon pages that no longer exist: RateIt cannot detect them (same reason). A "Link not working?"
+  link under Shop buttons on the product page and in the comparison sends one small report
+  (`/api/link-report`: one insert, stores only the product id, limited to 8 per address per hour
+  and one per address per product per day). Reports hide nothing by themselves.
+  `npm run catalog:link-reports` lists them, and `--hide-at N --apply` hides products with N or
+  more; `--clear <slug> --apply` removes reports. Reports reuse the feedback table, so no
+  migration. Open the Shop link yourself before hiding anything.
+- "Not enough evidence" in compare: the table now says how many reviews actually mention a
+  priority ("Only 2 reviews mention this, and we need at least 3 to judge it") instead of a bare
+  "no evidence". When a picked priority is too thin for a product, a notice names it and offers one
+  button to compare on the priorities every chosen product does have enough reviews for (one per
+  topic, best covered first). The counts come from `/api/ask/topics`, which reads the in-memory
+  category index: no database read once warm.
+- Neon check: the database is 73 MB (reviews 37 MB, import staging 14 MB, review topic mentions
+  11 MB), far under the free plan's storage. No leaked test products or rows from my test runs
+  remain. The one account row is a real user and was left alone. The 14 MB `DatasetImportRecord`
+  staging table is the only candidate for trimming and was kept, since it supports re-running
+  imports. Nothing added here reads the database when a page loads: the new reads happen only on a
+  click (report, price entry) or from the in-memory index.
+
+### Follow-up: price wording, fallback link, smarter compare defaults
+
+- The Shop button now reads "See today's price on Amazon", since the price beside it is dated. Prices
+  render through one `PriceBlock`: the amount in bold and a small chip with an icon and text, either
+  a clock and "Listed price (Sep 2023)" or a tick and "Checked on Amazon (month year)".
+- The comparison's cheapest-price badge says "Lowest listed price", and "Lowest checked price" only
+  when every price being compared was checked by hand (`isHandCheckedPrice`).
+- `npm run catalog:price-sheet` writes `.cache/price-sheet.csv`: the 8 most reviewed products in each
+  category (`--per N` to change), with the price shown now, the Amazon link and an empty `price`
+  column. Fill the column in a spreadsheet and run `npm run catalog:set-price -- --csv
+  .cache/price-sheet.csv --apply`; rows with no price are skipped. The sheet is a convenience: the
+  person checking prices is the owner, not this code. The most reviewed products include digital
+  gift cards (fixed face-value prices), which may deserve removal from the catalog as non-products.
+- After a "Link not working?" report, the reporter is offered a plain Amazon search for the product
+  (brand and short name), so a removed listing still leads somewhere useful. Automatic hiding by
+  report count was NOT built: counting distinct reporters needs a stable hash of each address, which
+  conflicts with the Trust page's promise that a report stores only the product. The operator
+  script (`catalog:link-reports --hide-at N`) remains the way to act on reports.
+- Compare defaults: when the shopper has not chosen priorities (and the link did not name any),
+  the page swaps priorities the chosen products have too few reviews for with the ones they have the
+  most reviews for, and says so; any touch of the priority chips stops it. Product tiles carry a
+  "Reviews cover ..." line (topics with at least 5 reviews), computed from the in-memory category
+  index inside `/api/products`, so it adds no database read once that index is warm.
+- Not done: importing more reviews per product (needs the dataset file locally and more storage;
+  every product has about 25 today), and automatic price refresh (needs Amazon's affiliate product
+  API and an approved Associates account).
+
+### First batch of hand-checked prices (2026-11-21)
+- The owner had Claude in Chrome open 43 product pages from `catalog:price-sheet` in their own
+  browser (read-only, one page at a time) and returned prices; 11 were applied with
+  `catalog:set-price`. They now show "Checked on Amazon (Nov 2026)". These 11 are the only
+  hand-checked prices; the other products still show the 2023 listed price. Results of the 43:
+  12 ok, 11 currently unavailable, 9 page not found, 8 where the page showed a different variant or
+  product than the dataset's name, 2 with no price shown, 1 with only a used offer.
+- One ok price (the storage cubes) was held back because the page defaulted to a different color and
+  pack size than the dataset's product. Rows whose Amazon page now shows a different product (for
+  example a 16GB 2-pack where the dataset has a 64GB card) are candidates for hiding, since the Shop
+  link would show the shopper something other than what RateIt describes. The 9 "page not found"
+  products are candidates for hiding after a manual look at a few of the links.
+
+## Review quality over quantity
+
+What was built, and what each piece does and does not do.
+
+- Measuring: `npm run catalog:quality-report` rolls up, per category and in the database (review text
+  never leaves it), the detailed share, average length, how many reviews say how long they used the
+  product, repeats within a product, and reviews whose exact text also appears on other products
+  (Amazon shares reviews across variants). First run: every imported product reads 100% detailed,
+  because the import kept only detailed reviews, so that number only becomes informative for
+  community reviews and for future imports. The numbers that vary today are length (86 to 182 words
+  on average by category) and the share that say how long (20 to 40%). 8 reviews (4 distinct texts)
+  appear on more than one product. `--hide-below 0.3 --apply` can hide products with a thin share.
+- Checking the checker: `npm run catalog:quality-sample` writes 30 random reviews to a CSV with the
+  code's verdict kept in a far column; you answer y or n; `--score` reports agreement, how often the
+  code is too generous or too strict, and every disagreement. Run it monthly and adjust
+  `lib/catalog/reviewSubstance.ts` where you and the code differ. (Cadence is a practice for the
+  owner, not something the site claims.)
+- Visible quality: reviews that pass the substance rule lead and carry no label (a "Detailed review"
+  chip was added and then removed at the owner's request); short ones fold behind "N short
+  reviews" and a short community review is marked "Short review, not counted". The home section is now "Backed by detailed reviews", ranked by detailed reviews and not total
+  volume. The cards show no review count (the "N detailed reviews" chip was removed at the owner's
+  request), and the retailer's rating total was dropped from them.
+- Writing help: while a review is typed, four checks (what you used it for, how long, a concrete
+  detail, a downside) fill a meter, a short tip names the next step, and a chip says whether it will
+  count. It uses the server's own substance rule, never blocks posting, and does not reward length.
+- Reporting: "Report this review" on community reviews (not your own) with five reasons. One insert
+  per report, limited to 10 per address per hour and one per review per day; stores the review id
+  and the reason, not who sent it. `npm run catalog:review-reports` lists reported reviews with
+  their text; `--hide-at N --apply` or `--hide <id> --apply` hides through the same moderation code
+  as the admin page (recounts the product, refreshes its summaries); `--clear <id> --apply` removes
+  reports. Reports reuse the feedback table, so no migration.
+- Source clean-up: `npm run catalog:hide-nonproducts` hid 17 listings that are not reviewable
+  products (digital gift cards and codes, subscriptions, and UK, German or European editions of
+  games). The 9 listings the price check found "page not found" and 2 whose Amazon page now shows a
+  different product (a 16GB card for our 64GB card; a different Avantree model) were hidden with
+  `catalog:hide-no-link --slugs`. That is 28 products hidden; the catalog went from 870 to 842.
+  All are reversible by setting status back to "published". Cross-product duplicates are reported,
+  not collapsed (8 reviews, nothing to merge). No automatic hiding by thin share happens unless you
+  run the report with `--hide-below`.
+- Not rewarding volume: there are no review counters, badges or streaks for writing reviews, and one
+  review per product per account (or browser) stays. Keep it that way: rewards for count push people
+  toward quick, low-effort posts.
+
+## Keeping links working: policy and tools
+
+- Policy: "page not found" hides the product at once (its Shop link is broken). "Currently
+  unavailable" keeps the product (the listing exists, it is often temporary, and the reviews still
+  help comparisons) and hides it only if it was already recorded unavailable 30 or more days earlier.
+  A page that shows a different product or variant is kept and recorded, and hidden only if the
+  owner asks (`--hide-mismatch`). Price changes above 40% are held for a person.
+- The goal is "no known dead links", not "only verified links": checking every listing would mean
+  crawling Amazon, which this project does not do, and a catalog of only freshly checked products
+  would be a few dozen items.
+- `npm run catalog:apply-checks -- --results <csv>` applies a batch from the browser assistant
+  (n,price,note), matched to products by row number in the price sheet. Dry run unless `--apply`;
+  records every check with its date in the feedback table (no migration) so the next check can
+  compare. Its decision rules are pure and tested (`lib/catalog/listingChecks.ts`).
+- `npm run catalog:price-sheet` now lists what shoppers see first (the ranker's order for each
+  category's default priorities, not alphabetical), skips products checked in the last 30 days, and
+  has `--recheck` for products last found unavailable 30 or more days ago. It keeps the previous
+  sheet as `price-sheet.previous.csv`.
+- Every Shop button (product page, comparison, Find cards, Saved) now has "Search Amazon instead"
+  and "Link not working?" under it. The search link is a plain Amazon search for the brand and
+  short name, always visible, so a dead listing still leads somewhere. No database read.
+- Baseline recorded: the 31 listings from the first batch that were not hidden or priced (11
+  currently unavailable, 6 different product or variant, 2 no price shown, 1 used-only, and 11
+  already-checked prices) now have dated check records. Row 37 (storage cubes, a different variant)
+  was left out on purpose. Nothing is due for a re-check until about a month after those dates.
+- Not done: hiding the Twin XL sheet set that a shopper reported and the price check flagged as a
+  different product. It is a judgment for the owner, and the real report was left in place.
+
+## Link maintenance routine (the plan, as commands)
+
+Chosen because dead listings cannot be predicted from the data (the nine "page not found" listings
+had newest reviews from 2019 to 2023, the same spread as the working ones), and because checking
+every listing means heavy automated browsing of Amazon. So: check what shoppers see first, let
+shoppers report the rest, re-check "unavailable" monthly, and keep a fallback on every Shop button.
+
+- Once per batch (about 15 minutes): `npm run catalog:price-sheet` makes the sheet and also writes
+  `.cache/check-prompt.txt`, the full prompt with the rows inside (`npm run catalog:check-prompt`
+  rebuilds it from the current sheet). Paste it into Claude in Chrome on amazon.com, say "continue"
+  after each 10 rows, save the CSV it returns, then `npm run catalog:apply-checks -- --results
+  <file>` (dry run) and again with `--apply`. Do not make a new sheet before applying a batch: results
+  are matched by row number. Stop at the first CAPTCHA.
+- Weekly (about 5 minutes): `npm run catalog:weekly` is read-only and shows coverage, broken-link
+  reports, reported reviews, and unavailable listings due for a re-check, then lists the commands to
+  run. Open a reported product's Shop link yourself before hiding it.
+- Monthly: `npm run catalog:price-sheet -- --recheck` lists products last found unavailable 30 or
+  more days ago.
+- Stop going deeper than about 150 products: past that, the products checked are ones few shoppers
+  open. Coverage today is 31 of 842 products (4%); the prepared 48-row batch would make it 79.
+- Not automated: nothing here runs on a schedule. A reminder is the owner's to set.

@@ -56,6 +56,14 @@ describe("compareHighlights", () => {
     expect(result.b).toEqual(["top_rated"]);
   });
 
+  it("calls the cheapest price only a listed price, unless every price was checked by hand", () => {
+    const listed = compareHighlights([product("a", { priceAmountCents: 1000 }), product("b", { priceAmountCents: 2000 })], {});
+    expect(listed.a).toContain("lowest_price");
+    const checked = (id: string, cents: number) => product(id, { priceAmountCents: cents, priceText: "Price checked on Amazon by hand (2026-11-20)" });
+    expect(compareHighlights([checked("a", 1000), checked("b", 2000)], {}).a).toContain("lowest_checked_price");
+    expect(compareHighlights([checked("a", 1000), product("b", { priceAmountCents: 2000 })], {}).a).toContain("lowest_price");
+  });
+
   it("gives no badge on a tie, or when the evidence is too thin", () => {
     const a = product("a", { priceAmountCents: 2000 });
     const b = product("b", { priceAmountCents: 2000 });

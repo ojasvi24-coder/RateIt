@@ -7,6 +7,8 @@ import { getCategoryConfig, isKnownCategory } from "@/lib/matching/categories";
 import type { AggregateRating, Product } from "@/lib/types";
 import { ProductTile } from "@/components/ProductTile";
 import { ShopButton } from "@/components/ShopButton";
+import { ReportLinkButton } from "@/components/ReportLinkButton";
+import { amazonSearchTerm } from "@/lib/productDisplayName";
 import { SaveButton } from "@/components/SaveButton";
 import { EmptyState } from "@/components/EmptyState";
 
@@ -86,6 +88,7 @@ export default function SavedPage() {
                   <li key={product.id}>
                     <ProductTile product={product} rating={rating}>
                       <ShopButton productId={product.id} className="w-full justify-center" />
+                      <ReportLinkButton productId={product.id} searchTerm={amazonSearchTerm(product.brand, product.name)} />
                       <SaveButton productId={product.id} />
                     </ProductTile>
                   </li>

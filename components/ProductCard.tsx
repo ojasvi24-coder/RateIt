@@ -3,12 +3,13 @@
 import Link from "next/link";
 import type { AggregateRating, Insight, Product } from "@/lib/types";
 import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
-import { shortProductName } from "@/lib/productDisplayName";
+import { amazonSearchTerm, shortProductName } from "@/lib/productDisplayName";
 import { FitBadge } from "./FitBadge";
 import { ProductPhoto } from "./ProductPhoto";
 import { RealDataChip } from "./RealDataChip";
 import { SaveButton } from "./SaveButton";
 import { ShopButton } from "./ShopButton";
+import { ReportLinkButton } from "./ReportLinkButton";
 import { useCompareSelection } from "@/lib/compareSelection";
 
 function verdictLine(insight: Insight): string {
@@ -115,7 +116,10 @@ export function ProductCard({
           {selected ? "In compare" : "Add to compare"}
         </label>
       </div>
-      <ShopButton productId={product.id} className="self-start mt-1" />
+      <div className="mt-1 flex flex-col items-start gap-1.5">
+        <ShopButton productId={product.id} />
+        <ReportLinkButton productId={product.id} searchTerm={amazonSearchTerm(product.brand, product.name)} />
+      </div>
     </li>
   );
 }

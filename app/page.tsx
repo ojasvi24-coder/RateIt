@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 const TILE_BADGES = ["badge-purple", "badge-lime", "badge-hotpink", "badge-coral", "badge-sunshine", "badge-mint"] as const;
 
-/** The review count floor for the homepage "Most reviewed" section: chosen directly from
+/** The detailed-review floor for the homepage "Backed by detailed reviews" section: chosen directly from
  * this catalog's real review-count distribution (see DECISIONS.md), not an arbitrary
  * round number. Fewer than this many real reviews is not a credible "featured" signal. */
 const MOST_REVIEWED_MIN_REVIEWS = 5;
@@ -168,7 +168,7 @@ export default async function Home() {
       {mostReviewed.length > 0 && (
         <section className="max-w-5xl mx-auto px-4 flex flex-col gap-5">
           <div className="flex items-baseline justify-between gap-3 flex-wrap">
-            <h2 className="text-2xl font-serif-heading">Most reviewed</h2>
+            <h2 className="text-2xl font-serif-heading">Backed by detailed reviews</h2>
             <Link href="/find" className="text-sm font-medium text-[var(--color-primary-dark)] underline">
               Find what fits you
             </Link>
@@ -196,11 +196,6 @@ export default async function Home() {
                         ? `${rating.average} / 5 (${rating.sampleSize} of ${rating.totalReviews} RateIt reviews)`
                         : `${rating.totalReviews} RateIt reviews, not enough rated yet`}
                     </p>
-                    {product.retailerRatingCount !== null && (
-                      <p className="text-xs text-[var(--color-text-muted)]">
-                        {product.retailerRatingSource ?? "Retailer"} total: {product.retailerRatingCount} ratings
-                      </p>
-                    )}
                     <p className="text-sm font-medium text-[var(--color-text)]">
                       {formatPrice(product)}
                       {priceDisplayLabel(product) && (

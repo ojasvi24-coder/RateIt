@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { CategoryId, Review } from "@/lib/types";
 import { getCategoryConfig } from "@/lib/matching/categories";
 import { formatRelativeDate } from "@/lib/format";
@@ -7,10 +8,13 @@ export function ReviewCard({
   review,
   category,
   matchReason,
+  badge,
 }: {
   review: Review;
   category: CategoryId;
   matchReason?: string;
+  /** Shown first in the header row, for example a "Short review" marker. */
+  badge?: ReactNode;
 }) {
   const categoryConfig = getCategoryConfig(category);
   const tagLabels = review.reviewerContextTags.map(
@@ -20,6 +24,7 @@ export function ReviewCard({
   return (
     <li className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-raised)] p-4 flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
+        {badge}
         <SourceChip sourceType={review.sourceType} />
         <DisclosureChip disclosure={review.disclosure} />
         <span className="text-xs text-[var(--color-text-muted)]">

@@ -1,11 +1,14 @@
 import Link from "next/link";
-import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
-import { shortProductName } from "@/lib/productDisplayName";
+import { PriceBlock } from "@/components/PriceBlock";
+import { amazonSearchTerm, shortProductName } from "@/lib/productDisplayName";
 import { buildFactRows, compareHighlights, HIGHLIGHT_LABEL, type FactRow, type Highlight } from "@/lib/compareRows";
 import type { AggregateRating, AttributeFit, FitLabel, Insight, PriorityKey, Product } from "@/lib/types";
 import { FitBadge } from "@/components/FitBadge";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { ShopButton } from "@/components/ShopButton";
+import { ReportLinkButton } from "@/components/ReportLinkButton";
+import { MIN_MENTIONS_FOR_CONFIDENCE } from "@/lib/ranking/evidence";
+import type { CoverageRow } from "@/lib/compareCoverage";
 import { StarRating } from "@/components/StarRating";
 
 /** Ordering used only to mark which product has the strongest evidence for one priority row. It is
@@ -56,7 +59,6 @@ function ProductHead({
   onRemove: (id: string) => void;
   size: "sm" | "lg";
 }) {
-  const label = priceDisplayLabel(product);
   return (
     <div className="flex flex-col gap-2">
       <div className="flex min-h-7 items-start justify-between gap-2">
@@ -91,16 +93,22 @@ function ProductHead({
         {shortProductName(product.name)}
       </Link>
       <StarRating value={rating?.average} count={rating?.totalReviews} />
-      <p className="text-lg font-bold text-[var(--color-text)]" title={product.priceText ?? undefined}>
-        {formatPrice(product)}
-        {label && <span className="ml-1.5 text-[11px] font-normal text-[var(--color-text-muted)]">{label}</span>}
-      </p>
+      <PriceBlock product={product} size="lg" />
       <ShopButton productId={product.id} className="w-full justify-center" />
+      <ReportLinkButton productId={product.id} searchTerm={amazonSearchTerm(product.brand, product.name)} className="text-center" />
     </div>
   );
 }
 
-function FitCell({ cell, best, evidenceCount }: { cell: RowCell; best: boolean; evidenceCount?: number }) {
+/** What to say when a product has no verdict for a priority: the real count, not a bare "no evidence". */
+function thinEvidenceText(mentions: number | undefined): string {
+  if (mentions && mentions > 0) {
+    return `Only ${mentions} review${mentions === 1 ? "" : "s"} mention this, and we need at least ${MIN_MENTIONS_FOR_CONFIDENCE} to judge it.`;
+  }
+  return "No review mentions this priority for this product.";
+}
+
+function FitCell({ cell, best, evidenceCount, mentions }: { cell: RowCell; best: boolean; evidenceCount?: number; mentions?: number }) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -110,7 +118,7 @@ function FitCell({ cell, best, evidenceCount }: { cell: RowCell; best: boolean; 
       <p className="text-xs text-[var(--color-text-muted)]">
         {cell.fit
           ? `${cell.fit.summary}${evidenceCount != null ? ` (${evidenceCount} review${evidenceCount === 1 ? "" : "s"})` : ""}`
-          : "No review mentions this priority for this product."}
+          : thinEvidenceText(mentions)}
       </p>
     </div>
   );
@@ -129,6 +137,7 @@ export function CompareTable({
   priorityLabels,
   insights,
   onRemove,
+  coverage = [],
 }: {
   products: Product[];
   ratings: Record<string, AggregateRating | undefined>;
@@ -136,7 +145,10 @@ export function CompareTable({
   priorityLabels: Record<string, string>;
   insights: Record<string, Insight> | null;
   onRemove: (id: string) => void;
+  /** Reviews that mention each priority, per product (see lib/compareCoverage). */
+  coverage?: CoverageRow[];
 }) {
+  const mentionsFor = (key: string, productId: string) => coverage.find((r) => r.key === key)?.perProduct[productId];
   const rows = buildFactRows(products, ratings);
   const glance = rows.filter((r) => r.group === "glance");
   const specs = rows.filter((r) => r.group === "specs");
@@ -195,7 +207,7 @@ export function CompareTable({
                   return (
                     <div key={key} className="flex flex-col gap-1">
                       <span className="text-xs font-semibold text-[var(--color-text)]">{priorityLabels[key] ?? key}</span>
-                      <FitCell cell={cell} best={best} />
+                      <FitCell cell={cell} best={best} mentions={mentionsFor(key, product.id)} />
                     </div>
                   );
                 })
@@ -237,7 +249,7 @@ export function CompareTable({
                   {products.map((product) => (
                     <td key={product.id} className="border-l border-[var(--color-border)] px-4 py-3 align-top">
                       {insights ? (
-                        <FitCell cell={rowCellFor(insights[product.id], key)} best={best.has(product.id)} evidenceCount={rowCellFor(insights[product.id], key).fit?.supportingReviewIds.length} />
+                        <FitCell cell={rowCellFor(insights[product.id], key)} best={best.has(product.id)} evidenceCount={rowCellFor(insights[product.id], key).fit?.supportingReviewIds.length} mentions={mentionsFor(key, product.id)} />
                       ) : (
                         <p className="text-xs text-[var(--color-text-muted)]">Reading the reviews...</p>
                       )}
@@ -249,6 +261,10 @@ export function CompareTable({
           </tbody>
         </table>
       </div>
+
+      <p className="text-xs text-[var(--color-text-muted)]">
+        Prices are the ones recorded from the source, with their date, and Amazon may have changed them since. Use See today&apos;s price on Amazon to check.
+      </p>
     </section>
   );
 }

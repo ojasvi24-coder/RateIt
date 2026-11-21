@@ -45,5 +45,12 @@ export default async function ComparePage({
   const defaultPriorities = categoryConfig.priorities.slice(0, 3).map((pr) => pr.key);
   const initialPriorities = parsedPriorities && parsedPriorities.length > 0 ? parsedPriorities : defaultPriorities;
 
-  return <CompareView initialCategory={category} initialIds={initialIds} initialPriorities={initialPriorities} />;
+  return (
+    <CompareView
+      initialCategory={category}
+      initialIds={initialIds}
+      initialPriorities={initialPriorities}
+      prioritiesFromLink={Boolean(parsedPriorities && parsedPriorities.length > 0)}
+    />
+  );
 }

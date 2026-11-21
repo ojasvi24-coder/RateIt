@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { loadProductPageData } from "@/lib/products/pageData";
 import { getAuthorKey } from "@/lib/community/identity";
 import { communityCue } from "@/lib/community/validation";
-import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
+import { formatPrice, isHandCheckedPrice, priceDisplayLabel } from "@/lib/formatPrice";
+import { amazonSearchTerm } from "@/lib/productDisplayName";
 import type { PriorityKey } from "@/lib/types";
 import { FitBadge } from "@/components/FitBadge";
 import { ConflictPanel } from "@/components/ConflictPanel";
@@ -14,6 +15,7 @@ import { RealDataChip } from "@/components/RealDataChip";
 import { SaveButton } from "@/components/SaveButton";
 import { CompareToggleButton } from "@/components/CompareToggleButton";
 import { ShopButton } from "@/components/ShopButton";
+import { ReportLinkButton } from "@/components/ReportLinkButton";
 import { ProductReviews } from "@/components/ProductReviews";
 import { AskPanel } from "@/components/AskPanel";
 
@@ -86,8 +88,14 @@ export default async function ProductPage({
               : ` · Not enough rated reviews yet (${rating.totalReviews} reviews on file)`}
           </p>
           {product.priceText ? <p className="mt-1 text-xs text-[var(--color-text-muted)]">As recorded in source: {product.priceText}</p> : null}
-          <div className="mt-3">
+          <div className="mt-3 flex flex-col items-start gap-2">
             <ShopButton productId={product.id} />
+            <ReportLinkButton productId={product.id} searchTerm={amazonSearchTerm(product.brand, product.name)} />
+            <p className="max-w-md text-xs text-[var(--color-text-muted)]">
+              {isHandCheckedPrice(product)
+                ? "This price was checked on Amazon on the date shown. Amazon can change it at any time."
+                : "This is a listed price from a dated snapshot, so Amazon's price today may differ. Use the button above to see it."}
+            </p>
           </div>
         </div>
       </div>

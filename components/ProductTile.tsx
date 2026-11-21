@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
+import { PriceBlock } from "@/components/PriceBlock";
 import { shortProductName } from "@/lib/productDisplayName";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { StarRating } from "@/components/StarRating";
@@ -15,14 +15,16 @@ export function ProductTile({
   product,
   rating,
   selected = false,
+  strengths = [],
   children,
 }: {
   product: Product;
   rating?: AggregateRating;
   selected?: boolean;
+  /** Topics this product's reviews cover best, for a "Strong on" line. */
+  strengths?: string[];
   children?: ReactNode;
 }) {
-  const label = priceDisplayLabel(product);
   return (
     <article
       className={`card flex h-full flex-col gap-2 p-3 ${selected ? "ring-2 ring-[var(--color-primary)] ring-offset-2" : ""}`}
@@ -45,10 +47,12 @@ export function ProductTile({
         {shortProductName(product.name)}
       </Link>
       <StarRating value={rating?.average} count={rating?.totalReviews} />
-      <p className="text-base font-bold text-[var(--color-text)]" title={product.priceText ?? undefined}>
-        {formatPrice(product)}
-        {label && <span className="ml-1.5 text-[11px] font-normal text-[var(--color-text-muted)]">{label}</span>}
-      </p>
+      {strengths.length > 0 && (
+        <p className="text-[11px] leading-snug text-[var(--color-text-muted)]">
+          <span className="font-semibold text-[var(--color-text)]">Reviews cover</span> {strengths.join(", ").toLowerCase()}
+        </p>
+      )}
+      <PriceBlock product={product} />
       {children && <div className="mt-auto flex flex-col gap-2 pt-1">{children}</div>}
     </article>
   );

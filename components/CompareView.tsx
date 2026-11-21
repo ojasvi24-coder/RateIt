@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { getCategoryConfig, isKnownCategory } from "@/lib/matching/categories";
 import { useCompareSelection } from "@/lib/compareSelection";
 import { useSavedItems } from "@/lib/savedItems";
 import { shortProductName } from "@/lib/productDisplayName";
+import { suggestedPriorities, weakPriorities, type CoverageRow } from "@/lib/compareCoverage";
 import type { AggregateRating, CategoryId, Insight, Product, PriorityKey } from "@/lib/types";
 import type { PopulatedCategory } from "@/lib/catalogStats";
 import type { ComparisonAvailability } from "@/lib/catalog/comparison";
@@ -22,17 +23,28 @@ export function CompareView({
   initialCategory,
   initialIds,
   initialPriorities,
+  prioritiesFromLink = false,
 }: {
   initialCategory: CategoryId;
   initialIds: string[];
   initialPriorities: PriorityKey[];
+  /** True when the link named the priorities, so they are the shopper's choice and are never replaced. */
+  prioritiesFromLink?: boolean;
 }) {
   const { ids: selectedIds, toggle, clear, isSelected, max } = useCompareSelection();
   const { savedIds } = useSavedItems();
   const [populatedCategories, setPopulatedCategories] = useState<PopulatedCategory[]>([]);
   const [category, setCategory] = useState<CategoryId>(initialCategory);
-  const [categoryProducts, setCategoryProducts] = useState<{ product: Product; rating: AggregateRating }[]>([]);
+  const [categoryProducts, setCategoryProducts] = useState<{ product: Product; rating: AggregateRating; strengths?: string[] }[]>([]);
   const [priorities, setPriorities] = useState<PriorityKey[]>(initialPriorities);
+  // Until the shopper chooses priorities, the page may swap in the ones the chosen products have
+  // the most reviews for. Once they touch the chips (or the link named priorities) it never does.
+  const prioritiesTouched = useRef(prioritiesFromLink);
+  const prioritiesNow = useRef(initialPriorities);
+  const [autoPicked, setAutoPicked] = useState(false);
+  useEffect(() => {
+    prioritiesNow.current = priorities;
+  }, [priorities]);
   const [searchQuery, setSearchQuery] = useState("");
   const [insights, setInsights] = useState<Record<string, Insight> | null>(null);
   const [isLoading, startTransition] = useTransition();
@@ -43,6 +55,10 @@ export function CompareView({
   const [tab, setTab] = useState<PickerTab>("search");
   // Saved products that live in other categories, found with one small lookup when the Saved tab
   // is open. Keyed by the ids it was fetched for, so a stale answer is never shown.
+  // How many reviews mention each priority, per product, for the products being compared. From the
+  // in-memory category index, so it costs no database read once warm. Keyed by what it was fetched
+  // for, so an old answer is never shown for a different selection.
+  const [coverageState, setCoverageState] = useState<{ key: string; rows: CoverageRow[] } | null>(null);
   const [savedElsewhere, setSavedElsewhere] = useState<{ key: string; items: ComparisonAvailability[] } | null>(null);
 
   const categoryConfig = getCategoryConfig(category);
@@ -63,7 +79,7 @@ export function CompareView({
     let cancelled = false;
     fetch(`/api/products?category=${category}`)
       .then((res) => res.json())
-      .then((data: { products: { product: Product; rating: AggregateRating }[] }) => {
+      .then((data: { products: { product: Product; rating: AggregateRating; strengths?: string[] }[] }) => {
         if (cancelled) return;
         setCategoryProducts(data.products);
       });
@@ -117,11 +133,15 @@ export function CompareView({
   const changeCategory = (next: CategoryId) => {
     setCategory(next);
     clear();
+    prioritiesTouched.current = false;
+    setAutoPicked(false);
     setPriorities(getCategoryConfig(next).priorities.slice(0, 3).map((p) => p.key));
     setSearchQuery("");
   };
 
   const togglePriority = (key: PriorityKey) => {
+    prioritiesTouched.current = true;
+    setAutoPicked(false);
     setPriorities((prev) => {
       if (prev.includes(key)) return prev.filter((k) => k !== key);
       if (prev.length >= MAX_PRIORITIES) return prev;
@@ -191,9 +211,45 @@ export function CompareView({
     (item) => item.comparable && item.category !== null && item.category !== category && isKnownCategory(item.category),
   );
 
+  const coverageKey = `${category}|${validSelectedIds.join(",")}`;
+  useEffect(() => {
+    if (!canCompare) return;
+    let cancelled = false;
+    fetch(`/api/ask/topics?category=${encodeURIComponent(category)}&slugs=${encodeURIComponent(validSelectedIds.join(","))}`)
+      .then((res) => res.json())
+      .then((data: { coverage?: CoverageRow[] }) => {
+        if (cancelled) return;
+        const rows = data.coverage ?? [];
+        setCoverageState({ key: coverageKey, rows });
+        // Default priorities that these products have too few reviews for are replaced with the
+        // ones they do have enough reviews for, so the table opens with real verdicts.
+        if (!prioritiesTouched.current) {
+          const picks = suggestedPriorities(rows, validSelectedIds);
+          if (picks.length > 0 && weakPriorities(rows, prioritiesNow.current, validSelectedIds).length > 0) {
+            setPriorities(picks.map((p) => p.key).slice(0, MAX_PRIORITIES));
+            setAutoPicked(true);
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // validSelectedIds is covered by coverageKey.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coverageKey, canCompare]);
+  const coverage = coverageState && coverageState.key === coverageKey ? coverageState.rows : [];
+  const weak = weakPriorities(coverage, priorities, validSelectedIds);
+  const suggestions = suggestedPriorities(coverage, validSelectedIds).filter((s) => !priorities.includes(s.key));
+  const nameOf = (id: string) => {
+    const product = compareProducts.find((p) => p.id === id);
+    return product ? shortProductName(product.name) : id;
+  };
+
   const pickerRows = tab === "saved" ? savedHere : searchResults;
   const priorityLabels = Object.fromEntries(categoryConfig.priorities.map((def) => [def.key, def.label]));
   const ratings = Object.fromEntries(categoryProducts.map((row) => [row.product.id, row.rating]));
+  const strengthsOf = Object.fromEntries(categoryProducts.map((row) => [row.product.id, row.strengths ?? []]));
 
   const tileAction = (product: Product) => {
     const selected = isSelected(product.id);
@@ -302,7 +358,7 @@ export function CompareView({
             return (
               <li key={product?.id ?? `empty-${slot}`}>
                 {product ? (
-                  <ProductTile product={product} rating={ratings[product.id]} selected>
+                  <ProductTile product={product} rating={ratings[product.id]} strengths={strengthsOf[product.id]} selected>
                     <button
                       type="button"
                       onClick={() => toggle(product.id)}
@@ -373,9 +429,9 @@ export function CompareView({
         ) : (
           <>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label={tab === "saved" ? "Saved products" : "Search results"}>
-              {pickerRows.map(({ product, rating }) => (
+              {pickerRows.map(({ product, rating, strengths }) => (
                 <li key={product.id}>
-                  <ProductTile product={product} rating={rating} selected={isSelected(product.id)}>
+                  <ProductTile product={product} rating={rating} strengths={strengths} selected={isSelected(product.id)}>
                     {tileAction(product)}
                   </ProductTile>
                 </li>
@@ -426,14 +482,58 @@ export function CompareView({
           </p>
         </div>
       ) : (
-        <CompareTable
-          products={compareProducts}
-          ratings={ratings}
-          priorities={priorities}
-          priorityLabels={priorityLabels}
-          insights={isLoading ? null : insights}
-          onRemove={toggle}
-        />
+        <>
+          {autoPicked && weak.length === 0 && (
+            <p role="status" className="flex items-center gap-2 rounded-xl border-2 border-[var(--color-ink)] bg-[var(--color-primary-bg)] px-4 py-2.5 text-sm text-[var(--color-text)]">
+              <span aria-hidden="true" className="text-[var(--color-primary)]">✦</span>
+              We picked the priorities these products have the most reviews for, so every verdict below rests on real reviews. Change them in &ldquo;What matters to you&rdquo; any time.
+            </p>
+          )}
+          {weak.length > 0 && (
+            <div role="status" className="flex flex-col gap-3 rounded-[var(--radius-card)] border-2 border-[var(--color-gold)] bg-[var(--color-gold-bg)] p-4">
+              <p className="text-sm font-semibold text-[var(--color-text)]">Some priorities do not have enough reviews to judge</p>
+              <ul className="flex flex-col gap-1 text-sm text-[var(--color-text)]">
+                {weak.map((w) => (
+                  <li key={w.key}>
+                    <strong>{w.label}</strong>: too few reviews mention it for {w.weakProductIds.map(nameOf).join(" and ")}.
+                  </li>
+                ))}
+              </ul>
+              {suggestions.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs text-[var(--color-text-muted)]">These products all have enough reviews for:</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {suggestions.map((s) => (
+                      <span key={s.key} className="chip border-[var(--color-ink)] bg-[var(--color-bg-raised)] text-[var(--color-text)]">
+                        {s.label}
+                      </span>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setPriorities(suggestions.map((s) => s.key).slice(0, MAX_PRIORITIES))}
+                      className="btn-pop min-h-11 bg-[var(--color-lime)] px-4 py-2 text-sm text-[var(--color-ink)]"
+                    >
+                      Compare on these instead
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  These products have little review evidence on any of this category&apos;s priorities. Try a product with more reviews, or the facts above (price, ratings, specs) for now.
+                </p>
+              )}
+            </div>
+          )}
+          <CompareTable
+            products={compareProducts}
+            ratings={ratings}
+            priorities={priorities}
+            priorityLabels={priorityLabels}
+            insights={isLoading ? null : insights}
+            onRemove={toggle}
+            coverage={coverage}
+          />
+        </>
       )}
 
       {canCompare && (

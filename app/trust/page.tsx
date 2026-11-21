@@ -86,10 +86,29 @@ export default function TrustPage() {
             when the source gives one. They can be out of date. Use the listing to check today&apos;s price.
           </li>
           <li>
-            &ldquo;Shop on Amazon&rdquo; opens the product&apos;s original Amazon listing in a new tab. It is a plain link with no
+            &ldquo;See today&apos;s price on Amazon&rdquo; opens the product&apos;s original Amazon listing in a new tab. It is a plain link with no
             affiliate tag, so RateIt earns nothing from it. RateIt has no ads.
           </li>
-          <li>Amazon may have changed or removed a listing since the data was collected. We cannot check that without crawling Amazon, which we do not do.</li>
+          <li>
+            On the comparison page, the &ldquo;Lowest listed price&rdquo; badge compares those dated prices. It says &ldquo;Lowest
+            checked price&rdquo; only when every price being compared was checked on Amazon by hand.
+          </li>
+          <li>
+            RateIt cannot refresh prices on its own. That would mean reading live Amazon pages, which we do not do. When the site&apos;s
+            owner checks a price by hand on Amazon and enters it, the product shows &ldquo;Checked on Amazon&rdquo; with the month
+            instead of &ldquo;Listed price&rdquo;. Amazon can still change it the next day.
+          </li>
+          <li>
+            Amazon may have changed or removed a listing since the data was collected, and we cannot check that ourselves. If a Shop
+            link ends on a missing page, tap &ldquo;Link not working?&rdquo; next to it. We review the reports, and a product whose
+            listing is gone is hidden. Next to every Shop button there is also a plain &ldquo;Search Amazon instead&rdquo; link for that product, so a
+            missing page never leaves you stuck.
+          </li>
+          <li>
+            When we check listings, a page that is not found is hidden. A listing that is only &ldquo;currently unavailable&rdquo; is kept,
+            because it is often temporary, and is hidden only if it is still unavailable a month or more later. We check the products
+            shoppers see first, and use your reports to find the rest.
+          </li>
         </ul>
       </Section>
 
@@ -104,6 +123,11 @@ export default function TrustPage() {
             A small scoring model that we trained ourselves orders the products that pass your filters. It runs on our own server.
             It was trained on a small set of hand-labeled shopper scenarios, so treat the order as a guide, not proof of the best
             product. If the model is switched off, a plain rule-based score takes over.
+          </li>
+          <li>
+            On the comparison page, the &ldquo;Reviews cover&rdquo; line on a product lists the topics that at least 5 reviews
+            mention. If you have not picked priorities yourself, we start with the ones your products have the most reviews for,
+            and say so.
           </li>
           <li>
             Ranking uses only your priorities and the review evidence. Price, brand and links do not change it, and nobody pays to
@@ -152,6 +176,15 @@ export default function TrustPage() {
             administrator can hide a review that breaks the rules.
           </li>
           <li>
+            Detailed reviews, the ones that say something concrete, are shown first. Short ones are folded behind a single line and
+            marked as not counted. While you write, small tips show what would make your review more useful (what you
+            used it for, how long, a concrete detail, a downside), and they never stop you from posting.
+          </li>
+          <li>
+            Anyone can tap &ldquo;Report this review&rdquo; on a community review and pick a reason. A report hides nothing on its
+            own. We read the review and decide, and the report stores the review and the reason, not who sent it.
+          </li>
+          <li>
             For an account we keep your email, display name and a salted hash of your password, never the password itself. There is
             no email check or password reset yet, so a lost password means a lost account.
           </li>
@@ -165,7 +198,7 @@ export default function TrustPage() {
             RateIt uses two cookies, both only when needed: a sign-in cookie if you sign in, and a random id so you can edit an
             anonymous review you wrote. RateIt has no ad or tracking scripts.
           </li>
-          <li>Feedback you send on the feedback page is stored so we can read it.</li>
+          <li>Feedback you send on the feedback page is stored so we can read it. A &ldquo;Link not working?&rdquo; report stores only the product, not who sent it.</li>
         </ul>
       </Section>
 

@@ -48,3 +48,14 @@ export function shortProductName(fullName: string): string {
   if (modifiers.length === 0) return lead;
   return `${lead} · ${modifiers.join(" · ")}`;
 }
+
+/**
+ * The words for a plain Amazon search for a product: its short name, with the brand in front only
+ * when the short name does not already start with it ("Aftershokz Aeropex Mini", not
+ * "Aftershokz Aftershokz Aeropex Mini").
+ */
+export function amazonSearchTerm(brand: string, fullName: string): string {
+  const short = shortProductName(fullName);
+  const b = brand.trim();
+  return b && !short.toLowerCase().startsWith(b.toLowerCase()) ? `${b} ${short}` : short;
+}

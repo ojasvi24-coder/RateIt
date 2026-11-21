@@ -5,6 +5,9 @@ import type { CategoryId, Review } from "@/lib/types";
 import { ReviewCard } from "@/components/ReviewCard";
 import { AuthPanel } from "@/components/AuthPanel";
 import { launchConfetti } from "@/lib/confetti";
+import { ReviewCoach } from "@/components/ReviewCoach";
+import { ReportReviewButton } from "@/components/ReportReviewButton";
+import { isSubstantiveReview } from "@/lib/catalog/reviewSubstance";
 import { formatRelativeDate } from "@/lib/format";
 
 interface CommunityReview {
@@ -17,6 +20,15 @@ interface CommunityReview {
   mine: boolean;
   countsTowardComparisons: boolean;
   authorName: string | null;
+}
+
+/** Marks a short review (one that does not count toward comparisons or the AI). Detailed reviews carry no label. */
+function ShortReviewChip() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border-strong)] bg-[var(--color-bg-sunken)] px-2 py-0.5 text-xs font-semibold text-[var(--color-text-muted)]">
+      Short review, not counted
+    </span>
+  );
 }
 
 const MIN_CHARS = 20;
@@ -85,6 +97,9 @@ export function ProductReviews({
   const [loading, setLoading] = useState<"community" | "imported" | null>(null);
 
   const mine = community.find((r) => r.mine) ?? null;
+  // Detailed reviews lead (unlabeled); short ones fold away behind one line.
+  const detailedImported = imported.filter((r) => isSubstantiveReview(r.text));
+  const shortImported = imported.filter((r) => !isSubstantiveReview(r.text));
   const [formOpen, setFormOpen] = useState(false);
   const [rating, setRating] = useState(0);
   const [text, setText] = useState("");
@@ -238,6 +253,7 @@ export function ProductReviews({
               {text.trim().length} / {MAX_CHARS} characters, at least {MIN_CHARS}
             </p>
           </div>
+          <ReviewCoach text={text} />
           {error && (
             <p role="alert" className="text-sm font-medium text-[var(--color-primary-dark)]">
               {error}
@@ -298,12 +314,14 @@ export function ProductReviews({
                   <span className="chip bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)] border-[var(--color-ink)]">Rate It community review</span>
                   <span className="text-xs font-semibold text-[var(--color-text)]">{r.authorName ?? "Anonymous"}</span>
                   {r.mine && <span className="chip border-[var(--color-ink)]">Your review</span>}
+                  {!r.countsTowardComparisons && <ShortReviewChip />}
                   <span className="text-xs text-[var(--color-text-muted)]">
                     {formatRelativeDate(r.createdAt)}
                     {r.editedAt ? " (edited)" : ""}
                   </span>
                 </div>
                 <p className="text-[var(--color-text)] whitespace-pre-line">{r.text}</p>
+                {!r.mine && <ReportReviewButton reviewId={r.id} />}
               </li>
             ))}
           </ul>
@@ -333,11 +351,26 @@ export function ProductReviews({
         {imported.length === 0 ? (
           <p className="text-sm text-[var(--color-text-muted)]">{loading === "imported" ? "Loading..." : "No imported reviews at this star rating."}</p>
         ) : (
-          <ul className="flex flex-col gap-3">
-            {imported.map((review) => (
-              <ReviewCard key={review.id} review={review} category={category} />
-            ))}
-          </ul>
+          <>
+            <ul className="flex flex-col gap-3">
+              {detailedImported.map((review) => (
+                <ReviewCard key={review.id} review={review} category={category} />
+              ))}
+            </ul>
+            {shortImported.length > 0 && (
+              <details className="group rounded-[var(--radius-card)] border-2 border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] p-3">
+                <summary className="cursor-pointer text-sm font-semibold text-[var(--color-text)]">
+                  {shortImported.length} short review{shortImported.length === 1 ? "" : "s"}{" "}
+                  <span className="font-normal text-[var(--color-text-muted)]">(less detail, shown for completeness)</span>
+                </summary>
+                <ul className="mt-3 flex flex-col gap-3">
+                  {shortImported.map((review) => (
+                    <ReviewCard key={review.id} review={review} category={category} badge={<ShortReviewChip />} />
+                  ))}
+                </ul>
+              </details>
+            )}
+          </>
         )}
         {importedMore && (
           <button type="button" onClick={() => loadMore("imported")} disabled={loading === "imported"} className="btn-pop self-start bg-[var(--color-bg-raised)] px-4 py-2 text-sm">

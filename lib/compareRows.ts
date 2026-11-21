@@ -1,4 +1,4 @@
-import { formatPrice, priceDisplayLabel } from "@/lib/formatPrice";
+import { formatPrice, isHandCheckedPrice, priceDisplayLabel } from "@/lib/formatPrice";
 import type { AggregateRating, Product } from "@/lib/types";
 
 /**
@@ -47,10 +47,11 @@ export function buildFactRows(products: Product[], ratings: Record<string, Aggre
   return rows;
 }
 
-export type Highlight = "lowest_price" | "top_rated" | "most_reviewed";
+export type Highlight = "lowest_price" | "lowest_checked_price" | "top_rated" | "most_reviewed";
 
 export const HIGHLIGHT_LABEL: Record<Highlight, string> = {
-  lowest_price: "Lowest price",
+  lowest_price: "Lowest listed price",
+  lowest_checked_price: "Lowest checked price",
   top_rated: "Top rated",
   most_reviewed: "Most reviews",
 };
@@ -71,7 +72,10 @@ export function compareHighlights(products: Product[], ratings: Record<string, A
   const priced = products.filter((p) => p.priceCurrency === "USD" && p.priceAmountCents != null && p.priceAmountCents > 0);
   if (priced.length >= 2) {
     const sorted = [...priced].sort((a, b) => a.priceAmountCents! - b.priceAmountCents!);
-    if (sorted[0].priceAmountCents! < sorted[1].priceAmountCents!) result[sorted[0].id].push("lowest_price");
+    // Prices from a dated snapshot are only "listed" prices. The badge says plain "checked" only when
+    // every price being compared was checked on Amazon by hand.
+    const allChecked = priced.every(isHandCheckedPrice);
+    if (sorted[0].priceAmountCents! < sorted[1].priceAmountCents!) result[sorted[0].id].push(allChecked ? "lowest_checked_price" : "lowest_price");
   }
 
   const rated = products

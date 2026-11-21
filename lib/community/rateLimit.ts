@@ -48,3 +48,11 @@ export const addressWriteLimiter = new SlidingWindowLimiter(30, 60 * 60 * 1000);
 export const signupLimiter = new SlidingWindowLimiter(5, 60 * 60 * 1000);
 export const loginAddressLimiter = new SlidingWindowLimiter(20, 10 * 60 * 1000);
 export const loginEmailLimiter = new SlidingWindowLimiter(6, 10 * 60 * 1000);
+
+/** Broken-link reports: a handful per address per hour, and one per address per product per day. */
+export const linkReportLimiter = new SlidingWindowLimiter(8, 60 * 60 * 1000);
+export const linkReportPerProductLimiter = new SlidingWindowLimiter(1, 24 * 60 * 60 * 1000);
+
+/** Review reports: a handful per address per hour, and one per address per review per day. */
+export const reviewReportLimiter = new SlidingWindowLimiter(10, 60 * 60 * 1000);
+export const reviewReportPerReviewLimiter = new SlidingWindowLimiter(1, 24 * 60 * 60 * 1000);

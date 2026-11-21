@@ -29,6 +29,15 @@ export function isListedPrice(product: { priceText: string | null }): boolean {
   return (product.priceText ?? "").startsWith("Listed price");
 }
 
+/**
+ * True for a price an operator checked by hand on Amazon and entered with
+ * scripts/catalog-set-price.ts. It is a real USD price with a real check date, but still a
+ * moment in time: Amazon can change it at any time.
+ */
+export function isHandCheckedPrice(product: { priceText: string | null }): boolean {
+  return (product.priceText ?? "").startsWith("Price checked on Amazon");
+}
+
 /** "Sep 2023" from an ISO date string, or null when absent or unparseable. */
 function formatSourceMonth(iso: string | null | undefined): string | null {
   if (!iso) return null;
@@ -48,6 +57,10 @@ export function priceDisplayLabel(product: {
   priceText: string | null;
   priceObservedAt?: string | null;
 }): string | null {
+  if (isHandCheckedPrice(product)) {
+    const checked = formatSourceMonth(product.priceObservedAt);
+    return checked ? `Checked on Amazon (${checked})` : "Checked on Amazon";
+  }
   if (!isListedPrice(product)) return null;
   const month = formatSourceMonth(product.priceObservedAt);
   return month ? `Listed price (${month})` : "Listed price";
