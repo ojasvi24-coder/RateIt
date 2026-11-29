@@ -28,7 +28,7 @@ export default async function AdminLoginPage({
         />
         <button
           type="submit"
-          className="rounded-full bg-[var(--color-primary-dark)] text-white px-6 py-3 text-sm font-medium self-start"
+          className="rounded-full bg-[var(--color-ink)] text-[var(--color-bg)] px-6 py-3 text-sm font-medium self-start"
         >
           Sign in
         </button>

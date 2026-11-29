@@ -58,7 +58,7 @@ function StarInput({ value, onChange }: { value: number; onChange: (n: number) =
             onClick={() => onChange(n)}
             className={`w-11 h-11 rounded-full border-2 text-xl leading-none ${
               value >= n
-                ? "border-[var(--color-ink)] bg-[var(--color-accent-warm)] text-[var(--color-ink)]"
+                ? "border-[var(--color-line)] bg-[var(--color-accent-warm)] text-[var(--color-ink)]"
                 : "border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] text-[var(--color-text-muted)]"
             }`}
           >
@@ -216,7 +216,7 @@ export function ProductReviews({
         <h2 id="reviews-heading" className="text-2xl font-serif-heading">
           Reviews
         </h2>
-        <button type="button" onClick={openForm} className="btn-pop bg-[var(--color-primary-dark)] text-white px-5 py-2.5 text-sm" aria-expanded={formOpen}>
+        <button type="button" onClick={openForm} className="btn-dark px-5 py-2.5 text-sm" aria-expanded={formOpen}>
           {mine ? "Edit your review" : "Write a review"}
         </button>
       </div>
@@ -246,7 +246,7 @@ export function ProductReviews({
               maxLength={MAX_CHARS}
               rows={5}
               aria-describedby="review-cue review-count"
-              className="w-full rounded-[var(--radius-card)] border-2 border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-3 py-2.5 text-sm"
+              className="w-full rounded-[var(--radius-card)] border border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-3 py-2.5 text-sm"
               placeholder="What was it like to actually use?"
             />
             <p id="review-count" className="text-xs text-[var(--color-text-muted)]">
@@ -272,7 +272,7 @@ export function ProductReviews({
               : "You are not signed in, so it is tied to this browser: you can edit or delete it from here, and clearing cookies removes that ability."}
           </p>
           <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={saving} className="btn-pop bg-[var(--color-primary-dark)] text-white px-5 py-2.5 text-sm disabled:opacity-60">
+            <button type="submit" disabled={saving} className="btn-dark px-5 py-2.5 text-sm disabled:opacity-60">
               {saving ? "Saving..." : mine ? "Save changes" : "Post review"}
             </button>
             <button type="button" onClick={() => setFormOpen(false)} className="btn-pop bg-[var(--color-bg-raised)] px-5 py-2.5 text-sm text-[var(--color-text)]">
@@ -286,7 +286,7 @@ export function ProductReviews({
             {mine && confirmDelete && (
               <span className="flex items-center gap-2 text-sm">
                 Delete it for good?
-                <button type="button" onClick={remove} disabled={saving} className="btn-pop bg-[var(--color-primary-dark)] text-white px-4 py-2 text-sm">
+                <button type="button" onClick={remove} disabled={saving} className="btn-dark px-4 py-2 text-sm">
                   Yes, delete
                 </button>
                 <button type="button" onClick={() => setConfirmDelete(false)} className="underline">
@@ -308,12 +308,12 @@ export function ProductReviews({
         ) : (
           <ul className="flex flex-col gap-3">
             {community.map((r) => (
-              <li key={r.id} className="rounded-[var(--radius-card)] border-2 border-[var(--color-ink)] bg-[var(--color-bg-raised)] p-4 flex flex-col gap-2" data-testid="community-review">
+              <li key={r.id} className="rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-bg-raised)] p-4 flex flex-col gap-2" data-testid="community-review">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <Stars value={r.rating} />
-                  <span className="chip bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)] border-[var(--color-ink)]">Rate It community review</span>
+                  <span className="chip bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)] border-[var(--color-line)]">Rate It community review</span>
                   <span className="text-xs font-semibold text-[var(--color-text)]">{r.authorName ?? "Anonymous"}</span>
-                  {r.mine && <span className="chip border-[var(--color-ink)]">Your review</span>}
+                  {r.mine && <span className="chip border-[var(--color-line)]">Your review</span>}
                   {!r.countsTowardComparisons && <ShortReviewChip />}
                   <span className="text-xs text-[var(--color-text-muted)]">
                     {formatRelativeDate(r.createdAt)}
@@ -358,7 +358,7 @@ export function ProductReviews({
               ))}
             </ul>
             {shortImported.length > 0 && (
-              <details className="group rounded-[var(--radius-card)] border-2 border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] p-3">
+              <details className="group rounded-[var(--radius-card)] border border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] p-3">
                 <summary className="cursor-pointer text-sm font-semibold text-[var(--color-text)]">
                   {shortImported.length} short review{shortImported.length === 1 ? "" : "s"}{" "}
                   <span className="font-normal text-[var(--color-text-muted)]">(less detail, shown for completeness)</span>

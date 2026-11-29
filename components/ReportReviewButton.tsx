@@ -51,7 +51,7 @@ export function ReportReviewButton({ reviewId }: { reviewId: string }) {
             type="button"
             disabled={status === "sending"}
             onClick={() => send(r.value)}
-            className="chip text-xs text-[var(--color-text)] hover:border-[var(--color-ink)] disabled:opacity-60"
+            className="chip text-xs text-[var(--color-text)] hover:border-[var(--color-line)] disabled:opacity-60"
           >
             {r.label}
           </button>

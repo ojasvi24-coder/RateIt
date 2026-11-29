@@ -17,7 +17,7 @@ export function CompareTray({ category }: { category: CategoryId }) {
         </p>
         <Link
           href={`/compare?ids=${ids.join(",")}&category=${category}`}
-          className="rounded-full bg-[var(--color-primary-dark)] text-white px-4 py-2 text-sm font-medium whitespace-nowrap"
+          className="rounded-full bg-[var(--color-ink)] text-[var(--color-bg)] px-4 py-2 text-sm font-medium whitespace-nowrap"
         >
           Compare now
         </Link>

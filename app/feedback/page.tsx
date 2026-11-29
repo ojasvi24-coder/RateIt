@@ -90,7 +90,7 @@ export default function FeedbackPage() {
           <button
             type="submit"
             disabled={status === "sending"}
-            className="rounded-full bg-[var(--color-primary-dark)] text-white px-6 py-3 text-sm font-medium self-start disabled:opacity-60"
+            className="rounded-full bg-[var(--color-ink)] text-[var(--color-bg)] px-6 py-3 text-sm font-medium self-start disabled:opacity-60"
           >
             {status === "sending" ? "Sending..." : "Send"}
           </button>

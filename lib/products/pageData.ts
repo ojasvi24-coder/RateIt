@@ -73,7 +73,10 @@ export async function loadProductPageData(slug: string, priorities: PriorityKey[
   };
 
   const refs = defs.map((d) => ({ key: d.key, attribute: d.attribute, label: d.label }));
-  const labels = Object.fromEntries(config.priorities.map((d) => [d.attribute, d.label]));
+  // Several priorities can share one attribute (Travel and Comfort both read "comfort"). The
+  // shopper's own choices name it first, as in /api/rank, so the text says "comfort" when the
+  // shopper asked about comfort.
+  const labels = Object.fromEntries([...defs, ...config.priorities].reverse().map((d) => [d.attribute, d.label]));
   const ranked = rankProducts(index.products, { filters: { category: product.category }, scenario: { attributes: refs.map((r) => r.attribute) }, labels });
   const self = ranked.find((r) => r.slug === slug);
   const better = ranked.find((r) => r.slug !== slug && (self ? r.score > self.score : true));

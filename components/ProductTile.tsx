@@ -27,22 +27,24 @@ export function ProductTile({
 }) {
   return (
     <article
-      className={`card flex h-full flex-col gap-2 p-3 ${selected ? "ring-2 ring-[var(--color-primary)] ring-offset-2" : ""}`}
+      className={`card flex h-full flex-col gap-2 p-3 rounded-[26px] ${selected ? "ring-2 ring-[var(--color-ink)] ring-offset-2 ring-offset-[var(--color-bg)]" : ""}`}
       data-testid="product-tile"
     >
-      <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-[var(--color-border)] bg-white p-2">
+      <div className="flex aspect-square items-center justify-center overflow-hidden rounded-[20px] bg-[#F6EDE4] p-2">
         <ProductPhoto
           photo={product.images.find((img) => img.kind === "official") ?? product.images[0]}
           category={product.category}
           name={product.name}
-          className="h-full w-full object-contain"
+          className="h-full w-full"
+          contain
+          px={320}
         />
       </div>
-      <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{product.brand}</p>
+      <p className="truncate font-mono text-[11px] uppercase tracking-[.06em] text-[var(--color-text-muted)]">{product.brand}</p>
       <Link
         href={`/products/${product.id}`}
         title={product.name}
-        className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--color-text)] hover:underline"
+        className="line-clamp-2 text-[15px] font-medium leading-snug text-[var(--color-text)] hover:underline"
       >
         {shortProductName(product.name)}
       </Link>

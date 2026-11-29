@@ -3,58 +3,55 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function HeroSearch({ suggestions }: { suggestions: { label: string; href: string }[] }) {
+/**
+ * The home page's "What are you shopping for?" box. It hands the words to /find, which matches
+ * them to a category and its priorities with plain rules (no AI), then asks the follow-up
+ * questions one at a time.
+ */
+export function HeroSearch({
+  id = "hero-ask",
+  placeholder = "What are you shopping for?",
+  buttonLabel = "Ask RateIt",
+}: {
+  id?: string;
+  placeholder?: string;
+  buttonLabel?: string;
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
 
-  const go = (value: string) => {
-    const trimmed = value.trim();
-    if (!trimmed) return;
-    router.push(`/ask?q=${encodeURIComponent(trimmed)}`);
-  };
-
   return (
-    <div className="flex flex-col gap-3 w-full">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          go(query);
-        }}
-        className="flex flex-col sm:flex-row gap-2 w-full"
-      >
-        <label htmlFor="home-search" className="sr-only">
-          Search by product name or describe what you need
-        </label>
-        <input
-          id="home-search"
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search a product, or describe what you need..."
-          className="flex-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-raised)] px-5 py-4 text-base shadow-[var(--shadow-card)] focus-visible:outline-3"
-        />
-        <button
-          type="submit"
-          className="rounded-full bg-[var(--color-primary-dark)] text-white px-7 py-4 text-sm font-semibold whitespace-nowrap"
-        >
-          Search
-        </button>
-      </form>
-      {suggestions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-[var(--color-text-muted)]">Try:</span>
-          {suggestions.map((s) => (
-            <button
-              key={s.label}
-              type="button"
-              onClick={() => router.push(s.href)}
-              className="chip text-[var(--color-text-muted)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary-dark)] bg-[var(--color-bg-raised)]"
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const trimmed = query.trim();
+        router.push(trimmed ? `/find?q=${encodeURIComponent(trimmed)}` : "/find");
+      }}
+      className="glass flex items-center gap-3 rounded-full bg-[rgba(255,255,255,.62)] py-2 pr-2 pl-5 sm:pl-6 has-[input:focus-visible]:outline has-[input:focus-visible]:outline-[3px] has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[var(--color-primary)]"
+      role="search"
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5F5866" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+        <circle cx="11" cy="11" r="6" />
+        <path d="M20 20l-4.5-4.5" />
+      </svg>
+      <label htmlFor={id} className="sr-only">
+        {placeholder}
+      </label>
+      <input
+        id={id}
+        type="text"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={placeholder}
+        autoComplete="off"
+        className="h-12 min-w-0 flex-1 border-0 bg-transparent text-base text-[var(--color-text)] outline-none placeholder:text-[var(--color-text-soft)] focus-visible:outline-none"
+      />
+      <button type="submit" className="btn-dark h-12 shrink-0 px-4 sm:px-[22px] text-[15px]">
+        {buttonLabel}
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </button>
+    </form>
   );
 }
