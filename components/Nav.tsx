@@ -1,48 +1,59 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { Wordmark } from "./Logo";
-import type { PopulatedCategory } from "@/lib/catalogStats";
+import { useCompareSelection } from "@/lib/compareSelection";
 
-const links = [
-  { href: "/ask", label: "Ask RateIt" },
-  { href: "/compare", label: "Compare" },
-  { href: "/saved", label: "Saved" },
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/trust", label: "Trust" },
-];
+const TAB = "inline-flex items-center gap-2 h-[34px] px-3 sm:px-[18px] rounded-full text-sm whitespace-nowrap transition-colors";
+const TAB_ON = "bg-[var(--color-ink)] text-[var(--color-bg)] hover:text-[var(--color-bg)]";
+const TAB_OFF = "text-[var(--color-text)] hover:text-[var(--color-primary)]";
+
+function Tabs({ fallback = false }: { fallback?: boolean }) {
+  const pathname = usePathname();
+  const { ids } = useCompareSelection();
+  return fallback ? <TabsView pathname={pathname} view={null} count={ids.length} /> : <TabsWithParams pathname={pathname} count={ids.length} />;
+}
+
+function TabsWithParams({ pathname, count }: { pathname: string; count: number }) {
+  const params = useSearchParams();
+  return <TabsView pathname={pathname} view={params.get("view")} count={count} />;
+}
+
+function TabsView({ pathname, view, count }: { pathname: string; view: string | null; count: number }) {
+  // /find is one flow with two ways in: typing (Ask) or picking a category. The flow writes
+  // ?view=category into the URL while the shopper is on the category side, so the tab follows.
+  const onFind = pathname === "/find";
+  const tabs = [
+    { href: "/find", label: "Ask", active: onFind && view !== "category" },
+    { href: "/find?view=category", label: "Category", active: onFind && view === "category" },
+    { href: "/compare", label: "Compare", active: pathname.startsWith("/compare"), count },
+    { href: "/saved", label: "Saved", active: pathname.startsWith("/saved") },
+  ];
+  return (
+    <ul className="glass flex gap-1 p-[5px] rounded-full">
+      {tabs.map((tab) => (
+        <li key={tab.label}>
+          <Link href={tab.href} aria-current={tab.active ? "page" : undefined} className={`${TAB} ${tab.active ? TAB_ON : TAB_OFF}`}>
+            {tab.label}
+            {tab.count !== undefined && (
+              <span
+                className={`font-mono text-[11px] rounded-full px-2 py-0.5 ${tab.active ? "bg-[rgba(251,249,242,.2)]" : "bg-[rgba(30,26,34,.08)]"}`}
+                aria-label={`${tab.count} selected`}
+              >
+                {tab.count}
+              </span>
+            )}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function Nav() {
   const pathname = usePathname();
-  const [categories, setCategories] = useState<PopulatedCategory[]>([]);
-  // The Categories menu is open for the page it was opened on, so moving to another page closes
-  // it with no effect needed. Choosing an item, clicking anywhere else, or pressing Escape
-  // closes it at once.
-  const [menuPath, setMenuPath] = useState<string | null>(null);
-  const menuOpen = menuPath === pathname;
-  const menuRef = useRef<HTMLDetailsElement>(null);
-  const closeMenu = () => setMenuPath(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuPath(null);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMenuPath(null);
-        menuRef.current?.querySelector("summary")?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [menuOpen]);
   // Who is signed in, from a signed cookie: the request sends no database query.
   const [user, setUser] = useState<{ name: string } | null | undefined>(undefined);
 
@@ -66,117 +77,48 @@ export function Nav() {
     window.location.reload();
   }
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/categories")
-      .then((res) => res.json())
-      .then((data: { categories: PopulatedCategory[] }) => {
-        if (!cancelled) setCategories(data.categories);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   return (
-    <header className="md:sticky top-0 z-40 w-full border-b-2 border-[var(--color-ink)] bg-[var(--color-bg)]/95 backdrop-blur supports-[backdrop-filter]:bg-[var(--color-bg)]/85">
+    <header className="sticky top-0 z-40 w-full border-b border-[rgba(30,26,34,.06)] bg-[rgba(251,249,242,.78)] backdrop-blur-[20px] backdrop-saturate-150">
       <nav
-        aria-label="Primary"
-        className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+        aria-label="Main"
+        className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2 sm:py-2.5 flex flex-wrap md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-6 gap-y-2"
       >
-        <Link
-          href="/"
-          aria-label="RateIt home"
-          className="shrink-0 rounded-lg"
-        >
-          <Wordmark size={34} />
+        <Link href="/" aria-label="RateIt home" className="flex items-center rounded-full">
+          <Wordmark size={30} textSize={21} />
         </Link>
-        <ul className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
-          <li>
-            <details
-              ref={menuRef}
-              open={menuOpen}
-              onToggle={(event) => setMenuPath(event.currentTarget.open ? pathname : null)}
-              className="group relative"
-            >
-              <summary
-                aria-current={pathname.startsWith("/find") ? "page" : undefined}
-                className={`list-none cursor-pointer rounded-full px-3 py-1.5 font-semibold transition-colors border-2 ${
-                  pathname.startsWith("/find")
-                    ? "border-[var(--color-ink)] bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)]"
-                    : "border-transparent text-[var(--color-text-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-primary-dark)]"
-                }`}
-              >
-                Categories
-              </summary>
-              <div className="dropdown-pop absolute left-0 top-full mt-2 w-64 card p-2 flex flex-col gap-0.5 z-50">
-                <Link
-                  href="/find"
-                  onClick={closeMenu}
-                  className="rounded-md px-3 py-2 text-sm font-semibold text-[var(--color-primary-dark)] hover:bg-[var(--color-bg-sunken)]"
-                >
-                  All products
-                </Link>
-                {categories.map((cfg) => (
-                  <Link
-                    key={cfg.category}
-                    href={`/find?category=${cfg.category}`}
-                    onClick={closeMenu}
-                    className="rounded-md px-3 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--color-bg-sunken)]"
-                  >
-                    {cfg.label}
-                  </Link>
-                ))}
-              </div>
-            </details>
-          </li>
-          {links.map((link) => {
-            const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
-            return (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`rounded-full px-3 py-1.5 font-semibold transition-colors border-2 ${
-                    isActive
-                      ? "border-[var(--color-ink)] bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)]"
-                      : "border-transparent text-[var(--color-text-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-primary-dark)]"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              </li>
-            );
-          })}
+        <div className="order-last w-full flex justify-center md:order-none md:w-auto">
+          <Suspense fallback={<Tabs fallback />}>
+            <Tabs />
+          </Suspense>
+        </div>
+        <div className="ml-auto md:ml-0 flex items-center justify-end gap-3">
           {user === null && (
-            <li>
-              <Link
-                href="/account"
-                aria-current={pathname === "/account" ? "page" : undefined}
-                className="rounded-full px-3.5 py-1.5 font-semibold border-2 border-[var(--color-ink)] bg-[var(--color-lime)] text-[var(--color-ink)] shadow-[var(--shadow-pop-sm)]"
-              >
-                Sign in
-              </Link>
-            </li>
+            <Link
+              href="/account"
+              aria-current={pathname === "/account" ? "page" : undefined}
+              className="btn-dark h-[38px] px-5 text-sm hover:text-[var(--color-bg)]"
+            >
+              Sign in
+            </Link>
           )}
           {user && (
-            <li className="flex items-center gap-2 pl-1">
+            <>
               <Link
                 href="/account"
                 title="Your account"
-                className="flex items-center gap-2 rounded-full border-2 border-[var(--color-ink)] bg-[var(--color-bg-raised)] pl-1 pr-3 py-1 font-semibold text-[var(--color-text)]"
+                className="glass flex items-center gap-2 rounded-full pl-1 pr-3 py-1 text-sm text-[var(--color-text)]"
               >
-                <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--color-ink)] bg-[var(--color-hotpink)] text-sm font-bold text-[var(--color-ink)]">
+                <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-ink)] text-[var(--color-bg)] text-sm">
                   {user.name.trim().charAt(0).toUpperCase()}
                 </span>
-                <span className="max-w-[10rem] truncate">Hi, {user.name}</span>
+                <span className="max-w-[8rem] truncate">Hi, {user.name}</span>
               </Link>
-              <button type="button" onClick={signOut} className="text-sm underline text-[var(--color-text-muted)] hover:text-[var(--color-primary-dark)]">
+              <button type="button" onClick={signOut} className="text-sm underline text-[var(--color-text-muted)] hover:text-[var(--color-primary)]">
                 Sign out
               </button>
-            </li>
+            </>
           )}
-        </ul>
+        </div>
       </nav>
     </header>
   );

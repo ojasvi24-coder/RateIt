@@ -1,8 +1,9 @@
 "use client";
 
 import { useSavedItems } from "@/lib/savedItems";
+import { Star } from "./design/Star";
 
-export function SaveButton({ productId, className }: { productId: string; className?: string }) {
+export function SaveButton({ productId, className, productName }: { productId: string; className?: string; productName?: string }) {
   const { isSaved, toggleSaved } = useSavedItems();
   const saved = isSaved(productId);
 
@@ -19,14 +20,10 @@ export function SaveButton({ productId, className }: { productId: string; classN
         }
       }}
       aria-pressed={saved}
-      aria-label={saved ? "Remove from saved" : "Save for later"}
-      className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-semibold ${
-        saved
-          ? "border-[var(--color-ink)] bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)] shadow-[var(--shadow-pop-sm)]"
-          : "border-[var(--color-border-strong)] text-[var(--color-text-muted)]"
-      } ${className ?? ""}`}
+      aria-label={productName ? `${saved ? "Remove" : "Save"} ${productName}` : saved ? "Remove from saved" : "Save for later"}
+      className={`glass inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] text-[var(--color-text)] ${className ?? ""}`}
     >
-      <span aria-hidden="true">{saved ? "★" : "☆"}</span>
+      <Star fill={saved ? "full" : "empty"} size={13} />
       {saved ? "Saved" : "Save"}
     </button>
   );

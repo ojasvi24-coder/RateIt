@@ -261,7 +261,7 @@ export function CompareView({
         disabled={disabled}
         aria-pressed={selected}
         className={`btn-pop min-h-11 px-3 py-2 text-sm disabled:opacity-50 ${
-          selected ? "bg-[var(--color-primary-dark)] text-white" : "bg-[var(--color-bg-raised)] text-[var(--color-text)]"
+          selected ? "bg-[var(--color-ink)] text-[var(--color-bg)]" : "bg-[var(--color-bg-raised)] text-[var(--color-text)]"
         }`}
       >
         {selected ? "Added: remove" : disabled ? "Comparison full" : "Add to compare"}
@@ -270,16 +270,24 @@ export function CompareView({
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-10 flex flex-col gap-10">
-      <div className="flex flex-col gap-3">
-        <h1 className="text-4xl font-serif-heading">Compare products</h1>
-        <p className="max-w-2xl text-sm text-[var(--color-text-muted)]">
+    <div className="relative">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[1500px] overflow-hidden">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/star-violet-blue.webp" alt="" className="absolute -right-40 -top-[100px] w-[620px] h-[620px] opacity-50 rotate-12" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/star-orange-violet.webp" alt="" className="absolute left-[14%] top-[340px] w-[760px] h-[760px] opacity-[.4] -rotate-[8deg]" />
+    </div>
+    <div className="relative max-w-[1240px] mx-auto px-4 sm:px-8 pt-4 sm:pt-6 pb-20 flex flex-col gap-8">
+      <div className="flex flex-col gap-4 max-w-[760px]">
+        <span className="mono">Compare</span>
+        <h1 className="m-0 text-[clamp(34px,3.6vw,50px)] font-extralight leading-[1.04] tracking-[-0.025em]">Compare products</h1>
+        <p className="m-0 text-base leading-[1.6] text-[var(--color-text-muted)]">
           Put up to {max} products side by side: photos, prices, ratings, specs, and how each product&apos;s reviews fit what you care about.
         </p>
         <ol className="flex flex-wrap gap-2 text-xs font-semibold text-[var(--color-text)]">
           {["Pick a category", "Add products", "Choose priorities", "Read the verdict"].map((step, i) => (
-            <li key={step} className="inline-flex items-center gap-2 rounded-full border-2 border-[var(--color-ink)] bg-[var(--color-bg-raised)] px-3 py-1">
-              <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-lime)] text-[11px]">
+            <li key={step} className="glass inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-normal">
+              <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-ink)] text-[var(--color-bg)] font-mono text-[11px]">
                 {i + 1}
               </span>
               {step}
@@ -298,11 +306,7 @@ export function CompareView({
                   type="button"
                   aria-pressed={category === cfg.category}
                   onClick={() => changeCategory(cfg.category)}
-                  className={`min-h-11 rounded-full border-2 px-4 py-2 text-sm font-semibold ${
-                    category === cfg.category
-                      ? "border-[var(--color-ink)] bg-[var(--color-primary-bg)] text-[var(--color-primary-dark)] shadow-[var(--shadow-pop-sm)]"
-                      : "border-[var(--color-border-strong)] text-[var(--color-text)]"
-                  }`}
+                  className={`chip min-h-11 px-[18px] ${category === cfg.category ? "bg-[var(--color-ink)]! text-[var(--color-bg)]! border-[var(--color-ink)]!" : ""}`}
                 >
                   {cfg.label}
                 </button>
@@ -313,7 +317,7 @@ export function CompareView({
       )}
 
       {staleItems.length > 0 && (
-        <div role="alert" className="rounded-[var(--radius-card)] border-2 border-[var(--color-gold)] bg-[var(--color-gold-bg)] p-4 flex flex-col gap-2">
+        <div role="alert" className="rounded-[var(--radius-card)] glass border-[rgba(160,140,250,.45)] p-4 flex flex-col gap-2">
           <p className="text-sm font-medium text-[var(--color-text)]">
             {staleItems.length === 1 ? "One product in this comparison is unavailable." : "Some products in this comparison are unavailable."}
           </p>
@@ -340,7 +344,7 @@ export function CompareView({
 
       <section aria-labelledby="tray-heading" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="tray-heading" className="text-2xl font-serif-heading">
+          <h2 id="tray-heading" className="text-[28px] font-light">
             Your comparison{" "}
             <span className="text-base font-sans font-medium text-[var(--color-text-muted)]">
               {validSelectedIds.length} of {max}
@@ -371,7 +375,7 @@ export function CompareView({
                 ) : (
                   <a
                     href="#compare-picker"
-                    className="flex h-full min-h-48 flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border-2 border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] p-4 text-center text-sm font-semibold text-[var(--color-text-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-primary-dark)]"
+                    className="flex h-full min-h-48 flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] p-4 text-center text-sm font-semibold text-[var(--color-text-muted)] hover:border-[var(--color-line)] hover:text-[var(--color-primary-dark)]"
                   >
                     <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-current text-2xl leading-none">
                       +
@@ -387,10 +391,10 @@ export function CompareView({
 
       <section id="compare-picker" aria-labelledby="picker-heading" className="flex scroll-mt-28 flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="picker-heading" className="text-2xl font-serif-heading">
+          <h2 id="picker-heading" className="text-[28px] font-light">
             Find products
           </h2>
-          <div role="tablist" aria-label="Where to pick from" className="inline-flex rounded-full border-2 border-[var(--color-ink)] bg-[var(--color-bg-raised)] p-1">
+          <div role="tablist" aria-label="Where to pick from" className="inline-flex rounded-full border border-[var(--color-line)] bg-[var(--color-bg-raised)] p-1">
             {(
               [
                 ["search", `Browse ${categoryConfig.label.toLowerCase()}`],
@@ -419,7 +423,7 @@ export function CompareView({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={`Search ${categoryConfig.label.toLowerCase()}...`}
-            className="w-full rounded-full border-2 border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-5 py-3 text-sm"
+            className="glass w-full h-14 rounded-full bg-white/60 px-6 text-[15px]"
             aria-label="Search products to compare"
           />
         )}
@@ -446,7 +450,7 @@ export function CompareView({
               </p>
             )}
             {tab === "saved" && otherCategorySaved.length > 0 && (
-              <div className="rounded-[var(--radius-card)] border-2 border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] p-4">
+              <div className="rounded-[var(--radius-card)] border border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] p-4">
                 <p className="text-sm font-semibold text-[var(--color-text)]">Saved in other categories</p>
                 <p className="mt-1 text-xs text-[var(--color-text-muted)]">Products are compared within one category. Switching clears your current comparison.</p>
                 <ul className="mt-3 flex flex-col gap-2">
@@ -468,14 +472,14 @@ export function CompareView({
       </section>
 
       <section aria-labelledby="priorities-heading" className="flex flex-col gap-3">
-        <h2 id="priorities-heading" className="text-2xl font-serif-heading">
+        <h2 id="priorities-heading" className="text-[28px] font-light">
           What matters to you
         </h2>
         <PriorityChips priorities={categoryConfig.priorities} selected={priorities} onToggle={togglePriority} max={MAX_PRIORITIES} />
       </section>
 
       {!canCompare ? (
-        <div className="rounded-[var(--radius-card)] border-2 border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] p-8 text-center">
+        <div className="rounded-[var(--radius-card)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] p-8 text-center">
           <p className="text-lg font-semibold text-[var(--color-text)]">Pick at least two products</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-[var(--color-text-muted)]">
             Add two or three products above and you will see them side by side, with how their reviews fit your priorities.
@@ -484,13 +488,13 @@ export function CompareView({
       ) : (
         <>
           {autoPicked && weak.length === 0 && (
-            <p role="status" className="flex items-center gap-2 rounded-xl border-2 border-[var(--color-ink)] bg-[var(--color-primary-bg)] px-4 py-2.5 text-sm text-[var(--color-text)]">
+            <p role="status" className="flex items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-primary-bg)] px-4 py-2.5 text-sm text-[var(--color-text)]">
               <span aria-hidden="true" className="text-[var(--color-primary)]">✦</span>
               We picked the priorities these products have the most reviews for, so every verdict below rests on real reviews. Change them in &ldquo;What matters to you&rdquo; any time.
             </p>
           )}
           {weak.length > 0 && (
-            <div role="status" className="flex flex-col gap-3 rounded-[var(--radius-card)] border-2 border-[var(--color-gold)] bg-[var(--color-gold-bg)] p-4">
+            <div role="status" className="flex flex-col gap-3 rounded-[var(--radius-card)] glass border-[rgba(160,140,250,.45)] p-4">
               <p className="text-sm font-semibold text-[var(--color-text)]">Some priorities do not have enough reviews to judge</p>
               <ul className="flex flex-col gap-1 text-sm text-[var(--color-text)]">
                 {weak.map((w) => (
@@ -504,14 +508,14 @@ export function CompareView({
                   <p className="text-xs text-[var(--color-text-muted)]">These products all have enough reviews for:</p>
                   <div className="flex flex-wrap items-center gap-2">
                     {suggestions.map((s) => (
-                      <span key={s.key} className="chip border-[var(--color-ink)] bg-[var(--color-bg-raised)] text-[var(--color-text)]">
+                      <span key={s.key} className="chip border-[var(--color-line)] bg-[var(--color-bg-raised)] text-[var(--color-text)]">
                         {s.label}
                       </span>
                     ))}
                     <button
                       type="button"
                       onClick={() => setPriorities(suggestions.map((s) => s.key).slice(0, MAX_PRIORITIES))}
-                      className="btn-pop min-h-11 bg-[var(--color-lime)] px-4 py-2 text-sm text-[var(--color-ink)]"
+                      className="btn-dark min-h-11 px-4 py-2 text-sm"
                     >
                       Compare on these instead
                     </button>
@@ -545,6 +549,7 @@ export function CompareView({
           priorities={priorities}
         />
       )}
+    </div>
     </div>
   );
 }

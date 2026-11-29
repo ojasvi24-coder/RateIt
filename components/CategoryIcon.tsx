@@ -100,7 +100,7 @@ export function CategoryIcon({ category, className = "" }: { category: string; c
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-2xl border-2 border-[var(--color-ink)] shadow-[var(--shadow-pop-sm)] ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-2xl border border-[var(--color-line)] shadow-[var(--shadow-pop-sm)] ${className}`}
       style={{ background: TILE[category] ?? "var(--color-primary-bg)" }}
     >
       <svg viewBox="0 0 48 48" className="h-[78%] w-[78%]" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">

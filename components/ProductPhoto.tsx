@@ -16,11 +16,17 @@ export function ProductPhoto({
   category,
   name,
   className,
+  px = 160,
+  contain = false,
 }: {
   photo: ProductImage | undefined;
   category: CategoryId;
   name: string;
   className: string;
+  /** Rendered size in CSS pixels, so large cards request a sharp enough image. */
+  px?: number;
+  /** Fit the whole photo on a tinted card (white backdrop blended away) instead of cropping it. */
+  contain?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -37,9 +43,9 @@ export function ProductPhoto({
     <Image
       src={photo.url}
       alt={name}
-      width={160}
-      height={160}
-      className={`${className} object-cover bg-[var(--color-bg-sunken)]`}
+      width={px}
+      height={px}
+      className={`${className} ${contain ? "object-contain mix-blend-multiply" : "object-cover bg-[var(--color-bg-sunken)]"}`}
       onError={() => setFailed(true)}
     />
   );

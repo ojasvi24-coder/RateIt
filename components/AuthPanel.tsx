@@ -99,16 +99,16 @@ export function AuthPanel({ onChange, defaultMode = "closed" }: { onChange?: (na
           {mode === "signup" && (
             <label className="flex flex-col gap-1 text-sm">
               Display name
-              <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={30} autoComplete="nickname" className="rounded-[var(--radius-card)] border-2 border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-3 py-2" />
+              <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={30} autoComplete="nickname" className="rounded-[var(--radius-card)] border border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-3 py-2" />
             </label>
           )}
           <label className="flex flex-col gap-1 text-sm">
             Email
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className="rounded-[var(--radius-card)] border-2 border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-3 py-2" />
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className="rounded-[var(--radius-card)] border border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-3 py-2" />
           </label>
           <label className="flex flex-col gap-1 text-sm">
             Password {mode === "signup" && <span className="text-xs text-[var(--color-text-muted)]">(at least 8 characters)</span>}
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} className="rounded-[var(--radius-card)] border-2 border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-3 py-2" />
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} className="rounded-[var(--radius-card)] border border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-3 py-2" />
           </label>
           {error && (
             <p role="alert" className="text-sm font-medium text-[var(--color-primary-dark)]">
@@ -116,7 +116,7 @@ export function AuthPanel({ onChange, defaultMode = "closed" }: { onChange?: (na
             </p>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={busy} className="btn-pop bg-[var(--color-primary-dark)] text-white px-5 py-2.5 text-sm disabled:opacity-60">
+            <button type="submit" disabled={busy} className="btn-dark px-5 py-2.5 text-sm disabled:opacity-60">
               {busy ? "Working..." : mode === "signup" ? "Create account" : "Sign in"}
             </button>
             <button type="button" onClick={() => setMode(mode === "signup" ? "signin" : "signup")} className="text-sm underline text-[var(--color-primary-dark)]">

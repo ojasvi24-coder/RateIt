@@ -49,7 +49,7 @@ export default async function AdminPage() {
         <h1 className="text-3xl font-serif-heading">Admin: ingestion status</h1>
         <Link
           href="/admin/import"
-          className="rounded-full bg-[var(--color-primary-dark)] text-white px-5 py-2 text-sm font-medium"
+          className="rounded-full bg-[var(--color-ink)] text-[var(--color-bg)] px-5 py-2 text-sm font-medium"
         >
           Import reviews
         </Link>

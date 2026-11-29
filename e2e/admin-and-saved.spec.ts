@@ -15,17 +15,16 @@ test("health check reports ok and configuration state", async ({ request }) => {
 });
 
 test("saving a product from /find shows it on /saved, unsaving removes it", async ({ page }) => {
-  await page.goto("/find");
-  await page.getByRole("button", { name: "Skip, use defaults" }).click();
+  await page.goto("/find?category=headphones&p=comfort");
   await expect(page.getByRole("heading", { name: "Headphones ranked for you" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "See the verdict for your priorities" }).first()).toBeVisible();
+  await expect(page.locator("main a[href^='/products/']").first()).toBeVisible();
 
-  const saveButtons = page.getByRole("button", { name: "Save for later" });
+  const saveButtons = page.getByRole("button", { name: /^Save / });
   await expect(saveButtons.first()).toBeVisible();
   await saveButtons.first().click();
 
   await page.goto("/saved");
-  await expect(page.getByRole("heading", { name: "Saved" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Saved", exact: true })).toBeVisible();
   const savedLinks = page.locator("main a[href^='/products/']");
   await expect(savedLinks.first()).toBeVisible();
 
