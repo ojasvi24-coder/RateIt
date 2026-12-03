@@ -37,7 +37,7 @@ function bestProductIds(cells: { productId: string; cell: RowCell }[]): Set<stri
 
 function HighlightBadge({ highlight }: { highlight: Highlight }) {
   return (
-    <span className="badge border-2 border-[var(--color-ink)] bg-[var(--color-lime)] text-[var(--color-ink)]">
+    <span className="badge border border-[var(--color-line)] bg-[var(--color-lime)] text-[var(--color-ink)]">
       <span aria-hidden="true">✓</span>
       {HIGHLIGHT_LABEL[highlight]}
     </span>
@@ -71,17 +71,19 @@ function ProductHead({
           type="button"
           onClick={() => onRemove(product.id)}
           aria-label={`Remove ${product.name} from comparison`}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[var(--color-border-strong)] text-lg leading-none text-[var(--color-text-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--color-border-strong)] text-lg leading-none text-[var(--color-text-muted)] hover:border-[var(--color-line)] hover:text-[var(--color-ink)]"
         >
           &times;
         </button>
       </div>
-      <div className={`mx-auto flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-[var(--color-border)] bg-white p-2 ${size === "lg" ? "w-32" : "w-28"}`}>
+      <div className={`mx-auto flex aspect-square items-center justify-center overflow-hidden rounded-3xl bg-[#F6EDE4] p-2 ${size === "lg" ? "w-32" : "w-28"}`}>
         <ProductPhoto
           photo={product.images.find((img) => img.kind === "official") ?? product.images[0]}
           category={product.category}
           name={product.name}
-          className="h-full w-full object-contain"
+          className="h-full w-full"
+          contain
+          px={256}
         />
       </div>
       <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{product.brand}</p>
@@ -158,7 +160,7 @@ export function CompareTable({
   const factRows = (list: FactRow[]) =>
     list.map((row) => (
       <tr key={row.label}>
-        <th scope="row" className="w-40 bg-[var(--color-bg)] px-4 py-3 text-left align-top text-sm font-semibold text-[var(--color-text)]">
+        <th scope="row" className="w-40 bg-transparent px-4 py-3 text-left align-top text-sm font-semibold text-[var(--color-text)]">
           {row.label}
         </th>
         {row.values.map((value, i) => (
@@ -171,7 +173,7 @@ export function CompareTable({
 
   const sectionRow = (title: string) => (
     <tr>
-      <th colSpan={columns} scope="colgroup" className="bg-[var(--color-bg-sunken)] px-4 py-2 text-left text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+      <th colSpan={columns} scope="colgroup" className="bg-white/40 px-4 py-2 text-left font-mono text-[11px] font-normal uppercase tracking-[.08em] text-[var(--color-text-soft)]">
         {title}
       </th>
     </tr>
@@ -179,7 +181,7 @@ export function CompareTable({
 
   return (
     <section aria-labelledby="compare-table-heading" className="flex flex-col gap-3">
-      <h2 id="compare-table-heading" className="text-2xl font-serif-heading">
+      <h2 id="compare-table-heading" className="text-[28px] font-light">
         Side by side
       </h2>
 
@@ -218,11 +220,11 @@ export function CompareTable({
       </div>
 
       {/* Tablet and up: one table. */}
-      <div className="hidden overflow-x-auto rounded-[var(--radius-card)] border-2 border-[var(--color-ink)] bg-[var(--color-bg-raised)] shadow-[var(--shadow-pop)] sm:block">
+      <div className="glass hidden overflow-x-auto rounded-[32px] bg-white/50 p-2 sm:block">
         <table className="w-full min-w-[560px] border-collapse text-sm" data-testid="compare-facts-table">
           <thead>
             <tr>
-              <th scope="col" className="w-40 bg-[var(--color-bg)] px-4 py-4 text-left align-bottom text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+              <th scope="col" className="w-40 bg-transparent px-4 py-4 text-left align-bottom text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                 Compare
               </th>
               {products.map((product) => (
@@ -243,7 +245,7 @@ export function CompareTable({
               const best = cells.length > 0 ? bestProductIds(cells) : new Set<string>();
               return (
                 <tr key={key}>
-                  <th scope="row" className="w-40 bg-[var(--color-bg)] px-4 py-3 text-left align-top text-sm font-semibold text-[var(--color-text)]">
+                  <th scope="row" className="w-40 bg-transparent px-4 py-3 text-left align-top text-sm font-semibold text-[var(--color-text)]">
                     {priorityLabels[key] ?? key}
                   </th>
                   {products.map((product) => (

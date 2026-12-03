@@ -9,7 +9,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/find"
-        className="rounded-full bg-[var(--color-primary-dark)] text-white px-6 py-3 text-sm font-medium"
+        className="rounded-full bg-[var(--color-ink)] text-[var(--color-bg)] px-6 py-3 text-sm font-medium"
       >
         Find what fits you
       </Link>

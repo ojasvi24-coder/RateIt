@@ -8,10 +8,10 @@ export function RealDataChip({ source }: { source: string | null }) {
   if (!source) return null;
   return (
     <span
-      className="badge badge-mint border-2 border-[var(--color-ink)] shadow-[var(--shadow-pop-sm)]"
+      className="inline-flex items-center gap-1.5 self-start rounded-full bg-white/65 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[.06em] text-[var(--color-text-muted)]"
       title={`Source: ${source}`}
     >
-      <span aria-hidden="true">●</span>
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#FF9268]" />
       Source: {source}
     </span>
   );

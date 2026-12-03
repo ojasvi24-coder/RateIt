@@ -162,7 +162,7 @@ function AskPageInner() {
       <div className="flex flex-col gap-6">
         {turns.map((turn) => (
           <div key={turn.id} className="flex flex-col gap-3">
-            <div className="self-end max-w-[85%] rounded-2xl rounded-tr-sm bg-[var(--color-primary-dark)] text-white px-4 py-2.5 text-sm">
+            <div className="self-end max-w-[85%] rounded-2xl rounded-tr-sm bg-[var(--color-ink)] text-[var(--color-bg)] px-4 py-2.5 text-sm">
               {turn.query}
             </div>
 
@@ -255,7 +255,7 @@ function AskPageInner() {
           <button
             type="submit"
             disabled={isBusy || !query.trim()}
-            className="self-start sm:self-stretch rounded-full bg-[var(--color-primary-dark)] text-white px-6 py-3 text-sm font-medium disabled:opacity-60 whitespace-nowrap"
+            className="self-start sm:self-stretch rounded-full bg-[var(--color-ink)] text-[var(--color-bg)] px-6 py-3 text-sm font-medium disabled:opacity-60 whitespace-nowrap"
           >
             {isBusy ? "Thinking..." : "Ask"}
           </button>

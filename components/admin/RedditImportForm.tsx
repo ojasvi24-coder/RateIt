@@ -110,7 +110,7 @@ export default function RedditImportForm({
         type="button"
         onClick={submit}
         disabled={status === "loading" || !postUrl.trim() || !productId.trim()}
-        className="self-start rounded-full bg-[var(--color-primary-dark)] text-white px-6 py-3 text-sm font-medium disabled:opacity-60"
+        className="self-start rounded-full bg-[var(--color-ink)] text-[var(--color-bg)] px-6 py-3 text-sm font-medium disabled:opacity-60"
       >
         {status === "loading" ? "Importing..." : "Run import"}
       </button>

@@ -92,9 +92,9 @@ export function AskPanel({
   const favored = result?.favoredProductId ? result.products.find((p) => p.slug === result.favoredProductId) : null;
 
   return (
-    <section aria-labelledby="ask-heading" className="card p-5 flex flex-col gap-4" data-testid="ask-panel">
+    <section aria-labelledby="ask-heading" className="glass rounded-[26px] bg-white/55 px-6 py-[22px] flex flex-col gap-3.5" data-testid="ask-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="ask-heading" className="text-xl font-serif-heading">
+        <h2 id="ask-heading" className="text-2xl font-light">
           {mode === "compare" ? "Ask about this comparison" : "Ask about this product"}
         </h2>
         <label className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
@@ -102,7 +102,7 @@ export function AskPanel({
           <select
             value={budgetCents ?? ""}
             onChange={(e) => setBudgetCents(e.target.value ? Number(e.target.value) : null)}
-            className="rounded-md border border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-2 py-1.5 text-[var(--color-text)]"
+            className="select-glass h-[38px]"
           >
             {BUDGETS.map((b) => (
               <option key={b.label} value={b.cents ?? ""}>
@@ -120,7 +120,7 @@ export function AskPanel({
               type="button"
               onClick={() => ask(q.kind, q.text)}
               disabled={status === "loading"}
-              className="chip min-h-11 px-4 py-2 text-sm font-semibold border-[var(--color-ink)] bg-[var(--color-bg-raised)] hover:bg-[var(--color-primary-bg)] disabled:opacity-60"
+              className="chip min-h-11 px-[18px] text-sm disabled:opacity-60"
             >
               {q.text}
             </button>
@@ -144,9 +144,9 @@ export function AskPanel({
           onChange={(e) => setCustom(e.target.value)}
           maxLength={200}
           placeholder="Or ask your own question"
-          className="flex-1 min-w-0 rounded-full border-2 border-[var(--color-border-strong)] bg-[var(--color-bg-raised)] px-4 py-2 text-sm"
+          className="flex-1 min-w-0 h-12 rounded-full border border-[rgba(30,26,34,.15)] bg-white/70 px-5 text-sm"
         />
-        <button type="submit" disabled={status === "loading" || custom.trim().length < 3} className="btn-pop bg-[var(--color-primary-dark)] text-white px-4 py-2 text-sm disabled:opacity-60">
+        <button type="submit" disabled={status === "loading" || custom.trim().length < 3} className="btn-dark h-12 px-6 text-sm disabled:opacity-60">
           Ask
         </button>
       </form>

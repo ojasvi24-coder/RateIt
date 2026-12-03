@@ -2,25 +2,20 @@ import { test, expect } from "@playwright/test";
 
 test("reaches a product verdict in 3 clicks or fewer at mobile width", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Find your next favorite. Backed by real reviews.",
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Know if it fits you, before you buy.");
 
-  // Click 1: Home to /find.
-  await page.getByRole("link", { name: "Find what fits you" }).first().click();
-  await expect(page).toHaveURL(/\/find$/);
-  await expect(page.getByRole("heading", { name: "What matters most to you?" })).toBeVisible();
-
-  // Click 2: skip, use defaults, results appear immediately with no typing.
-  await page.getByRole("button", { name: "Skip, use defaults" }).click();
-  await expect(page.getByRole("heading", { name: "Headphones ranked for you" })).toBeVisible();
-  const resultLinks = page.getByRole("link", { name: "See the verdict for your priorities" });
+  // Click 1: a "Try" suggestion goes straight to ranked results, with no typing.
+  await page.locator("main a[href^='/find?category=']").first().click();
+  await expect(page.getByRole("heading", { name: /ranked for you$/ })).toBeVisible();
+  const resultLinks = page.locator("main a[href^='/products/']");
   await expect(resultLinks.first()).toBeVisible();
 
-  // Click 3: open the first ranked product and see the verdict.
+  // Click 2: open the first ranked product; its window shows the verdict.
   await resultLinks.first().click();
-  await expect(page.getByRole("heading", { name: "Verdict for your priorities" })).toBeVisible();
-  await expect(page.getByText(/Good fit|Trade-off|Mixed|Not enough reviews yet/).first()).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Verdict for your priorities" })).toBeVisible();
+  await expect(dialog.getByText(/Good fit|Trade-off|Mixed|Not enough reviews yet/).first()).toBeVisible();
 });
 
 test("every review on a product page links to a source or is labeled not stated", async ({ page }) => {
@@ -41,12 +36,18 @@ test("sample data banner is visible on every core page", async ({ page }) => {
   }
 });
 
-test("switching category on /find shows that category's priorities and results", async ({ page }) => {
-  await page.goto("/find");
-  await page.getByRole("button", { name: "Running shoes" }).click();
-  await expect(page.getByRole("button", { name: "Cushioning" })).toBeVisible();
-  await page.getByRole("button", { name: "Skip, use defaults" }).click();
-  await expect(page.getByRole("heading", { name: "Running shoes ranked for you" })).toBeVisible();
+test("the category path asks one question at a time, then ranks", async ({ page }) => {
+  await page.goto("/find?view=category");
+  await expect(page.getByRole("heading", { name: "Start from what you’re shopping for." })).toBeVisible();
+  await page.locator("main ul button").first().click();
+  await expect(page.getByText(/^Question 1 of \d$/)).toBeVisible();
+  // Every question can be skipped; skipping them all uses the category's default priorities.
+  for (let i = 0; i < 5; i++) {
+    const skip = page.getByRole("button", { name: /^Skip (this one|and show results)$/ });
+    if (!(await skip.isVisible().catch(() => false))) break;
+    await skip.click();
+  }
+  await expect(page.getByRole("heading", { name: /ranked for you$/ })).toBeVisible();
 });
 
 test("/ask shows a clear not-configured state without an API key", async ({ page }) => {
