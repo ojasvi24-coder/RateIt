@@ -3,12 +3,12 @@ import type { CSSProperties } from "react";
 
 /** Soft colored light behind glass panels. Purely decorative and hidden from assistive tech. */
 export function Glow({ color, className, style }: { color: "violet" | "lemon" | "peach"; className?: string; style?: CSSProperties }) {
-  const rgb = color === "violet" ? "203,190,255" : color === "lemon" ? "255,227,163" : "255,196,168";
+  const rgb = color === "violet" ? "174,154,255" : color === "lemon" ? "255,216,127" : "255,172,132";
   return (
     <div
       aria-hidden="true"
       className={`pointer-events-none absolute rounded-full ${className ?? ""}`}
-      style={{ background: `radial-gradient(circle, rgba(${rgb},.9) 0%, rgba(${rgb},0) 68%)`, filter: "blur(40px)", opacity: 0.6, ...style }}
+      style={{ background: `radial-gradient(circle, rgba(${rgb},.9) 0%, rgba(${rgb},0) 68%)`, filter: "blur(40px)", opacity: 0.85, ...style }}
     />
   );
 }

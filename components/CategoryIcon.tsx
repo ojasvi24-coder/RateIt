@@ -10,15 +10,15 @@ const INK = "var(--color-ink)";
 const W = "#ffffff";
 
 const TILE: Record<string, string> = {
-  electronics: "#c9b2ff",
+  electronics: "#B08EFF",
   headphones: "var(--color-lime)",
-  running_shoes: "#ffb4a6",
-  home_kitchen: "#ffd978",
-  beauty_personal_care: "#ffb3d6",
-  clothing_accessories: "#a8ecd6",
-  sports_fitness_outdoor: "#d6f58a",
-  gaming_toys_hobbies: "#b9c4ff",
-  tools_automotive_pet: "#ffc9a3",
+  running_shoes: "#FF9682",
+  home_kitchen: "#FFD569",
+  beauty_personal_care: "#FF8FC3",
+  clothing_accessories: "#71FFD1",
+  sports_fitness_outdoor: "#D6FF71",
+  gaming_toys_hobbies: "#95A6FF",
+  tools_automotive_pet: "#FFB47F",
 };
 
 const ICONS: Record<string, ReactNode> = {

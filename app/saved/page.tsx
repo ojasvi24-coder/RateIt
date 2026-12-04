@@ -71,8 +71,8 @@ export default function SavedPage() {
           className="glass rounded-[32px] border-dashed! border-[rgba(30,26,34,.18)]! bg-white/40 min-h-[260px] px-6 py-10 sm:px-8 flex flex-col items-center justify-center gap-4 text-center"
         >
           <span className="relative w-[72px] h-[72px] inline-flex items-center justify-center">
-            <svg width="56" height="56" viewBox="0 0 48 48" fill="none" stroke="#8C78FF" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
-              <path d="M24 6l16 8v20l-16 8-16-8V14z" fill="rgba(220,210,255,.35)" />
+            <svg width="56" height="56" viewBox="0 0 48 48" fill="none" stroke="#7C4DFF" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
+              <path d="M24 6l16 8v20l-16 8-16-8V14z" fill="rgba(192,174,255,.35)" />
               <path d="M8 14l16 8 16-8M24 22v20" />
             </svg>
             {/* eslint-disable-next-line @next/next/no-img-element */}

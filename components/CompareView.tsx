@@ -317,7 +317,7 @@ export function CompareView({
       )}
 
       {staleItems.length > 0 && (
-        <div role="alert" className="rounded-[var(--radius-card)] glass border-[rgba(160,140,250,.45)] p-4 flex flex-col gap-2">
+        <div role="alert" className="rounded-[var(--radius-card)] glass border-[rgba(144,120,255,.45)] p-4 flex flex-col gap-2">
           <p className="text-sm font-medium text-[var(--color-text)]">
             {staleItems.length === 1 ? "One product in this comparison is unavailable." : "Some products in this comparison are unavailable."}
           </p>
@@ -494,7 +494,7 @@ export function CompareView({
             </p>
           )}
           {weak.length > 0 && (
-            <div role="status" className="flex flex-col gap-3 rounded-[var(--radius-card)] glass border-[rgba(160,140,250,.45)] p-4">
+            <div role="status" className="flex flex-col gap-3 rounded-[var(--radius-card)] glass border-[rgba(144,120,255,.45)] p-4">
               <p className="text-sm font-semibold text-[var(--color-text)]">Some priorities do not have enough reviews to judge</p>
               <ul className="flex flex-col gap-1 text-sm text-[var(--color-text)]">
                 {weak.map((w) => (

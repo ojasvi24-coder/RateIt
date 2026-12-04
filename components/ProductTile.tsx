@@ -30,7 +30,7 @@ export function ProductTile({
       className={`card flex h-full flex-col gap-2 p-3 rounded-[26px] ${selected ? "ring-2 ring-[var(--color-ink)] ring-offset-2 ring-offset-[var(--color-bg)]" : ""}`}
       data-testid="product-tile"
     >
-      <div className="flex aspect-square items-center justify-center overflow-hidden rounded-[20px] bg-[#F6EDE4] p-2">
+      <div className="flex aspect-square items-center justify-center overflow-hidden rounded-[20px] bg-white product-frame p-2">
         <ProductPhoto
           photo={product.images.find((img) => img.kind === "official") ?? product.images[0]}
           category={product.category}

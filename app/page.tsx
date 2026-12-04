@@ -37,12 +37,7 @@ function ExampleCard({ example, second }: { example: HeroExample; second?: boole
       <span className="mono text-[11px]">
         Real example · {example.categoryLabel} for {example.priorityLabel.toLowerCase()}
       </span>
-      <span className="relative h-[120px] rounded-[18px] overflow-hidden bg-white/30 border border-white/70 flex items-center justify-center">
-        <span
-          aria-hidden="true"
-          className="absolute left-1/2 top-[55%] w-[220px] h-[220px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-          style={{ background: "radial-gradient(circle, rgba(203,190,255,.9) 0%, rgba(255,196,168,.6) 40%, rgba(255,196,168,0) 70%)", filter: "blur(18px)" }}
-        />
+      <span className="product-frame relative h-[120px] rounded-[18px] overflow-hidden bg-white flex items-center justify-center">
         <ProductPhoto photo={photo} category={product.category} name={product.name} className="relative h-[108px] w-[108px] rounded-2xl" contain px={300} />
       </span>
       <span className="text-[15px] text-[var(--color-text-muted)] line-clamp-2" title={product.name}>
@@ -74,19 +69,19 @@ const STEPS = [
     n: "01",
     title: "Tell RateIt what matters",
     body: "Comfort, battery, scent, budget: pick the things you care about. A few taps, no account.",
-    orb: "radial-gradient(circle at 40% 40%, #FFD9A8, #FF9E66)",
+    orb: "radial-gradient(circle at 40% 40%, #FFC984, #FF9457)",
   },
   {
     n: "02",
     title: "Search or browse",
     body: "Ask in your own words or pick a category. RateIt reads the stored reviews that talk about your priorities.",
-    orb: "radial-gradient(circle at 40% 40%, #FFC1D6, #E79BC0)",
+    orb: "radial-gradient(circle at 40% 40%, #FF9DBE, #FF74B8)",
   },
   {
     n: "03",
     title: "Get a verdict per priority",
     body: "Good fit, Trade-off, or Not stated, with the reasons and the real reviews behind each one.",
-    orb: "radial-gradient(circle at 40% 40%, #E3D8FF, #A88BFF)",
+    orb: "radial-gradient(circle at 40% 40%, #C9B4FF, #9D7CFF)",
   },
 ];
 
@@ -95,7 +90,7 @@ const VERDICTS = [
     label: "good_fit" as const,
     title: "Good fit.",
     body: "Reviewers keep saying this works well for the thing you care about, and few say otherwise.",
-    bg: "#F6EFE8",
+    bg: "#FFE9D2",
     blob: "orange-violet" as const,
     blobStyle: { left: -70, top: -90, width: 480, height: 480, transform: "rotate(-6deg)" },
   },
@@ -103,7 +98,7 @@ const VERDICTS = [
     label: "trade_off" as const,
     title: "Trade-off.",
     body: "Reviewers report a real downside here, or disagree depending on how they use it. We show both sides.",
-    bg: "#F1EEF7",
+    bg: "#E6D9FF",
     blob: "violet-blue" as const,
     blobStyle: { right: -90, top: -80, width: 480, height: 480, transform: "rotate(12deg)" },
   },
@@ -111,7 +106,7 @@ const VERDICTS = [
     label: "not_enough_reviews" as const,
     title: "Not stated.",
     body: "Too few reviews mention it to say anything. We tell you that plainly instead of guessing.",
-    bg: "#F4F2EC",
+    bg: "#FFF4D4",
     blob: "lemon-orange" as const,
     blobStyle: { left: 0, top: -100, width: 460, height: 460, transform: "rotate(-18deg)" },
   },
@@ -127,11 +122,11 @@ export default async function Home() {
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-[220px] top-[200px] w-[560px] h-[560px] rounded-full opacity-50"
-          style={{ background: "radial-gradient(circle, #FFE6A8 0%, rgba(255,230,168,0) 70%)", filter: "blur(40px)" }}
+          style={{ background: "radial-gradient(circle, #FFDC84 0%, rgba(255,220,132,0) 70%)", filter: "blur(40px)" }}
         />
         <div className="relative z-[2] flex-[1_1_460px] min-w-0 flex flex-col gap-5">
           <div className="mono">Review matching · On the web</div>
-          <h1 className="m-0 text-[clamp(40px,4.6vw,68px)] font-extralight leading-[1.04] tracking-[-0.025em]">Know if it fits you, before you buy.</h1>
+          <h1 className="m-0 text-[clamp(40px,4.6vw,68px)] font-extralight leading-[1.04] tracking-[-0.025em]">Know if it fits you, <span className="text-pop">before you buy.</span></h1>
           <p className="m-0 max-w-[480px] text-[17px] leading-[1.55] text-[var(--color-text-muted)]">
             Tell RateIt what matters to you. It reads real reviews, shows what fits and what is a trade-off, and links every claim to who
             said it.
@@ -173,7 +168,7 @@ export default async function Home() {
             </div>
           )}
           <div className="glass absolute z-[4] left-0 bottom-4 sm:bottom-6 px-[18px] py-3 rounded-full hidden sm:flex items-center gap-2.5 text-[13px]" aria-hidden="true">
-            <span className="w-2 h-2 rounded-full bg-[#FF8A4C] shadow-[0_0_0_4px_rgba(255,138,76,.25)]" />
+            <span className="w-2 h-2 rounded-full bg-[#FF803D] shadow-[0_0_0_4px_rgba(255,128,61,.25)]" />
             Reading reviews…
           </div>
           <div className="glass absolute z-[4] -right-3 top-2 px-4 py-2.5 rounded-full text-[13px] hidden sm:block" aria-hidden="true">
@@ -187,7 +182,7 @@ export default async function Home() {
         <div
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-1/2 w-[900px] h-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-50"
-          style={{ background: "radial-gradient(ellipse, #E9DEFF 0%, #FFE3D1 45%, rgba(250,247,243,0) 72%)", filter: "blur(50px)" }}
+          style={{ background: "radial-gradient(ellipse, #E1D1FF 0%, #FFCDAD 45%, rgba(250,247,243,0) 72%)", filter: "blur(50px)" }}
         />
         <Glow color="lemon" className="left-[4%] top-[30px] w-[260px] h-[260px]" />
         <Glow color="violet" className="right-[6%] bottom-2.5 w-[220px] h-[220px]" />
@@ -218,9 +213,6 @@ export default async function Home() {
               Zero scrolling.
             </h2>
           </div>
-          <p className="m-0 max-w-[380px] text-base leading-[1.6] text-[var(--color-text-muted)]">
-            No account needed. Your priorities shape the answer, and you can change them any time.
-          </p>
         </div>
         <ol className="relative grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-5 list-none p-0 m-0">
           {STEPS.map((step) => (
@@ -287,7 +279,7 @@ export default async function Home() {
 
       {/* ============ CTA ============ */}
       <section id="get" aria-labelledby="cta-heading" className="relative px-4 sm:px-8 pt-4 pb-16 sm:pb-20">
-        <div className="relative max-w-[1176px] mx-auto rounded-[40px] overflow-hidden min-h-[380px] bg-[#F5EFEA] flex items-center justify-center">
+        <div className="relative max-w-[1176px] mx-auto rounded-[40px] overflow-hidden min-h-[380px] bg-[#FFE7D3] flex items-center justify-center">
           <StarBlob name="orange-violet" className="left-1/2 top-1/2 w-[900px] h-[900px]" style={{ transform: "translate(-50%, -50%) rotate(14deg)" }} />
           <Glow color="violet" className="-left-20 -bottom-[120px] w-[420px] h-[420px]" />
           <Glow color="lemon" className="-right-[60px] -top-20 w-[320px] h-[320px]" />

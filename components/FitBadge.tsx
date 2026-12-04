@@ -2,9 +2,9 @@ import type { FitLabel } from "@/lib/types";
 import { Star, type StarFill } from "./design/Star";
 
 const CONFIG: Record<FitLabel, { text: string; star: StarFill; bg: string; border: string }> = {
-  good_fit: { text: "Good fit", star: "full", bg: "rgba(255,214,186,.75)", border: "rgba(255,255,255,.9)" },
-  trade_off: { text: "Trade-off", star: "half", bg: "rgba(220,210,255,.75)", border: "rgba(255,255,255,.9)" },
-  mixed: { text: "Mixed", star: "half", bg: "rgba(231,230,251,.85)", border: "rgba(160,140,250,.45)" },
+  good_fit: { text: "Good fit", star: "full", bg: "rgba(255,193,150,.75)", border: "rgba(255,255,255,.9)" },
+  trade_off: { text: "Trade-off", star: "half", bg: "rgba(192,174,255,.75)", border: "rgba(255,255,255,.9)" },
+  mixed: { text: "Mixed", star: "half", bg: "rgba(215,213,255,.85)", border: "rgba(144,120,255,.45)" },
   not_enough_reviews: { text: "Not enough reviews yet", star: "empty", bg: "transparent", border: "rgba(30,26,34,.2)" },
 };
 

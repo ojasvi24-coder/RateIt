@@ -64,7 +64,7 @@ export function ProductDetail({ data, headingLevel = "h1" }: { data: PageData; h
     <div className="flex flex-col gap-7">
       {/* top: image + key facts */}
       <div className="flex flex-wrap gap-7 items-stretch">
-        <div className="relative w-full sm:w-[300px] sm:flex-[0_0_300px] h-[280px] sm:h-[300px] rounded-[26px] overflow-hidden bg-[#F6EDE4] flex items-center justify-center">
+        <div className="relative w-full sm:w-[300px] sm:flex-[0_0_300px] h-[280px] sm:h-[300px] rounded-[26px] overflow-hidden bg-white product-frame flex items-center justify-center">
           <ProductPhoto photo={photo} category={product.category} name={product.name} className="w-[240px] h-[240px] sm:w-[260px] sm:h-[260px]" contain px={520} />
         </div>
         <div className="flex-[1_1_320px] min-w-0 flex flex-col gap-3">
@@ -201,7 +201,7 @@ export function ProductDetail({ data, headingLevel = "h1" }: { data: PageData; h
       )}
 
       {betterFit && (
-        <section aria-labelledby="better-fit-heading" className="rounded-[26px] bg-[rgba(236,230,252,.7)] border border-white/90 px-6 py-5 flex flex-col gap-2">
+        <section aria-labelledby="better-fit-heading" className="rounded-[26px] bg-[rgba(225,214,255,.7)] border border-white/90 px-6 py-5 flex flex-col gap-2">
           <h2 id="better-fit-heading" className="m-0 text-2xl font-light">
             Better fit for your priorities
           </h2>

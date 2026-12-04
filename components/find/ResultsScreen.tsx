@@ -8,7 +8,6 @@ import { Glow, StarBlob } from "@/components/design/Glow";
 import { Star } from "@/components/design/Star";
 import { ResultCard } from "./ResultCard";
 import { CompareBar } from "./CompareBar";
-import { TINTS } from "./categoryArt";
 import { BUDGETS, type BudgetKey, type CatalogRow, type RankerName, type ResultRow } from "./types";
 import type { CategoryId } from "@/lib/types";
 
@@ -83,7 +82,7 @@ export function ResultsScreen({
           <div aria-hidden="true" className="hidden md:block pointer-events-none absolute right-0 top-0 bottom-0 w-[420px]">
             <div
               className="absolute right-10 -top-10 w-[360px] h-[360px] rounded-full blur-[30px]"
-              style={{ background: "radial-gradient(circle, rgba(255,196,168,.85) 0%, rgba(203,190,255,.6) 40%, rgba(203,190,255,0) 70%)" }}
+              style={{ background: "radial-gradient(circle, rgba(255,172,132,.85) 0%, rgba(174,154,255,.6) 40%, rgba(174,154,255,0) 70%)" }}
             />
             <img src="/brand/persona.webp" alt="" className="absolute right-[70px] top-3 w-[190px] h-[250px] object-cover object-top" />
           </div>
@@ -219,14 +218,13 @@ export function ResultsScreen({
         ) : (
           <>
             <ul className="relative grid grid-cols-[repeat(auto-fill,minmax(min(340px,100%),1fr))] gap-5 items-stretch p-0 m-0">
-              {rows.slice(0, shown).map((row, i) => (
+              {rows.slice(0, shown).map((row) => (
                 <ResultCard
                   key={row.productId}
                   product={row.product}
                   insight={row.insight}
                   rating={row.rating}
                   explanations={row.explanations}
-                  tint={TINTS[i % TINTS.length]}
                   priorityQuery={priorityQuery}
                 />
               ))}

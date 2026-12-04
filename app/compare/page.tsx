@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { getAllCategoryConfigs, isKnownCategory } from "@/lib/matching/categories";
-import { getPopulatedCategories } from "@/lib/catalogStats";
+import { getPopulatedCategoriesCached } from "@/lib/catalogStats";
 import type { CategoryId, PriorityKey } from "@/lib/types";
 import { CompareView } from "@/components/CompareView";
 
@@ -14,7 +14,7 @@ export default async function ComparePage({
   const { ids, p, category: categoryParam } = await searchParams;
 
   const requestedIds = ids?.split(",").map((s) => s.trim()) ?? [];
-  const populated = await getPopulatedCategories();
+  const populated = await getPopulatedCategoriesCached();
   const defaultCategory = populated[0]?.category ?? getAllCategoryConfigs()[0].category;
 
   let category: CategoryId;

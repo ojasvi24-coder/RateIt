@@ -76,7 +76,7 @@ function ProductHead({
           &times;
         </button>
       </div>
-      <div className={`mx-auto flex aspect-square items-center justify-center overflow-hidden rounded-3xl bg-[#F6EDE4] p-2 ${size === "lg" ? "w-32" : "w-28"}`}>
+      <div className={`mx-auto flex aspect-square items-center justify-center overflow-hidden rounded-3xl bg-white product-frame p-2 ${size === "lg" ? "w-32" : "w-28"}`}>
         <ProductPhoto
           photo={product.images.find((img) => img.kind === "official") ?? product.images[0]}
           category={product.category}

@@ -1,3 +1,4 @@
+import { ttlMemo } from "@/lib/cache/memo";
 import { isUsableImage } from "@/lib/catalog/imageRules";
 import "server-only";
 import { prisma } from "@/lib/db";
@@ -86,6 +87,11 @@ export async function getPopulatedCategories(): Promise<PopulatedCategory[]> {
     .map((cfg) => ({ category: cfg.category, label: cfg.label, count: counts.get(cfg.category) ?? 0 }))
     .filter((c) => c.count > 0);
 }
+
+/** The same list, kept in memory for five minutes per server instance. The navigation bar asks for
+ * it on every full page load and the compare page on every view, while it only changes when an
+ * import or a clean-up script runs. Use this on customer-facing pages and routes. */
+export const getPopulatedCategoriesCached = ttlMemo(getPopulatedCategories, 5 * 60 * 1000, () => "categories");
 
 type ProductRow = Prisma.ProductGetPayload<{ include: { images: true } }>;
 

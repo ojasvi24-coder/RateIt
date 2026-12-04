@@ -3063,3 +3063,21 @@ shoppers report the rest, re-check "unavailable" monthly, and keep a fallback on
 - Stop going deeper than about 150 products: past that, the products checked are ones few shoppers
   open. Coverage today is 31 of 842 products (4%); the prepared 48-row batch would make it 79.
 - Not automated: nothing here runs on a schedule. A reminder is the owner's to set.
+
+## Brighter colors on the glass redesign, and fewer repeat database reads
+
+- Applied to the redesign merged in pull request #3 (an earlier recolor of the previous design was
+  made by mistake and set aside, never committed). Every colorful value was made more saturated by
+  one rule (pastels to full saturation and a little darker); dark text, greys and white were left
+  alone. Links are a brighter violet, the page background a warmer cream, and the background glows
+  are stronger. The painted stars are unchanged.
+- Neon: the category list (navigation bar, compare page) and each category's product list with
+  ratings (`/api/products`) are kept in memory for five minutes per server instance, on top of the
+  CDN headers. A change from a clean-up script or a new review can take up to five minutes to show
+  in those lists.
+- Polish, at the owner's request: product photo areas are white everywhere (result cards, product
+  window, home examples, compare bar), replacing the tinted backdrops; the headline accent and main
+  buttons use a violet to magenta gradient; cards have a thin violet edge and a colored lift on
+  hover, which is off under reduced motion.
+- Compare shows every product on plain white: picker and tray tiles, their photo boxes, the table
+  columns and the phone cards. Saved uses the same tiles, so it is white too.

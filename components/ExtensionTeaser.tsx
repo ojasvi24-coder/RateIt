@@ -9,8 +9,8 @@ const POINTS = [
 ] as const;
 
 const SKETCH = [
-  { label: "Priority one", text: "Good fit", fill: "full" as const, bg: "rgba(255,190,140,.35)", border: "rgba(255,170,120,.5)" },
-  { label: "Priority two", text: "Trade-off", fill: "half" as const, bg: "rgba(180,160,255,.25)", border: "rgba(160,140,250,.45)" },
+  { label: "Priority one", text: "Good fit", fill: "full" as const, bg: "rgba(255,181,125,.35)", border: "rgba(255,160,105,.5)" },
+  { label: "Priority two", text: "Trade-off", fill: "half" as const, bg: "rgba(152,124,255,.25)", border: "rgba(144,120,255,.45)" },
   { label: "Priority three", text: "Not stated", fill: "empty" as const, bg: "transparent", border: "rgba(30,26,34,.2)" },
 ];
 
@@ -21,7 +21,7 @@ const SKETCH = [
 export function ExtensionTeaser() {
   return (
     <section id="browser" aria-labelledby="browser-heading" className="relative px-4 sm:px-8 pb-16 sm:pb-20">
-      <div className="relative max-w-[1176px] mx-auto rounded-[40px] overflow-hidden bg-[#F3F0F6]">
+      <div className="relative max-w-[1176px] mx-auto rounded-[40px] overflow-hidden bg-[#EDDAFF]">
         <Glow color="violet" className="-right-[120px] -top-[140px] w-[620px] h-[620px]" />
         <Glow color="peach" className="left-[30%] -bottom-[260px] w-[560px] h-[560px]" />
         <div className="relative flex flex-wrap gap-12 items-center px-5 py-8 sm:px-10 sm:py-10">

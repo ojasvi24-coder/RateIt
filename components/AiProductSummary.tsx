@@ -8,7 +8,7 @@ export async function AiProductSummary({ source }: { source: SummarySource }) {
   return (
     <section
       aria-labelledby="ai-summary-heading"
-      className="rounded-[26px] border border-white/90 bg-[rgba(236,230,252,.7)] px-6 py-[22px] flex flex-col gap-3"
+      className="rounded-[26px] border border-white/90 bg-[rgba(225,214,255,.7)] px-6 py-[22px] flex flex-col gap-3"
     >
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 id="ai-summary-heading" className="flex items-center gap-2 text-2xl font-light text-[var(--color-text)]">

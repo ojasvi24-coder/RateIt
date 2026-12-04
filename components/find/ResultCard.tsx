@@ -31,14 +31,12 @@ export function ResultCard({
   insight,
   rating,
   explanations,
-  tint,
   priorityQuery,
 }: {
   product: Product;
   insight: Insight;
   rating: AggregateRating;
   explanations: Explanation[];
-  tint: string;
   priorityQuery: string;
 }) {
   const photo = product.images.find((img) => img.kind === "official") ?? product.images[0];
@@ -57,7 +55,7 @@ export function ResultCard({
           scroll={false}
           className="group flex flex-col flex-[1_1_auto] text-[var(--color-text)] hover:text-[var(--color-text)]"
         >
-          <span className="relative flex items-center justify-center h-[200px] sm:h-[220px] w-full" style={{ background: tint }}>
+          <span className="product-stage relative flex items-center justify-center h-[200px] sm:h-[220px] w-full bg-white">
             <ProductPhoto photo={photo} category={product.category} name={product.name} className="w-[180px] h-[180px] sm:w-[190px] sm:h-[190px]" contain px={460} />
             <span className="absolute left-3.5 top-3.5">
               <FitBadge label={insight.overallFitLabel} />

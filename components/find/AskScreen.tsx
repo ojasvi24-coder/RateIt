@@ -15,7 +15,6 @@ const POP_SPOTS = [
   "pop pop-3 left-[6%] top-[60px]",
   "pop pop-4 right-[5%] top-[320px]",
 ];
-const POP_TINTS = ["#EFEBF7", "#F6EDE4", "#F6E8E2", "#EFEBF7"];
 
 /** Real catalog products drifting in and out beside the search box. Decorative only. */
 function PopCards({ examples }: { examples: PopExample[] }) {
@@ -24,7 +23,7 @@ function PopCards({ examples }: { examples: PopExample[] }) {
       {examples.slice(0, 4).map((ex, i) => (
         <div key={ex.id} className={`absolute w-[210px] ${POP_SPOTS[i]}`} aria-hidden="true">
           <div className="glass floaty rounded-3xl p-3 bg-white/50 flex flex-col gap-2">
-            <div className="h-[124px] rounded-2xl flex items-center justify-center overflow-hidden" style={{ background: POP_TINTS[i] }}>
+            <div className="h-[124px] rounded-2xl flex items-center justify-center overflow-hidden bg-white">
               {ex.photoUrl && <img src={ex.photoUrl} alt="" className="h-[104px] w-[150px] object-contain mix-blend-multiply" />}
             </div>
             <span className="text-[13px] px-1 line-clamp-1">{shortProductName(ex.name)}</span>

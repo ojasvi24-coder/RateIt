@@ -45,7 +45,7 @@ export function ProductPhoto({
       alt={name}
       width={px}
       height={px}
-      className={`${className} ${contain ? "object-contain mix-blend-multiply" : "object-cover bg-[var(--color-bg-sunken)]"}`}
+      className={`${className} ${contain ? "object-contain mix-blend-multiply" : "object-cover bg-white"}`}
       onError={() => setFailed(true)}
     />
   );

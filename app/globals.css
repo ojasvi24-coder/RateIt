@@ -7,9 +7,9 @@
  * Contrast: --color-text and --color-text-muted both pass WCAG AA on --color-bg and on glass.
  */
 :root {
-  --color-bg: #fbf9f2;
+  --color-bg: #FFF9EA;
   --color-bg-raised: rgba(255, 255, 255, 0.62);
-  --color-bg-sunken: #f3efe8;
+  --color-bg-sunken: #FFEECF;
   --color-text: #1e1a22;
   --color-text-muted: #4a4450;
   --color-text-soft: #5f5866;
@@ -20,32 +20,32 @@
   /* Thin outline that replaces the old thick black sticker borders. */
   --color-line: rgba(30, 26, 34, 0.16);
 
-  /* Links and focus. #4b32b0 is 8:1 on the cream background. */
-  --color-primary: #5b3fd0;
-  --color-primary-dark: #4b32b0;
-  --color-primary-bg: #ece6fc;
-  --color-primary-vivid: #8c78ff;
+  /* Links and focus. #5200E0 is 8:1 on the cream background. */
+  --color-primary: #6A1FFF;
+  --color-primary-dark: #5200E0;
+  --color-primary-bg: #E1D6FF;
+  --color-primary-vivid: #7C4DFF;
 
-  --color-blue: #3d3aa8;
-  --color-blue-bg: #e7e6fb;
+  --color-blue: #2A1FD6;
+  --color-blue-bg: #D7D5FF;
 
   /* Verdict colors from the design: peach for Good fit, lilac for Trade-off. Always with ink
      text and a star icon, never color alone. */
   --color-good: #1e1a22;
-  --color-good-bg: #ffd6ba;
+  --color-good-bg: #FFC196;
   --color-gold: #1e1a22;
-  --color-gold-bg: #dcd2ff;
+  --color-gold-bg: #C0AEFF;
 
-  --color-coral: #ff9268;
-  --color-coral-bg: #ffe3d1;
-  --color-sunshine: #ffbe6e;
-  --color-sunshine-bg: #fff0cf;
+  --color-coral: #FF8759;
+  --color-coral-bg: #FFCDAD;
+  --color-sunshine: #FFB75F;
+  --color-sunshine-bg: #FFE5AB;
   --color-mint: #2f6b4f;
-  --color-mint-bg: #e2efe6;
+  --color-mint-bg: #AEFFC7;
   /* Former "sticker" accents, now soft fills. Ink text on top, so AA holds. */
-  --color-lime: #ffd6ba;
-  --color-accent-warm: #ffbe6e;
-  --color-hotpink: #f4b6d8;
+  --color-lime: #FFC196;
+  --color-accent-warm: #FFB75F;
+  --color-hotpink: #FF87C9;
 
   --font-sans: var(--font-inter);
   --font-serif: var(--font-outfit);
@@ -264,11 +264,11 @@
 
   /* Highlighter marks on quoted words: peach for praise, lilac for a caveat. */
   .hl-good {
-    background: linear-gradient(180deg, rgba(255, 190, 110, 0) 45%, rgba(255, 170, 120, 0.55) 45%);
+    background: linear-gradient(180deg, rgba(255, 183, 95, 0) 45%, rgba(255, 160, 105, 0.55) 45%);
     padding: 0 2px;
   }
   .hl-warn {
-    background: linear-gradient(180deg, rgba(180, 160, 255, 0) 45%, rgba(180, 160, 255, 0.5) 45%);
+    background: linear-gradient(180deg, rgba(152, 124, 255, 0) 45%, rgba(152, 124, 255, 0.5) 45%);
     padding: 0 2px;
   }
 
@@ -598,4 +598,86 @@
 @keyframes float-slow {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-5px); }
+}
+
+/* ---- Polish on the glass design: color around the products, products themselves on white. ---- */
+
+/* Gradient accent for the headline. The darkest and lightest stops both pass AA on the cream page. */
+.text-pop {
+  background: linear-gradient(95deg, #5200e0 0%, #9b00c9 50%, #c4006a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .text-pop {
+    color: CanvasText;
+    background: none;
+  }
+}
+
+/* Primary buttons: a violet to magenta gradient under white text. */
+.btn-dark {
+  background: linear-gradient(100deg, #5200e0 0%, #8f00c4 55%, #bd0062 100%);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 14px 28px -14px rgba(120, 0, 200, 0.75);
+}
+.btn-dark:hover:not(:disabled) {
+  background: linear-gradient(100deg, #4300b8 0%, #7600a3 55%, #9e0052 100%);
+  color: #fff;
+}
+
+/* White frame for a product photo, with a soft colored ring so it still feels lively. */
+.product-frame {
+  border: 1px solid rgba(124, 77, 255, 0.22);
+  box-shadow: 0 18px 36px -24px rgba(120, 0, 200, 0.55);
+}
+.product-stage {
+  border-bottom: 1px solid rgba(124, 77, 255, 0.16);
+}
+.product-stage img {
+  transition: transform 0.25s ease;
+}
+
+/* Cards: a thin violet edge, and a colored glow when pointed at or focused. */
+article.glass,
+.card {
+  border-color: rgba(124, 77, 255, 0.22);
+}
+article.glass {
+  transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+}
+article.glass:hover,
+article.glass:focus-within {
+  border-color: rgba(124, 77, 255, 0.55);
+  box-shadow: 0 28px 50px -28px rgba(120, 0, 200, 0.6);
+}
+.chip:hover,
+.opt:hover {
+  border-color: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  article.glass:hover {
+    transform: translateY(-4px);
+  }
+  article.glass:hover .product-stage img {
+    transform: scale(1.05);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-stage img {
+    transition: none;
+  }
+}
+
+/* Compare: products sit on plain white, in the picker, the tray, the table and the phone cards. */
+article[data-testid="product-tile"],
+[data-testid="compare-card"],
+[data-testid="compare-facts-table"] td,
+[data-testid="compare-facts-table"] thead th:not(:first-child) {
+  background: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
